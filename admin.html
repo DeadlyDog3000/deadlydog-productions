@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+  <!-- (only this site's own scripts run here, and it talks only to its own game server and the game's repository) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self' data:; connect-src 'self' https://45-76-245-44.sslip.io https://raw.githubusercontent.com http://127.0.0.1:8730; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://45-76-245-44.sslip.io mailto:">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="32x32" href="https://deadlydog3000.github.io/deadlydog-productions/favicon-32.png">
 <meta name="robots" content="noindex, nofollow">
@@ -466,7 +469,7 @@ function render(D) {
     $("pkList").innerHTML = P.error ? `<span class="muted">${esc(P.error === "not on the server yet" ? "Not on the game server yet: it needs updating (see the notes)." : P.error)}</span>`
       : (P.keys || []).length ? `<table class="refs"><thead><tr><th>For</th><th>Key</th><th class="n">Computers</th><th></th></tr></thead><tbody>${P.keys.slice().sort((a, b) => b.at - a.at).map(k => `<tr${k.revoked ? ' class="muted"' : ""}><td>${esc(k.who)}</td><td><code class="pk-key">${esc(k.key)}</code></td><td class="n">${k.used}</td><td class="n">${k.revoked ? "taken back" : `<button class="pk-off" data-key="${esc(k.key)}">Take back</button>`}</td></tr>`).join("")}</tbody></table>`
       : `<p class="note" style="margin:8px 0 0">None given yet.</p>`;
-    for (const b of document.querySelectorAll(".pk-off")) b.onclick = async () => { if (!confirm(`Take back ${b.dataset.key}? The game it unlocked locks again.`)) return; b.disabled = true; await fetch(API + "/api/press?revoke=" + encodeURIComponent(b.dataset.key)).catch(() => {}); poll(); };
+    for (const b of document.querySelectorAll(".pk-off")) b.onclick = async () => { if (!confirm(`Take back ${b.dataset.key}? The game it unlocked locks again.`)) return; b.disabled = true; await fetch(API + "/api/press?revoke=" + encodeURIComponent(b.dataset.key), { method: "POST", headers: { "X-Panel": "1" } }).catch(() => {}); poll(); };
   }
   // reviews written on the website
   { const RV = D.reviews || {};
@@ -569,14 +572,14 @@ function render(D) {
 $("pkForm").onsubmit = async e => {
   e.preventDefault(); const who = $("pkWho").value.trim(); if (!who) return;
   $("pkMsg").textContent = "Making it…";
-  try { const r = await (await fetch(API + "/api/press?who=" + encodeURIComponent(who), { cache: "no-store" })).json();
+  try { const r = await (await fetch(API + "/api/press?who=" + encodeURIComponent(who), { method: "POST", cache: "no-store", headers: { "X-Panel": "1" } })).json();
     if (r.key) { $("pkMsg").innerHTML = `For ${esc(r.who)}: <code class="pk-key">${esc(r.key)}</code> (copy it into your email)`; $("pkWho").value = ""; poll(); }
     else $("pkMsg").textContent = r.error || "That didn't work."; }
   catch (x) { $("pkMsg").textContent = "Couldn't reach the panel."; }
 };
 async function poll() {
   try {
-    const r = await fetch(API + "/api/data", { cache: "no-store", signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error("panel said " + r.status);
+    const r = await fetch(API + "/api/data", { cache: "no-store", headers: { "X-Panel": "1" }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error("panel said " + r.status);
     const D = await r.json(); document.body.classList.remove("locked"); try { localStorage.setItem("dd-admin", "1"); } catch (e) {} render(D); news(D);
     $("dot").className = "dot on"; $("upd").textContent = "Updated " + new Date().toLocaleTimeString() + " · refreshes every minute";
   } catch (e) {

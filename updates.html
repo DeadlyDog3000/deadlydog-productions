@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <!-- (only this site's own scripts run here, and it talks only to its own game server and the game's repository) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self' data:; connect-src 'self' https://45-76-245-44.sslip.io https://raw.githubusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://45-76-245-44.sslip.io mailto:">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
   <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
@@ -136,7 +139,16 @@
         count.textContent = w ? found.length + (found.length === 1 ? ' update' : ' updates') + ' found' : all.length + ' updates since ' + (all.length ? all[all.length - 1].date : '');
         if (!found.length) list.innerHTML = '<p class="up-wait">Nothing matches that. Try another word.</p>';
       }
-      import(SRC).then(function (m) {
+      fetch(SRC, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return new Promise(function (ok, no) {
+        /* (the game's update log is code, kept in the game's repository; it runs here in a worker of its own, which can't
+           see this page, its links or anyone's sign-in, and only its list of updates comes back) */
+        var mod = URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+        var w = new Worker(URL.createObjectURL(new Blob(['import(' + JSON.stringify(mod) + ').then(function (m) { postMessage({ CHANGELOG: JSON.parse(JSON.stringify(m.CHANGELOG || [])) }); }, function (e) { postMessage({ error: String(e) }); });'], { type: 'text/javascript' })));
+        var done = function () { clearTimeout(tm); w.terminate(); URL.revokeObjectURL(mod); };
+        var tm = setTimeout(function () { done(); no(new Error('timed out')); }, 10000);
+        w.onmessage = function (e) { done(); if (e.data && e.data.error) no(new Error(e.data.error)); else ok(e.data); };
+        w.onerror = function () { done(); no(new Error('the update log could not be read')); };
+      }); }).then(function (m) {
         all = (m.CHANGELOG || []).filter(function (u) { return !/server|secure address|website|https/i.test(u.title || ''); });
         draw(true);
         var t; q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(function () { draw(true); try { var v = q.value.trim(); history.replaceState(null, '', v ? '?q=' + encodeURIComponent(v) : location.pathname); } catch (e) {} }, 150); }); /* (the address follows the search, so a search can be passed on) */

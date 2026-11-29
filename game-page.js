@@ -83,6 +83,9 @@
       if (h) h.textContent = 'Thank you';
       if (note) note.textContent = 'Your payment went through. Your licence key is one click away \u2014 it\u2019s also in the description on your emailed receipt. Bought from inside the game? It has already unlocked by itself. Haven\u2019t got the game yet? Download it, then paste the key in on the title screen (Unlock the full game).';
       if (act) { act.innerHTML = ''; button('Show my licence key', GAME.shop + '/shop/key?s=' + paid); downloads('Download \u00b7 '); platformNote(act); }
+      /* (the checkout's id taken out of the address once it's used: left there, it stays in the history and goes with the
+         link if the page is shared — and with it, anyone could see the key) */
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
       box.scrollIntoView && setTimeout(function () { box.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 300);
       return;
     }
@@ -180,7 +183,16 @@
     var box = document.getElementById('spNews');
     if (!box || !box.dataset.src) return;
     var load = function () {
-      import(box.dataset.src).then(function (m) {
+      fetch(box.dataset.src, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return new Promise(function (ok, no) {
+        /* (the game's update log is code, kept in the game's repository; it runs here in a worker of its own, which can't
+           see this page, its links or anyone's sign-in, and only its list of updates comes back) */
+        var mod = URL.createObjectURL(new Blob([t], { type: 'text/javascript' }));
+        var w = new Worker(URL.createObjectURL(new Blob(['import(' + JSON.stringify(mod) + ').then(function (m) { postMessage({ CHANGELOG: JSON.parse(JSON.stringify(m.CHANGELOG || [])) }); }, function (e) { postMessage({ error: String(e) }); });'], { type: 'text/javascript' })));
+        var done = function () { clearTimeout(tm); w.terminate(); URL.revokeObjectURL(mod); };
+        var tm = setTimeout(function () { done(); no(new Error('timed out')); }, 10000);
+        w.onmessage = function (e) { done(); if (e.data && e.data.error) no(new Error(e.data.error)); else ok(e.data); };
+        w.onerror = function () { done(); no(new Error('the update log could not be read')); };
+      }); }).then(function (m) {
         var list = (m.CHANGELOG || []).filter(function (u) { return !/server|secure address|website|https/i.test(u.title || ''); }).slice(0, 5); /* (players' news: not the server's housekeeping) */
         if (!list.length) throw new Error('empty');
         /* (the one shown open: the newest about the game itself, rather than housekeeping like counting players) */
@@ -465,7 +477,9 @@
 
     function when(t) { return t ? new Date(t).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }) : ''; } /* (28 October 2026, as the rest of the site writes dates) */
     function reviewHtml(r) {
-      var up = (Number(r.rating) || 0) >= 3;
+      /* (a rating is a whole number of stars from 0 to 5, whatever came back: a 7 used to break the whole list) */
+      var stars5 = Math.max(0, Math.min(5, Math.round(Number(r.rating) || 0)));
+      var up = stars5 >= 3;
       return '<article class="sp-review">' +
         '<div class="sp-review-who">' +
           '<div class="sp-review-name">' + escapeHtml(r.user || 'Anonymous') + '</div>' +
@@ -475,7 +489,7 @@
         '<div class="sp-review-main">' +
           '<div class="sp-verdict' + (up ? '' : ' down') + '">' + THUMB_SVG +
             '<span>' + (up ? 'Recommended' : 'Not Recommended') + '</span>' +
-            '<span class="sp-review-stars" aria-label="' + r.rating + ' out of 5">' + new Array((Number(r.rating) || 0) + 1).join('&#9733;') + '<span class="sp-review-stars-off">' + new Array(6 - (Number(r.rating) || 0)).join('&#9733;') + '</span></span>' +
+            '<span class="sp-review-stars" aria-label="' + stars5 + ' out of 5">' + new Array(stars5 + 1).join('&#9733;') + '<span class="sp-review-stars-off">' + new Array(6 - stars5).join('&#9733;') + '</span></span>' +
           '</div>' +
           (r.at ? '<div class="sp-review-date">Posted ' + when(r.at) + (r.edited ? ' &middot; edited ' + when(r.edited) : '') + '</div>' : '') +
           (r.title ? '<div class="sp-review-title">' + escapeHtml(r.title) + '</div>' : '') +
