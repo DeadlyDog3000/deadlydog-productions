@@ -304,6 +304,19 @@
   "code": false
  },
  {
+  "name": "Too Many Portraits",
+  "slug": "too-many-portraits",
+  "no": "",
+  "tag": "Adds 109 new portraits to the game.",
+  "what": [
+   "Adds 109 new character portraits to the game. Each one is a new person painted to sit beside the game's own portraits, seen as a teenager, as an adult and in old age. They join the pool the game draws from when characters are born, so your court, your families and your rivals stop wearing the same few faces."
+  ],
+  "kind": "packs",
+  "workshop": "",
+  "kb": 30687,
+  "code": true
+ },
+ {
   "name": "The Complete Collection",
   "slug": "the-complete-collection",
   "no": "",
