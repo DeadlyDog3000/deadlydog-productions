@@ -97,10 +97,10 @@
       var endDay = new Date(Date.parse(sale.until) - 3 * 3600000), today = new Date();
       var left = Math.round((new Date(endDay.getFullYear(), endDay.getMonth(), endDay.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 86400000);
       var b = document.createElement('div'); b.className = 'sp-sale';
-      b.innerHTML = '<span class="sp-sale-name">' + escapeHtml(sale.name) + '</span><span class="sp-sale-price"><s>' + escapeHtml(GAME.price || '') + '</s> ' + escapeHtml(sale.price) + '</span><span class="sp-sale-ends">Ends ' + escapeHtml(sale.ends) + (left <= 0 ? ' &middot; last day' : left === 1 ? ' &middot; ends tomorrow' : left <= 14 ? ' &middot; ' + left + ' days left' : '') + '</span>';
+      b.innerHTML = (sale.off ? '<span class="sp-sale-off">' + escapeHtml(sale.off) + '</span>' : '') + '<span class="sp-sale-name">' + escapeHtml(sale.name) + '</span><span class="sp-sale-price"><s>' + escapeHtml(GAME.price || '') + '</s> ' + escapeHtml(sale.price) + '</span><span class="sp-sale-ends">Ends ' + escapeHtml(sale.ends) + (left <= 0 ? ' &middot; last day' : left === 1 ? ' &middot; ends tomorrow' : left <= 14 ? ' &middot; ' + left + ' days left' : '') + '</span>';
       box.insertBefore(b, box.querySelector('.sp-buy-row'));
       var top = document.createElement('a'); top.className = 'sp-sale-strip'; top.href = '#buy';
-      top.innerHTML = '<b>' + escapeHtml(sale.name) + '</b> &mdash; ' + escapeHtml(GAME.name || 'the game') + ' for ' + escapeHtml(sale.price) + ' <s>' + escapeHtml(GAME.price || '') + '</s> until ' + escapeHtml(sale.ends);
+      top.innerHTML = '<b>' + escapeHtml(sale.name) + (sale.off ? ': ' + escapeHtml(sale.off) : '') + '</b> &mdash; ' + escapeHtml(GAME.name || 'the game') + ' for ' + escapeHtml(sale.price) + ' <s>' + escapeHtml(GAME.price || '') + '</s> until ' + escapeHtml(sale.ends);
       var main = document.querySelector('main') || document.body; main.insertBefore(top, main.firstChild);
     }
     if (h) h.textContent = 'Play ' + (GAME.name || 'the game');

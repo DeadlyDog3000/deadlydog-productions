@@ -2014,14 +2014,25 @@ body.sp {
 /* ---------- A sale: its banner over the buy box, and a strip at the top of the game's page ---------- */
 .sp-sale {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   flex-wrap: wrap;
   gap: 6px 16px;
   margin-bottom: 12px;
   padding: 12px 16px;
-  background: linear-gradient(90deg, #2a1206, #1a0d06 70%, #0a0a0a);
-  border: 1px solid #7a3a10;
-  border-left: 4px solid #f07a1a;
+  background: linear-gradient(90deg, #2a0a08, #160808 70%, #0a0a0a);
+  border: 1px solid #6a1a14;
+  border-left: 4px solid var(--red-primary);
+}
+.sp-sale-off {
+  padding: 4px 10px;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1;
+  color: #fff;
+  background: var(--red-button);
 }
 .sp-sale-name {
   font-family: var(--font-heading);
@@ -2029,7 +2040,7 @@ body.sp {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #f59a3c;
+  color: var(--red-text);
 }
 .sp-sale-price {
   font-family: var(--font-heading);
@@ -2038,7 +2049,7 @@ body.sp {
   color: var(--text-primary);
 }
 .sp-sale-price s, .sp-sale-strip s { color: var(--text-muted); margin-right: 4px; }
-.sp-sale-ends { font-size: 0.85rem; color: #d8a070; }
+.sp-sale-ends { font-size: 0.85rem; color: var(--text-secondary); }
 .sp-sale-strip {
   display: block;
   margin: 0 0 18px;
@@ -2047,27 +2058,45 @@ body.sp {
   font-size: 0.9rem;
   color: var(--text-secondary);
   text-decoration: none;
-  background: #1c0e05;
-  border: 1px solid #5a2a0c;
+  background: #160808;
+  border: 1px solid #4a1410;
 }
-.sp-sale-strip b { color: #f59a3c; font-family: var(--font-heading); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
-.sp-sale-strip:hover { border-color: #f07a1a; color: var(--text-primary); }
+.sp-sale-strip b { color: var(--red-text); font-family: var(--font-heading); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.sp-sale-strip:hover { border-color: var(--red-primary); color: var(--text-primary); }
+/* the sale on a game's card: a big "50% off" with the sale's name and price under it */
 .sale-badge {
   display: none;
   position: absolute;
   top: 12px;
   left: 12px;
   z-index: 2;
-  padding: 5px 10px;
+  padding: 7px 12px 6px;
+  text-align: center;
+  text-decoration: none;
+  color: #fff;
+  background: var(--red-button);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+.sale-badge b {
+  display: block;
   font-family: var(--font-heading);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 1.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.sale-badge span {
+  display: block;
+  margin-top: 3px;
+  font-family: var(--font-heading);
+  font-size: 0.68rem;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #1a0d06;
-  background: #f07a1a;
 }
-.sale-badge.on { display: inline-block; }
+.sale-badge:hover { background: var(--red-primary); }
+.sale-badge.on { display: block; }
 
 /* the owner's Admin button (only ever shown on the owner's computer) */
 .nav-links a.nav-admin { color: var(--text-primary); padding: 6px 14px; border: 1px solid var(--red-primary); border-radius: 99px; }
@@ -2116,7 +2145,8 @@ body.sp {
 .hero-news { animation: popIn 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275) 0.55s both; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; margin: 0 auto 26px; padding: 7px 16px 7px 7px; border: 1px solid rgba(220, 60, 40, 0.45); border-radius: 99px; background: rgba(220, 60, 40, 0.08); color: var(--text-primary); text-decoration: none; font-size: 0.9rem; transition: background 0.2s, border-color 0.2s; }
 .hero-news:hover { background: rgba(220, 60, 40, 0.18); border-color: var(--red-primary); }
 .hero-news-tag { font-family: var(--font-heading); font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase; background: var(--red-button); color: #fff; padding: 3px 9px; border-radius: 99px; }
-.hero-news-sale { display: none; color: #ffb35c; }
+.hero-news-sale { display: none; color: var(--red-text); }
+.hero-news-sale b { color: #fff; background: var(--red-button); padding: 0 5px; font-weight: 700; }
 .hero-news-sale.on { display: inline; }
 @media (max-width: 560px) { .hero-news { font-size: 0.82rem; border-radius: 18px; } .hero-news-dot { display: none; } }
 
