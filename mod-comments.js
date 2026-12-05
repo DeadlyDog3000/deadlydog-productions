@@ -67,7 +67,8 @@
           '<div class="cm-picker">' + tagPills(st.editTags, true) + picker(st.editTags, 'edit') + '</div>' +
           '<div class="cm-actions"><button type="submit" class="cm-btn">Save</button><button type="button" class="cm-ghost" data-act="cancel">Cancel</button></div></form>'
         : '<p class="cm-body">' + esc(c.body) + '</p>' + (c.tags && c.tags.length ? '<div class="cm-tags">' + tagPills(c.tags) + '</div>' : '') +
-          (c.mine ? '<div class="cm-own"><button type="button" class="cm-link" data-edit="' + esc(c.id) + '">Edit</button><button type="button" class="cm-link" data-del="' + esc(c.id) + '">Delete</button></div>' : '')) +
+          (c.mine ? '<div class="cm-own"><button type="button" class="cm-link" data-edit="' + esc(c.id) + '">Edit</button><button type="button" class="cm-link" data-del="' + esc(c.id) + '">Delete</button></div>'
+          : st.admin ? '<div class="cm-own"><button type="button" class="cm-link" data-del="' + esc(c.id) + '">Delete (admin)</button></div>' : '')) +
     '</li>';
   }
   function composerHtml() {
@@ -120,7 +121,7 @@
     ]).then(function (r) {
       if (my !== seq) return;
       if (!r[0].user && token()) setToken('');
-      st.user = r[0].user; st.list = r[1].comments || []; st.max = r[1].max || st.max;
+      st.user = r[0].user; st.admin = !!r[0].admin; st.list = r[1].comments || []; st.max = r[1].max || st.max;
       st.counts = r[2].counts || {}; st.total = r[2].total || 0; st.reached = true;
       paintCounts(); render();
     }).catch(function () { if (my !== seq) return; st.reached = false; render(); });
@@ -164,7 +165,7 @@
     }
     if (act === 'login' || act === 'signup') { st.panel = act; st.msg = ''; st.focus = true; render(true); }
     else if (act === 'cancel') { st.panel = null; st.editing = null; st.msg = ''; render(true); }
-    else if (act === 'logout') { api('logout', {}).catch(function () {}).then(function () { setToken(''); st.user = null; st.msg = ''; load(); }); }
+    else if (act === 'logout') { api('logout', {}).catch(function () {}).then(function () { setToken(''); st.user = null; st.admin = false; st.msg = ''; load(); }); }
     else if (b.hasAttribute('data-edit')) {
       saveDraft();
       var c = st.list.filter(function (x) { return x.id === b.getAttribute('data-edit'); })[0];

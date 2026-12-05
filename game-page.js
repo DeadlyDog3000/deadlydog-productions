@@ -466,7 +466,7 @@
     }
     function load() {
       return Promise.all([api('me'), api('list?game=' + encodeURIComponent(GAME.key || ''))]).then(function (r) {
-        state.user = r[0].user; if (!state.user && token()) setToken('');
+        state.user = r[0].user; state.admin = !!r[0].admin; if (!state.user && token()) setToken('');
         state.live = r[1].reviews || []; state.left = r[1].left; state.reached = true;
       }).catch(function () {
         /* (one more try a few seconds on, before saying so for good: a dropped connection or a server restarting) */
@@ -496,7 +496,9 @@
           '<p class="sp-review-body">' + escapeHtml(r.body || '') + '</p>' +
           (r.mine ? '<div class="sp-review-actions">' +
             '<button type="button" class="sp-btn-ghost sp-btn-small" data-edit="' + escapeHtml(r.id) + '">Edit</button>' +
-            '<button type="button" class="sp-btn-ghost sp-btn-small" data-del="' + escapeHtml(r.id) + '">Delete</button></div>' : '') +
+            '<button type="button" class="sp-btn-ghost sp-btn-small" data-del="' + escapeHtml(r.id) + '">Delete</button></div>'
+          /* (a moderator's account can take down anyone's) */
+          : state.admin && r.id && !r.source ? '<div class="sp-review-actions"><button type="button" class="sp-btn-ghost sp-btn-small" data-del="' + escapeHtml(r.id) + '" data-mod="1">Delete (admin)</button></div>' : '') +
         '</div>' +
       '</article>';
     }
@@ -577,13 +579,14 @@
       var act = b.getAttribute('data-act');
       if (act === 'login' || act === 'signup' || act === 'write') { state.panel = act; state.editing = null; state.msg = ''; state.focus = true; render(); }
       else if (act === 'close') { state.panel = null; state.editing = null; state.msg = ''; render(); }
-      else if (act === 'logout') { api('logout', {}).catch(function () {}).then(function () { setToken(''); state.user = null; state.panel = null; state.msg = ''; load(); }); }
+      else if (act === 'logout') { api('logout', {}).catch(function () {}).then(function () { setToken(''); state.user = null; state.admin = false; state.panel = null; state.msg = ''; load(); }); }
       else if (b.hasAttribute('data-edit')) {
         var id = b.getAttribute('data-edit'), r = state.live.filter(function (x) { return x.id === id; })[0];
         if (r) { state.panel = 'write'; state.editing = r; state.msg = ''; state.focus = true; render(); mount.querySelector('#spForm').scrollIntoView({ block: 'center' }); }
       } else if (b.hasAttribute('data-del')) {
         if (!window.confirm('Delete this review? It can\'t be brought back.')) return;
-        api('delete', { id: b.getAttribute('data-del') }).then(function () { state.msg = 'Your review is deleted.'; state.bad = false; return load(); })
+        var mod = b.hasAttribute('data-mod');
+        api('delete', { id: b.getAttribute('data-del') }).then(function () { state.msg = mod ? 'The review is deleted.' : 'Your review is deleted.'; state.bad = false; return load(); })
           .catch(function (err) { say(err.message, true); });
       }
     });
