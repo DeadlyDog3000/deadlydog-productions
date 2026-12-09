@@ -466,7 +466,7 @@
     }
     function load() {
       return Promise.all([api('me'), api('list?game=' + encodeURIComponent(GAME.key || ''))]).then(function (r) {
-        state.user = r[0].user; state.admin = !!r[0].admin; if (!state.user && token()) setToken('');
+        state.user = r[0].user; state.admin = !!r[0].admin; if (state.admin && window.ddAdminOn) window.ddAdminOn(); if (!state.user && token()) setToken('');
         state.live = r[1].reviews || []; state.left = r[1].left; state.reached = true;
       }).catch(function () {
         /* (one more try a few seconds on, before saying so for good: a dropped connection or a server restarting) */

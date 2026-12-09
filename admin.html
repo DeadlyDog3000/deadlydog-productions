@@ -568,27 +568,81 @@ function render(D) {
   $("files").querySelector("tbody").innerHTML = files.map(f => `<tr><td>${esc(f.name)}</td><td class="muted">${esc(f.tag)}</td><td>${esc(KINDS[f.kind])}</td><td class="n">${num(f.total)}</td></tr>`).join("") || `<tr><td colspan="4" class="muted">No release files found.</td></tr>`;
 }
 
+// (the studio's account, signed in on the website: anywhere the panel on the studio's computer can't be reached, the
+//  numbers come from the game server instead — the panel's own, sent there every few minutes, with the server's fresh)
+const SRV = "https://45-76-245-44.sslip.io", TOKEN_KEY = "dd.reviews.token";
+const tok = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } };
+const setTok = t => { try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch (e) {} };
+let viaServer = false, refused = false;
+async function fromServer() {
+  const t = tok(); if (!t) return null;
+  const r = await fetch(SRV + "/admin/data", { cache: "no-store", headers: { Authorization: "Bearer " + t }, signal: AbortSignal.timeout(20000) });
+  if (r.status === 403) { refused = true; return null; }
+  if (!r.ok) throw new Error("the server said " + r.status);
+  refused = false; return r.json();
+}
+// (keys made and taken back: through whichever is answering, the panel or the server)
+const press = q => viaServer ? fetch(SRV + "/admin/press?" + q, { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + tok() } })
+  : fetch(API + "/api/press?" + q, { method: "POST", cache: "no-store", headers: { "X-Panel": "1" } });
+document.addEventListener("click", async e => { const b = e.target.closest(".pk-off"); if (!b || !viaServer) return; e.stopImmediatePropagation(); e.preventDefault();
+  if (!confirm(`Take back ${b.dataset.key}? The game it unlocked locks again.`)) return; b.disabled = true; await press("revoke=" + encodeURIComponent(b.dataset.key)).catch(() => {}); poll(); }, true);
+
 // (a key for a creator: made by the panel, shown here once to copy)
 $("pkForm").onsubmit = async e => {
   e.preventDefault(); const who = $("pkWho").value.trim(); if (!who) return;
   $("pkMsg").textContent = "Making it…";
-  try { const r = await (await fetch(API + "/api/press?who=" + encodeURIComponent(who), { method: "POST", cache: "no-store", headers: { "X-Panel": "1" } })).json();
+  try { const r = await (await press("who=" + encodeURIComponent(who))).json();
     if (r.key) { $("pkMsg").innerHTML = `For ${esc(r.who)}: <code class="pk-key">${esc(r.key)}</code> (copy it into your email)`; $("pkWho").value = ""; poll(); }
     else $("pkMsg").textContent = r.error || "That didn't work."; }
-  catch (x) { $("pkMsg").textContent = "Couldn't reach the panel."; }
+  catch (x) { $("pkMsg").textContent = viaServer ? "Couldn't reach the server." : "Couldn't reach the panel."; }
 };
+// the sign-in, on the locked page: the same account as the reviews on the game pages
+function signIn(msg) {
+  $("lockMsg").innerHTML = `${msg ? `<span style="color:var(--accent)">${esc(msg)}</span><br><br>` : ""}Sign in with the studio's account.
+    <form id="adSign" style="display:grid;gap:8px;margin:16px auto 0;max-width:260px;text-align:left">
+      <input id="adUser" autocomplete="username" placeholder="Username" required style="padding:8px">
+      <input id="adPw" type="password" autocomplete="current-password" placeholder="Password" required style="padding:8px">
+      <button class="btn" type="submit">Sign in</button></form>
+    ${API ? `<p style="margin-top:18px;font-size:.85em">On the studio's own computer, <b>DeadlyDog Admin</b> opens it without signing in.</p>` : ""}`;
+  $("adSign").onsubmit = async e => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+    try {
+      const r = await fetch(SRV + "/reviews/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ user: $("adUser").value.trim(), password: $("adPw").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.token) { b.disabled = false; return signIn(j.error || "That didn't work."); }
+      setTok(j.token); $("lockMsg").textContent = "Opening…"; poll();
+    } catch (x) { b.disabled = false; signIn("Couldn't reach the server."); }
+  };
+}
+function signOutButton() {
+  if ($("adOut")) return; const b = document.createElement("button"); b.className = "btn"; b.id = "adOut"; b.type = "button"; b.textContent = "Sign out";
+  b.onclick = async () => { const t = tok(); setTok(""); try { localStorage.removeItem("dd-admin"); } catch (e) {} if (t) await fetch(SRV + "/reviews/logout", { method: "POST", headers: { Authorization: "Bearer " + t } }).catch(() => {}); location.reload(); };
+  $("theme").before(b);
+}
 async function poll() {
-  try {
-    const r = await fetch(API + "/api/data", { cache: "no-store", headers: { "X-Panel": "1" }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error("panel said " + r.status);
-    const D = await r.json(); document.body.classList.remove("locked"); try { localStorage.setItem("dd-admin", "1"); } catch (e) {} render(D); news(D);
-    $("dot").className = "dot on"; $("upd").textContent = "Updated " + new Date().toLocaleTimeString() + " · refreshes every minute";
-  } catch (e) {
-    $("dot").className = "dot err"; $("upd").textContent = "Couldn't load: " + (e.message || e);
-    // (Safari won't let a secure website read from this computer's panel; in the owner's browser, go to the panel itself)
-    let owner = false; try { owner = localStorage.getItem("dd-admin") === "1"; } catch (x) {}
-    if (API && owner && document.body.classList.contains("locked") && !/[?&]stay\b/.test(location.search)) { $("lockMsg").textContent = "Opening your panel…"; location.replace("http://127.0.0.1:8730/"); return; }
-    $("lockMsg").innerHTML = API ? `This page only opens on its owner's computer.<br><br>On that computer: start <b>DeadlyDog Admin</b>, and if Chrome asks whether this site may reach apps on this device, allow it. Or <a href="http://127.0.0.1:8730/" style="color:var(--accent)">open the panel directly</a>.` : "The panel didn't answer.";
+  let D = null, err = null;
+  // (signed in: the server first, so a phone or another computer never asks for an app on its own network)
+  if (API && tok()) { try { D = await fromServer(); if (D) viaServer = true; } catch (e) { err = e; } }
+  if (!D && !viaServer) {
+    try { const r = await fetch(API + "/api/data", { cache: "no-store", headers: { "X-Panel": "1" }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error("panel said " + r.status); D = await r.json(); }
+    catch (e) { err = err || e; }
   }
+  if (D) {
+    document.body.classList.remove("locked"); try { localStorage.setItem("dd-admin", "1"); } catch (e) {} render(D); news(D);
+    $("dot").className = "dot on";
+    $("upd").textContent = "Updated " + new Date().toLocaleTimeString() + (viaServer ? ` · signed in as ${D.admin || "the studio"}${D.snapAt ? " · downloads and traffic as of " + ago(D.snapAt) : " · downloads and traffic wait on the panel"}` : "") + " · refreshes every minute";
+    if (viaServer) signOutButton();
+    return;
+  }
+  $("dot").className = "dot err"; $("upd").textContent = "Couldn't load: " + ((err && err.message) || err || "signed out");
+  if (!document.body.classList.contains("locked")) return;
+  if (!API) { $("lockMsg").textContent = "The panel didn't answer."; return; }
+  // (Safari won't let a secure website read from this computer's panel; in the owner's browser, go to the panel itself)
+  let owner = false; try { owner = localStorage.getItem("dd-admin") === "1"; } catch (x) {}
+  if (owner && !tok() && !/[?&]stay\b/.test(location.search)) { $("lockMsg").textContent = "Opening your panel…"; location.replace("http://127.0.0.1:8730/"); return; }
+  if (refused) { setTok(""); return signIn("That account isn't the studio's."); }
+  if (tok() && err) { $("lockMsg").textContent = "Couldn't reach the server: " + (err.message || err); return; }
+  signIn();
 }
 // (the theme: the system's, until it's chosen here; the choice remembered on this computer)
 try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}

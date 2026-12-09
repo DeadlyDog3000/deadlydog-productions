@@ -121,7 +121,7 @@
     ]).then(function (r) {
       if (my !== seq) return;
       if (!r[0].user && token()) setToken('');
-      st.user = r[0].user; st.admin = !!r[0].admin; st.list = r[1].comments || []; st.max = r[1].max || st.max;
+      st.user = r[0].user; st.admin = !!r[0].admin; if (st.admin && window.ddAdminOn) window.ddAdminOn(); st.list = r[1].comments || []; st.max = r[1].max || st.max;
       st.counts = r[2].counts || {}; st.total = r[2].total || 0; st.reached = true;
       paintCounts(); render();
     }).catch(function () { if (my !== seq) return; st.reached = false; render(); });
