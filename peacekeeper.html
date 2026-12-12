@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- (only this site's own scripts run here, and it talks only to its own game server and the game's repository) -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' https:; font-src 'self' data:; connect-src 'self' https://45-76-245-44.sslip.io https://raw.githubusercontent.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://45-76-245-44.sslip.io mailto:">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="theme-color" content="#0a0a0a">
+  <title>Peacekeeper — A Co-op Shooter on the Eastern Front | DeadlyDog Productions</title>
+  <meta name="description" content="Peacekeeper: lead a Ukrainian squad against Russian forces on the eastern front. Clear villages house by house, fly the helicopter, drive the tank, and fight in co-op on a war map shared by every player. In alpha.">
+  <meta name="author" content="Roan Fraese">
+  <link rel="canonical" href="https://deadlydog3000.github.io/deadlydog-productions/peacekeeper.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="DeadlyDog Productions">
+  <meta property="og:title" content="Peacekeeper — A Co-op Shooter on the Eastern Front">
+  <meta property="og:description" content="Ukraine against Russia: lead your squad village by village along the front, with your friends in co-op and a war map shared by every player.">
+  <meta property="og:url" content="https://deadlydog3000.github.io/deadlydog-productions/peacekeeper.html">
+  <meta property="og:image" content="https://deadlydog3000.github.io/deadlydog-productions/media/peacekeeper/squad.jpg?v=20261211">
+  <meta property="og:image:alt" content="A Ukrainian squad moving into a village in Peacekeeper">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Peacekeeper — A Co-op Shooter on the Eastern Front">
+  <meta name="twitter:description" content="Ukraine against Russia: village by village along the front, in co-op, on a war map shared by every player.">
+  <meta name="twitter:image" content="https://deadlydog3000.github.io/deadlydog-productions/media/peacekeeper/squad.jpg?v=20261211">
+  <meta name="twitter:image:alt" content="A Ukrainian squad moving into a village in Peacekeeper">
+  <link rel="preload" as="image" href="media/peacekeeper/squad.jpg?v=20261211" fetchpriority="high">
+  <link rel="stylesheet" href="styles.css?v=20261125a">
+  <link rel="preload" href="fonts/Oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <script type="application/ld+json">
+  {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DeadlyDog Productions", "item": "https://deadlydog3000.github.io/deadlydog-productions/"}, {"@type": "ListItem", "position": 2, "name": "Peacekeeper", "item": "https://deadlydog3000.github.io/deadlydog-productions/peacekeeper.html"}]}
+  </script>
+  <style>
+    .pk-alpha { margin-top: 14px; }
+    .pk-alpha-form { display: none; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+    .pk-alpha.open .pk-alpha-form { display: flex; }
+    .pk-alpha-form input { flex: 1 1 220px; min-width: 0; padding: 12px 14px; font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 4px; }
+    .pk-alpha-msg { margin: 10px 0 0; min-height: 1.4em; color: #c9c9c9; }
+    .pk-alpha-msg.bad { color: #ff7a6b; }
+    .pk-alpha-msg a.sp-btn-play { display: inline-block; margin-top: 8px; }
+  </style>
+</head>
+<body class="sp gp">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="nav-logo">
+        <img src="deadlydog-112.png" alt="DeadlyDog Productions Logo" width="50" height="50">
+      </a>
+      <button class="nav-toggle" aria-label="Toggle navigation">
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <ul class="nav-links">
+        <li><a href="index.html#games">Our Games</a></li>
+        <li><a href="mods.html">Mods</a></li>
+        <li><a href="#about-game">About</a></li>
+        <li><a href="#alpha">Alpha</a></li>
+        <li><a href="index.html#contact">Contact</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sp-backdrop" style="background-image: url('media/peacekeeper/squad.jpg?v=20261211')"></div>
+
+  <main class="sp-page" id="main">
+    <section class="gp-hero" style="--gp-art: url('media/peacekeeper/squad.jpg?v=20261211'); --gp-size: cover; --gp-pos: 50% 55%">
+      <div class="sp-wrap gp-hero-in">
+        <nav class="sp-crumbs" aria-label="Breadcrumb">
+          <a href="index.html">DeadlyDog Productions</a>
+          <span>&rsaquo;</span>
+          <a href="index.html#games">All Games</a>
+          <span>&rsaquo;</span>
+          <span class="sp-here">Peacekeeper</span>
+        </nav>
+        <p class="gp-eyebrow">Tactical Shooter &middot; Co-op &middot; Eastern Front</p>
+        <h1 class="sp-title">Peacekeeper</h1>
+        <p class="sp-blurb gp-pitch">Ukraine against Russia, village by village along the eastern front. <strong>Lead a Ukrainian squad</strong>, clear the houses one by one, call in the helicopter or the tank, and fight with your friends in co-op on <strong>a war map every player shares</strong>.</p>
+        <div class="gp-cta"><a class="sp-btn-play gp-cta-main" href="#alpha">Alpha tester? Code here.</a></div>
+      </div>
+    </section>
+
+    <div class="sp-wrap">
+      <div class="sp-top">
+        <section class="sp-media" id="media" aria-label="Screenshots">
+          <div class="sp-stage is-image" id="spStage"><img src="media/peacekeeper/squad.jpg?v=20261211" alt="Your squad moving into the village"><div class="sp-stage-caption">Your squad moving into the village: the Ukrainian flag on every shoulder, a man down on one knee covering the street.</div></div>
+          <div class="sp-strip-wrap">
+            <button class="sp-strip-arrow" data-dir="-1" aria-label="Scroll thumbnails left">&#8249;</button>
+            <div class="sp-strip" id="spStrip">
+              <button class="sp-thumb is-active" data-type="image" data-src="media/peacekeeper/squad.jpg?v=20261211"
+                      data-caption="Your squad moving into the village: the Ukrainian flag on every shoulder, a man down on one knee covering the street.">
+                <img src="media/peacekeeper/thumbs/squad.jpg?v=20261211" alt="Your squad moving into the village" loading="lazy">
+              </button>
+              <button class="sp-thumb" data-type="image" data-src="media/peacekeeper/helicopter.jpg?v=20261211"
+                      data-caption="The black Mi-8 on the helipad at your base, flying Ukraine's colours: call it in, fly it, or put your squad aboard.">
+                <img src="media/peacekeeper/thumbs/helicopter.jpg?v=20261211" alt="The black Mi-8 on the helipad at your base, flying Ukraine's colours" loading="lazy">
+              </button>
+              <button class="sp-thumb" data-type="image" data-src="media/peacekeeper/enemy.jpg?v=20261211"
+                      data-caption="The other side: a Russian soldier behind the sandbags at the edge of the village. Some of them hold the houses.">
+                <img src="media/peacekeeper/thumbs/enemy.jpg?v=20261211" alt="The other side" loading="lazy">
+              </button>
+              <button class="sp-thumb" data-type="image" data-src="media/peacekeeper/tank.jpg?v=20261211"
+                      data-caption="The tank at the motor pool: drive it to the village and put its gun on the houses.">
+                <img src="media/peacekeeper/thumbs/tank.jpg?v=20261211" alt="The tank at the motor pool" loading="lazy">
+              </button>
+            </div>
+            <button class="sp-strip-arrow" data-dir="1" aria-label="Scroll thumbnails right">&#8250;</button>
+          </div>
+        </section>
+
+        <aside class="sp-side">
+          <img class="sp-capsule" src="media/peacekeeper/card.jpg?v=20261211" alt="A Ukrainian squad moving into a village">
+          <dl class="sp-meta">
+            <div><dt>Release Date:</dt><dd>In alpha &mdash; 0.3.0, 11 December 2026</dd></div>
+            <div><dt>Developer:</dt><dd>Roan Fraese</dd></div>
+            <div><dt>Publisher:</dt><dd><a href="index.html">DeadlyDog Productions</a></dd></div>
+            <div><dt>Platform:</dt><dd>Mac (Apple silicon)</dd></div>
+          </dl>
+          <span class="sp-tag-label">Tags for this game:</span>
+          <div class="sp-tags">
+            <span class="sp-tag">Tactical Shooter</span><span class="sp-tag">Co-op</span><span class="sp-tag">Squad</span><span class="sp-tag">Military</span>
+            <span class="sp-tag">Third Person</span><span class="sp-tag">Helicopters</span><span class="sp-tag">Tanks</span><span class="sp-tag">Alpha</span>
+          </div>
+        </aside>
+      </div>
+
+      <!-- The alpha: only for testers, with a code from the studio -->
+      <section class="sp-buy pk-alpha" id="alpha">
+        <h2>Peacekeeper alpha</h2>
+        <div class="sp-buy-row">
+          <p class="sp-buy-note">The alpha is open to testers only. If you were given an access code, put it in here to download the game for Mac. It updates itself after that.</p>
+          <div class="sp-buy-act"><button class="sp-btn-play" id="pkAlphaOpen" type="button">Alpha tester? Code here.</button></div>
+        </div>
+        <form class="pk-alpha-form" id="pkAlphaForm" autocomplete="off">
+          <label class="sr-only" for="pkCode">Access code</label>
+          <input id="pkCode" maxlength="16" placeholder="XXXXX-XXXXX" spellcheck="false" required>
+          <button class="sp-btn-play" type="submit">Check code</button>
+        </form>
+        <p class="pk-alpha-msg" id="pkAlphaMsg" aria-live="polite"></p>
+      </section>
+
+      <h2 class="sp-h2" id="about-game">About This Game</h2>
+      <div class="sp-about">
+        <p>Peacekeeper puts you in command of a <strong>Ukrainian squad on the eastern front</strong>, from Kharkiv down to Kherson. Each contract is a village held by Russian forces: clear it, hold it against the counter-attack, take out a commander, or blow up a weapons cache. Your squad starts as one man and grows as you recruit, and every recruit is green, steady or a veteran &mdash; you find out which under fire.</p>
+        <p>Contracts are never quite what they say. The intel estimates how many are waiting and reports some of what's there &mdash; drones, armour, a troop helicopter, snipers, mortars, an ambush, mines &mdash; and some of it is wrong. The deeper you push along the front, the more helicopters and tanks come at you.</p>
+        <p>Every battle counts for the whole war. The war map is shared by every player: each sector's line moves with the battles fought there, won and lost.</p>
+      </div>
+
+      <h2 class="sp-h2">Game Features</h2>
+      <ul class="sp-features">
+        <li><strong>Village by Village</strong>Every house and barn can be entered, and the enemy holds some of them. Order your squad to clear the village house by house, or lead the way yourself.</li>
+        <li><strong>Your Squad</strong>Follow, hold, bound forward, or clear the village: orders on the radio, men with their own skills and kit, and a wedge that grows as you recruit.</li>
+        <li><strong>Helicopter and Tank</strong>Call in the black Mi-8 at the helipad and fly it, with your squad aboard, or take the tank from the motor pool and put its gun on the houses.</li>
+        <li><strong>Co-op</strong>Host a room and your friends join with a five-letter code, into your battle, with you.</li>
+        <li><strong>A Shared War Map</strong>The front from Kharkiv to Kherson, moved by every player's battles. The count of who's in the theatre is live.</li>
+        <li><strong>FPV Drones</strong>Carry one in your pack and fly it into the enemy's armour yourself.</li>
+        <li><strong>Gunsmith and Kit</strong>Rifles, attachments, helmets, plates, packs and radios, chosen before you deploy. In the field you only have what's in your pack.</li>
+        <li><strong>Crawl, Lean and Swap Shoulders</strong>Crouch, go prone, lean round a corner and switch the shoulder you shoot from.</li>
+      </ul>
+
+      <h2 class="sp-h2" id="faq">Questions</h2>
+      <div class="sp-faq">
+        <details><summary>How do I get into the alpha?</summary><p>With an access code from the studio. Each tester gets their own; put it in above and the download starts.</p></details>
+        <details><summary>What do I need?</summary><p>A Mac with Apple silicon (M1 or later). The first time you open it, macOS may say it can't check the app: right-click it, choose Open, then Open again.</p></details>
+        <details><summary>Does it update itself?</summary><p>Yes. The game checks for a new version each time it starts and offers a restart when one is ready.</p></details>
+        <details><summary>Is there a Windows version?</summary><p>Not yet.</p></details>
+      </div>
+
+      <section class="sp-more" aria-labelledby="spMoreH">
+        <h2 class="sp-h2" id="spMoreH">More from DeadlyDog</h2>
+        <div class="sp-more-grid">
+          <a class="sp-more-card" href="reckoning.html"><img src="media/cards/reckoning_story_capsule.jpg" alt="" loading="lazy"><span class="sp-more-txt"><b>Forester: Reckoning</b><span>Hamburg, 1683, in first person: survive, build a city, fight in the line. Free demo for Mac and Windows.</span></span></a>
+          <a class="sp-more-card" href="standards-in-smoke.html"><img src="standards_in_smoke_card.jpg?v=3" alt="" loading="lazy"><span class="sp-more-txt"><b>Standards In Smoke</b><span>A Napoleonic-era strategy game on a hex map. Free in your browser.</span></span></a>
+        </div>
+        <div class="sp-back"><a href="index.html#games" class="sp-btn-ghost">&larr; All DeadlyDog Games</a></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <div class="footer-logo">
+        <a href="index.html"><img src="deadlydog-112.png" alt="DeadlyDog Productions" width="40" height="40"></a>
+      </div>
+      <nav class="footer-links" aria-label="Games">
+        <a href="reckoning.html">Forester: Reckoning</a>
+        <a href="forester.html">Forester</a>
+        <a href="standards-in-smoke.html">Standards In Smoke</a>
+        <a href="peacekeeper.html">Peacekeeper</a>
+        <a href="mods.html">Old World mods</a>
+        <a href="presskit.html">Press kit</a>
+        <a href="privacy.html">Privacy</a>
+        <a href="mailto:deadlydogdev@gmail.com">deadlydogdev@gmail.com</a>
+      </nav>
+      <p>&copy; 2026 DeadlyDog Productions &mdash; founded by Roan Fraese. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script>
+    window.GAME = { key: 'peacekeeper', name: 'Peacekeeper', pixel: false, reviews: [] };
+  </script>
+  <script src="game-page.js?v=20261209a"></script>
+  <script src="peacekeeper-alpha.js?v=1"></script>
+  <script src="admin-link.js?v=3"></script>
+  <script src="visit.js?v=5" data-s="site"></script>
+</body>
+</html>

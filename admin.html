@@ -205,6 +205,12 @@ body.locked .lock { display: grid; }
       <p class="note" id="pkMsg" style="margin:6px 0 0"></p><div id="pkList"></div></div>
   </section>
   <section class="card" style="margin-bottom:16px">
+    <h2>Alpha testers · Peacekeeper</h2>
+    <p class="note">A code for each tester. On Peacekeeper's page on the website, “Alpha tester? Code here.” takes the code and downloads the alpha build, which only the game server has. Take a code back and it stops working.</p>
+    <form id="alForm" class="pk-form"><input id="alWho" maxlength="80" placeholder="Who it's for" required><button type="submit">Make a code</button></form>
+    <p class="note" id="alMsg" style="margin:6px 0 0"></p><p class="note" id="alBuild" style="margin:6px 0 0"></p><div id="alList"></div>
+  </section>
+  <section class="card" style="margin-bottom:16px">
     <h2>Old World mods</h2>
     <p class="note">Installs through the Steam Workshop, from Steam's own public counts. “Installed now” is how many players have the mod subscribed today; “ever” never goes down, so the gap is players who removed it. Your own subscriptions count too. A mod with no Workshop page yet, and downloads of the zips on the website, aren't counted.</p>
     <div style="overflow-x:auto"><table id="mods"><thead><tr><th>Mod</th><th class="n">Installed now</th><th class="n">Ever</th><th class="n">Favourites</th><th class="n">Page views</th></tr></thead><tbody></tbody></table></div>
@@ -587,6 +593,27 @@ const press = q => viaServer ? fetch(SRV + "/admin/press?" + q, { method: "POST"
 document.addEventListener("click", async e => { const b = e.target.closest(".pk-off"); if (!b || !viaServer) return; e.stopImmediatePropagation(); e.preventDefault();
   if (!confirm(`Take back ${b.dataset.key}? The game it unlocked locks again.`)) return; b.disabled = true; await press("revoke=" + encodeURIComponent(b.dataset.key)).catch(() => {}); poll(); }, true);
 
+// alpha testers' codes: always the game server's, with the studio account's sign-in (whichever is answering the rest)
+const alpha = q => fetch(SRV + "/admin/alpha" + (q ? "?" + q : ""), { method: "POST", cache: "no-store", headers: { Authorization: "Bearer " + tok() } }).then(r => r.json());
+function drawAlpha(r) {
+  if (!r || r.error) { $("alList").innerHTML = `<span class="muted">${esc(r && r.error ? r.error : "Sign in as the studio's account to make codes.")}</span>`; return; }
+  const B = r.builds && r.builds.peacekeeper;
+  $("alBuild").textContent = B ? `Build on the server: ${B.version || "?"} · ${(B.size / 1048576).toFixed(0)} MB` : "No build on the server yet: testers' codes work, but the download waits for it.";
+  $("alList").innerHTML = (r.list || []).length ? `<table class="refs"><thead><tr><th>For</th><th>Code</th><th class="n">Downloads</th><th>Last</th><th></th></tr></thead><tbody>${r.list.map(c => `<tr${c.off ? ' class="muted"' : ""}><td>${esc(c.note)}</td><td><code class="pk-key">${esc(c.code)}</code></td><td class="n">${c.uses}</td><td>${c.last ? new Date(c.last).toLocaleDateString() : "—"}</td><td class="n">${c.off ? "taken back" : `<button class="al-off" data-code="${esc(c.code)}">Take back</button>`}</td></tr>`).join("")}</tbody></table>`
+    : `<p class="note" style="margin:8px 0 0">None made yet.</p>`;
+  for (const b of document.querySelectorAll(".al-off")) b.onclick = async () => { if (!confirm(`Take back ${b.dataset.code}? It stops working.`)) return; b.disabled = true; drawAlpha(await alpha("revoke=" + encodeURIComponent(b.dataset.code)).catch(() => null)); };
+}
+const loadAlpha = () => tok() ? alpha("").then(drawAlpha, () => drawAlpha({ error: "Couldn't reach the server." })) : drawAlpha(null);
+$("alForm").onsubmit = async e => {
+  e.preventDefault(); const who = $("alWho").value.trim(); if (!who) return;
+  if (!tok()) { $("alMsg").textContent = "Sign in as the studio's account first."; return; }
+  $("alMsg").textContent = "Making it…";
+  try { const r = await alpha("make=" + encodeURIComponent(who));
+    if (r.code) { $("alMsg").innerHTML = `For ${esc(who)}: <code class="pk-key">${esc(r.code)}</code> (send it to them)`; $("alWho").value = ""; drawAlpha(r); }
+    else $("alMsg").textContent = r.error || "That didn't work."; }
+  catch (x) { $("alMsg").textContent = "Couldn't reach the server."; }
+};
+loadAlpha(); setInterval(loadAlpha, 60000);
 // (a key for a creator: made by the panel, shown here once to copy)
 $("pkForm").onsubmit = async e => {
   e.preventDefault(); const who = $("pkWho").value.trim(); if (!who) return;
