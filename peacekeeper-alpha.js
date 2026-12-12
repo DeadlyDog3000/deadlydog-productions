@@ -1,5 +1,6 @@
 /* Peacekeeper's alpha: "Alpha tester? Code here." opens a box for the access code the studio gave you (made on the
-   admin page); the game server checks it and, if it's good, the download is the game server's, against that code.
+   admin page); the game server checks it and, if it's good, the download is the game server's, against that code, or
+   the game in the browser.
    Nothing is kept in the browser. (?alphaApi=http://127.0.0.1:<port> to test against a local server, on localhost) */
 (function () {
   var q = new URLSearchParams(location.search), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -36,6 +37,9 @@
           a.textContent = names[os] + (builds[os] >= 1048576 ? ' · ' + Math.round(builds[os] / 1048576) + ' MB' : '');
           row.appendChild(a);
         });
+        // (or straight into it in this browser: the same game, nothing to install; a slow computer is pointed back here)
+        var web = document.createElement('a'); web.className = 'sp-btn-play pk-alpha-web'; web.href = 'https://deadlydog3000.github.io/Peacekeeper/'; web.target = '_blank'; web.rel = 'noopener';
+        web.textContent = 'Play in your browser'; row.appendChild(web);
         if (j.version) { var v = document.createElement('span'); v.className = 'pk-alpha-ver'; v.textContent = j.name + ' ' + j.version; row.appendChild(v); }
         msg.appendChild(document.createElement('br')); msg.appendChild(row);
       })
