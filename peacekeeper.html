@@ -40,6 +40,9 @@
     .pk-alpha-msg { margin: 10px 0 0; min-height: 1.4em; color: #c9c9c9; }
     .pk-alpha-msg.bad { color: #ff7a6b; }
     .pk-alpha-msg a.sp-btn-play { display: inline-block; margin-top: 8px; }
+    .pk-alpha-builds { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .pk-alpha-builds a.pk-alpha-other { opacity: .75; }
+    .pk-alpha-ver { color: #9a9a9a; font-size: 14px; margin-top: 8px; }
   </style>
 </head>
 <body class="sp gp">
@@ -119,7 +122,7 @@
             <div><dt>Release Date:</dt><dd>In alpha &mdash; 0.3.1, 11 December 2026</dd></div>
             <div><dt>Developer:</dt><dd>Roan Fraese</dd></div>
             <div><dt>Publisher:</dt><dd><a href="index.html">DeadlyDog Productions</a></dd></div>
-            <div><dt>Platform:</dt><dd>Mac (Apple silicon)</dd></div>
+            <div><dt>Platform:</dt><dd>Windows, Mac (Apple silicon and Intel), Linux</dd></div>
           </dl>
           <span class="sp-tag-label">Tags for this game:</span>
           <div class="sp-tags">
@@ -133,7 +136,7 @@
       <section class="sp-buy pk-alpha" id="alpha">
         <h2>Peacekeeper alpha</h2>
         <div class="sp-buy-row">
-          <p class="sp-buy-note">The alpha is open to testers only. If you were given an access code, put it in here to download the game for Mac. It updates itself after that.</p>
+          <p class="sp-buy-note">The alpha is open to testers only. If you were given an access code, put it in here to download the game for Windows, Mac or Linux. It updates itself after that.</p>
           <div class="sp-buy-act"><button class="sp-btn-play" id="pkAlphaOpen" type="button">Alpha tester? Code here.</button></div>
         </div>
         <form class="pk-alpha-form" id="pkAlphaForm" autocomplete="off">
@@ -166,9 +169,11 @@
       <h2 class="sp-h2" id="faq">Questions</h2>
       <div class="sp-faq">
         <details><summary>How do I get into the alpha?</summary><p>With an access code from the studio. Each tester gets their own; put it in above and the download starts.</p></details>
-        <details><summary>What do I need?</summary><p>A Mac with Apple silicon (M1 or later). Unzip the download and drag Peacekeeper into Applications. If macOS won't open it the first time, go to System Settings &rarr; Privacy &amp; Security and choose Open Anyway.</p></details>
-        <details><summary>Does it update itself?</summary><p>Yes. The game checks for a new version each time it starts and offers a restart when one is ready.</p></details>
-        <details><summary>Is there a Windows version?</summary><p>Not yet.</p></details>
+        <details><summary>What do I need?</summary><p>A 64-bit Windows 10 or 11 PC, a Mac (Apple silicon or Intel, macOS 12 or later), or a 64-bit Linux PC, with a graphics card from the last ten years or so. The Settings menu has graphics levels for slower machines.</p></details>
+        <details><summary>How do I install it on Windows?</summary><p>Unzip the download (right-click &rarr; Extract All), open the Peacekeeper folder and run Peacekeeper.exe. The alpha isn't signed yet, so the first time Windows may say it protected your PC: choose More info &rarr; Run anyway.</p></details>
+        <details><summary>How do I install it on a Mac?</summary><p>Unzip the download and drag Peacekeeper into Applications. If macOS won't open it the first time, go to System Settings &rarr; Privacy &amp; Security and choose Open Anyway.</p></details>
+        <details><summary>How do I install it on Linux?</summary><p>Unzip the download anywhere and run <code>start-peacekeeper.sh</code> in the Peacekeeper folder (or Peacekeeper itself). It runs on any recent 64-bit distribution with working graphics drivers.</p></details>
+        <details><summary>Does it update itself?</summary><p>Yes. The game checks for a new version each time it starts and offers a restart when one is ready. Now and then the app around the game changes too: on a Mac it replaces itself, and on Windows and Linux it tells you, and opens this page to download the new one. Your squad, kit and settings stay.</p></details>
       </div>
 
       <section class="sp-more" aria-labelledby="spMoreH">
