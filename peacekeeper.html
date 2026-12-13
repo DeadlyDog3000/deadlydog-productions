@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="theme-color" content="#0a0a0a">
   <title>Peacekeeper — A Co-op Shooter on the Eastern Front | DeadlyDog Productions</title>
-  <meta name="description" content="Peacekeeper: lead a Ukrainian squad against Russian forces on the eastern front. Clear villages house by house, fly the helicopter, drive the tank, and fight in co-op on a war map shared by every player. In alpha.">
+  <meta name="description" content="Peacekeeper: lead a Ukrainian squad against Russian forces on the eastern front. Clear villages house by house, fly the helicopter, drive the tank, and fight in co-op on a war map shared by every player. In open beta: play free in your browser, or download for Windows, Mac and Linux.">
   <meta name="author" content="Roan Fraese">
   <link rel="canonical" href="https://deadlydog3000.github.io/deadlydog-productions/peacekeeper.html">
   <meta property="og:type" content="website">
@@ -33,16 +33,12 @@
   {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DeadlyDog Productions", "item": "https://deadlydog3000.github.io/deadlydog-productions/"}, {"@type": "ListItem", "position": 2, "name": "Peacekeeper", "item": "https://deadlydog3000.github.io/deadlydog-productions/peacekeeper.html"}]}
   </script>
   <style>
-    .pk-alpha { margin-top: 14px; }
-    .pk-alpha-form { display: none; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
-    .pk-alpha.open .pk-alpha-form { display: flex; }
-    .pk-alpha-form input { flex: 1 1 220px; min-width: 0; padding: 12px 14px; font: inherit; font-size: 18px; letter-spacing: .2em; text-transform: uppercase; color: #fff; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.25); border-radius: 4px; }
-    .pk-alpha-msg { margin: 10px 0 0; min-height: 1.4em; color: #c9c9c9; }
-    .pk-alpha-msg.bad { color: #ff7a6b; }
-    .pk-alpha-msg a.sp-btn-play { display: inline-block; margin-top: 8px; }
-    .pk-alpha-builds { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .pk-alpha-builds a.pk-alpha-other { opacity: .75; }
-    .pk-alpha-ver { color: #9a9a9a; font-size: 14px; margin-top: 8px; }
+    .pk-play { margin-top: 14px; }
+    .pk-gets { margin-top: 18px; }
+    .pk-gets h3 { margin: 0 0 10px; font-size: 18px; color: #fff; }
+    .pk-builds { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .pk-builds a.sp-btn-ghost.is-mine { border-color: #fff; color: #fff; }
+    .pk-note { color: #b3b3b3; font-size: 14px; margin: 12px 0 0; }
   </style>
 </head>
 <body class="sp gp">
@@ -63,7 +59,7 @@
         <li><a href="index.html#games">Our Games</a></li>
         <li><a href="mods.html">Mods</a></li>
         <li><a href="#about-game">About</a></li>
-        <li><a href="#alpha">Alpha</a></li>
+        <li><a href="#play">Play</a></li>
         <li><a href="index.html#contact">Contact</a></li>
       </ul>
     </div>
@@ -84,7 +80,7 @@
         <p class="gp-eyebrow">Tactical Shooter &middot; Co-op &middot; Eastern Front</p>
         <h1 class="sp-title">Peacekeeper</h1>
         <p class="sp-blurb gp-pitch">Ukraine against Russia, village by village along the eastern front. <strong>Lead a Ukrainian squad</strong>, clear the houses one by one, call in the helicopter or the tank, and fight with your friends in co-op on <strong>a war map every player shares</strong>.</p>
-        <div class="gp-cta"><a class="sp-btn-play gp-cta-main" href="#alpha">Alpha tester? Code here.</a></div>
+        <div class="gp-cta"><a class="sp-btn-play gp-cta-main" href="https://deadlydog3000.github.io/Peacekeeper/" target="_blank" rel="noopener">Play the beta</a> <a class="sp-btn-ghost" href="#download">Download</a></div>
       </div>
     </section>
 
@@ -119,32 +115,36 @@
         <aside class="sp-side">
           <img class="sp-capsule" src="media/peacekeeper/card.jpg?v=20261211" alt="A Ukrainian squad moving into a village">
           <dl class="sp-meta">
-            <div><dt>Release Date:</dt><dd>In alpha &mdash; 0.3.1, 11 December 2026</dd></div>
+            <div><dt>Release Date:</dt><dd>In open beta since 12 December 2026</dd></div>
             <div><dt>Developer:</dt><dd>Roan Fraese</dd></div>
             <div><dt>Publisher:</dt><dd><a href="index.html">DeadlyDog Productions</a></dd></div>
-            <div><dt>Platform:</dt><dd>Windows, Mac (Apple silicon and Intel), Linux</dd></div>
+            <div><dt>Platform:</dt><dd>Browser, Windows, Mac (Apple silicon and Intel), Linux</dd></div>
           </dl>
           <span class="sp-tag-label">Tags for this game:</span>
           <div class="sp-tags">
             <span class="sp-tag">Tactical Shooter</span><span class="sp-tag">Co-op</span><span class="sp-tag">Squad</span><span class="sp-tag">Military</span>
-            <span class="sp-tag">Third Person</span><span class="sp-tag">Helicopters</span><span class="sp-tag">Tanks</span><span class="sp-tag">Alpha</span>
+            <span class="sp-tag">Third Person</span><span class="sp-tag">Helicopters</span><span class="sp-tag">Tanks</span><span class="sp-tag">Open Beta</span>
           </div>
         </aside>
       </div>
 
-      <!-- The alpha: only for testers, with a code from the studio -->
-      <section class="sp-buy pk-alpha" id="alpha">
-        <h2>Peacekeeper alpha</h2>
+      <!-- The open beta: in the browser, or downloaded; no code -->
+      <section class="sp-buy pk-play" id="play">
+        <h2>Play the Peacekeeper beta</h2>
         <div class="sp-buy-row">
-          <p class="sp-buy-note">The alpha is open to testers only. If you were given an access code, put it in here to download the game for Windows, Mac or Linux (it updates itself after that), or to play it in your browser.</p>
-          <div class="sp-buy-act"><button class="sp-btn-play" id="pkAlphaOpen" type="button">Alpha tester? Code here.</button></div>
+          <p class="sp-buy-note">The beta is open to everyone, and it's free. Play it right here in your browser with nothing to install. If it's slow on your computer, download it: the game runs much smoother that way, and it updates itself.</p>
+          <div class="sp-buy-act"><a class="sp-btn-play" href="https://deadlydog3000.github.io/Peacekeeper/" target="_blank" rel="noopener">Play in your browser</a></div>
         </div>
-        <form class="pk-alpha-form" id="pkAlphaForm" autocomplete="off">
-          <label class="sr-only" for="pkCode">Access code</label>
-          <input id="pkCode" maxlength="16" placeholder="XXXXX-XXXXX" spellcheck="false" required>
-          <button class="sp-btn-play" type="submit">Check code</button>
-        </form>
-        <p class="pk-alpha-msg" id="pkAlphaMsg" aria-live="polite"></p>
+        <div class="pk-gets" id="download">
+          <h3>Download the game</h3>
+          <div class="pk-builds" id="pkBuilds">
+            <a class="sp-btn-ghost" data-os="win" href="https://github.com/DeadlyDog3000/Peacekeeper/releases/download/app-beta/Peacekeeper-win-x64.zip">Windows</a>
+            <a class="sp-btn-ghost" data-os="mac" href="https://github.com/DeadlyDog3000/Peacekeeper/releases/download/app-beta/Peacekeeper-mac.zip">Mac (Apple silicon)</a>
+            <a class="sp-btn-ghost" data-os="mac" href="https://github.com/DeadlyDog3000/Peacekeeper/releases/download/app-beta/Peacekeeper-mac-x64.zip">Mac (Intel)</a>
+            <a class="sp-btn-ghost" data-os="linux" href="https://github.com/DeadlyDog3000/Peacekeeper/releases/download/app-beta/Peacekeeper-linux-x64.zip">Linux</a>
+          </div>
+          <p class="pk-note">It's a beta: new things arrive every few days, and some of them will have bugs. <a href="#faq">How to install it</a>.</p>
+        </div>
       </section>
 
       <h2 class="sp-h2" id="about-game">About This Game</h2>
@@ -168,12 +168,12 @@
 
       <h2 class="sp-h2" id="faq">Questions</h2>
       <div class="sp-faq">
-        <details><summary>How do I get into the alpha?</summary><p>With an access code from the studio. Each tester gets their own; put it in above and the download starts.</p></details>
+        <details><summary>Who can play?</summary><p>Everyone. The beta is open and free: there's no code, no account and nothing to sign up for. Press Play in your browser, or download it.</p></details>
         <details><summary>What do I need?</summary><p>A 64-bit Windows 10 or 11 PC, a Mac (Apple silicon or Intel, macOS 12 or later), or a 64-bit Linux PC, with a graphics card from the last ten years or so. The Settings menu has graphics levels for slower machines.</p></details>
-        <details><summary>How do I install it on Windows?</summary><p>Unzip the download (right-click &rarr; Extract All), open the Peacekeeper folder and run Peacekeeper.exe. The alpha isn't signed yet, so the first time Windows may say it protected your PC: choose More info &rarr; Run anyway.</p></details>
+        <details><summary>How do I install it on Windows?</summary><p>Unzip the download (right-click &rarr; Extract All), open the Peacekeeper folder and run Peacekeeper.exe. The beta isn't signed yet, so the first time Windows may say it protected your PC: choose More info &rarr; Run anyway.</p></details>
         <details><summary>How do I install it on a Mac?</summary><p>Unzip the download and drag Peacekeeper into Applications. If macOS won't open it the first time, go to System Settings &rarr; Privacy &amp; Security and choose Open Anyway.</p></details>
         <details><summary>How do I install it on Linux?</summary><p>Unzip the download anywhere and run <code>start-peacekeeper.sh</code> in the Peacekeeper folder (or Peacekeeper itself). It runs on any recent 64-bit distribution with working graphics drivers.</p></details>
-        <details><summary>Can I play it in my browser?</summary><p>Yes: after your code, choose Play in your browser. It's the same game, with the same war map and co-op, in Chrome, Edge or Firefox on a computer with a graphics card. If your computer can't keep it smooth, the game says so and points you to the download, which runs better.</p></details>
+        <details><summary>Can I play it in my browser?</summary><p>Yes: press Play in your browser above. It's the same game, with the same war map and co-op, in Chrome, Edge or Firefox on a computer with a graphics card. If your computer can't keep it smooth, the game says so and points you to the download, which runs better.</p></details>
         <details><summary>Can I play with my friends?</summary><p>Yes. Each player has a friend code in the game's FRIENDS tab. Add each other, and when a friend is in a battle with room in it, JOIN puts you in their squad. The FRIENDS tab also has the lobby chat, for everyone who's on.</p></details>
         <details><summary>Does it update itself?</summary><p>Yes. The game checks for a new version each time it starts and offers a restart when one is ready. Now and then the app around the game changes too: on a Mac it replaces itself, and on Windows and Linux it tells you, and opens this page to download the new one. Your squad, kit and settings stay.</p></details>
       </div>
@@ -213,7 +213,14 @@
     window.GAME = { key: 'peacekeeper', name: 'Peacekeeper', pixel: false, reviews: [] };
   </script>
   <script src="game-page.js?v=20261209a"></script>
-  <script src="peacekeeper-alpha.js?v=2"></script>
+  <script>
+    // (this computer's own download first, and marked)
+    (function () {
+      var ua = navigator.userAgent, mine = /Windows/.test(ua) ? 'win' : /Mac/.test(ua) ? 'mac' : /Linux|X11/.test(ua) && !/Android/.test(ua) ? 'linux' : '', row = document.getElementById('pkBuilds');
+      Array.from(row.querySelectorAll('[data-os="' + mine + '"]')).reverse().forEach(function (a) { a.classList.add('is-mine'); row.insertBefore(a, row.firstChild); });
+      if (location.hash === '#alpha') location.hash = '#play';
+    })();
+  </script>
   <script src="admin-link.js?v=3"></script>
   <script src="visit.js?v=5" data-s="site"></script>
 </body>
