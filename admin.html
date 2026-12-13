@@ -206,7 +206,7 @@ body.locked .lock { display: grid; }
   </section>
   <section class="card" style="margin-bottom:16px" id="pkCard">
     <h2>Peacekeeper</h2>
-    <p class="note">The open beta: its war on the game server (what every player's war map shows), and its downloads from GitHub. Who's in it is sampled every two minutes while this panel runs.</p>
+    <p class="note">The open beta: its wars on the game server, one for each front (what every player's war map shows), and its downloads from GitHub. Who's in it is sampled every two minutes while this panel runs.</p>
     <div id="pkNow"></div>
     <div class="grid2" style="margin-top:12px"><div><h3 style="font-size:13px;font-weight:600;margin:0 0 8px;color:var(--text-secondary)">In the war, last 7 days</h3><div class="chart" id="cPk"></div></div><div id="pkDl"></div></div>
   </section>
@@ -536,10 +536,14 @@ function render(D) {
   // Peacekeeper: the war on the game server, its players over the week, and the beta's downloads
   { const K = D.peacekeeper, el = $("pkNow");
     if (!K || K.error) el.innerHTML = `<div class="muted">${K ? "Couldn't reach Peacekeeper's server: " + esc(K.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`;
-    else { const last = (K.history || []).slice(-1)[0];
-      el.innerHTML = `<section class="tiles" style="grid-template-columns:repeat(4,1fr);margin-bottom:0">${[["In the war now", num(K.online)], ["Battles being fought", num(K.rooms)], ["Towns we hold", `${num(K.held)} <small>of ${num(K.towns)}</small>`], ["War", `${num(K.war)} <small>· battles won ${num(K.won)}</small>`]]
+    else { const F = K.fronts || [], d = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      el.innerHTML = `<section class="tiles" style="grid-template-columns:repeat(2,1fr);margin-bottom:0">${[["In the war now", num(K.online)], ["Fronts", num(F.length)]]
         .map(([k, v]) => `<div class="tile"><div class="label">${k}</div><div class="value" style="font-size:30px">${v}</div></div>`).join("")}</section>`
-        + `<p class="note" style="margin-top:8px">${K.ops.length ? "Under way: " + K.ops.map(esc).join(", ") + ". " : "No assault or attack under way. "}${last ? `The last war (${num(last.war)}) went to ${last.winner === "ukraine" ? "Ukraine" : "Russia"} after ${num(last.battles)} battles, ${new Date(last.ended).toLocaleDateString(undefined, { month: "short", day: "numeric" })}.` : ""}</p>`; }
+        + `<table style="margin-top:12px"><tbody><tr><th>Front</th><th class="n">In it now</th><th class="n">Towns we hold</th><th class="n">War</th><th class="n">Battles this war</th><th class="n">Won</th><th>Last war</th></tr>`
+        + F.map(f => f.error ? `<tr><td>${esc(f.name)}</td><td class="muted" colspan="6">Couldn't read it: ${esc(f.error)}</td></tr>` : (() => { const last = (f.history || [])[0];
+            return `<tr><td>${esc(f.name)}${f.ops.length ? `<br><span class="muted">Under way: ${f.ops.map(esc).join(", ")}</span>` : ""}</td><td class="n">${num(f.online)}</td><td class="n">${num(f.held)} <span class="muted">of ${num(f.towns)}</span></td><td class="n">${num(f.war)}</td><td class="n">${num(f.battles)}</td><td class="n">${num(f.won)}</td>`
+              + `<td>${last ? `${last.winner === "ukraine" ? esc(f.ours) : esc(f.theirs)} won, ${num(last.battles)} battles, ${d(last.ended)}` : '<span class="muted">None yet</span>'}</td></tr>`; })()).join("")
+        + `</tbody></table>`; }
     const pk = ((D.history && D.history.pk) || []).filter(x => x[0] > Date.now() - 7 * 86400000).map(x => [x[0], x[1]]);
     if (pk.length > 1) line($("cPk"), pk, v => num(Math.round(v)), "In the war"); else $("cPk").innerHTML = `<div class="empty">Counting from now: a point every two minutes.</div>`;
     const G = D.downloads && D.downloads.games && D.downloads.games["Peacekeeper"], plat = { Windows: 0, Mac: 0, Linux: 0 }; let upd = 0;
