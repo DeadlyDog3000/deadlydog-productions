@@ -204,6 +204,12 @@ body.locked .lock { display: grid; }
       <form id="pkForm" class="pk-form"><input id="pkWho" maxlength="80" placeholder="Who it's for (channel or outlet)" required><button type="submit">Make a key</button></form>
       <p class="note" id="pkMsg" style="margin:6px 0 0"></p><div id="pkList"></div></div>
   </section>
+  <section class="card" style="margin-bottom:16px" id="pkCard">
+    <h2>Peacekeeper</h2>
+    <p class="note">The open beta: its war on the game server (what every player's war map shows), and its downloads from GitHub. Who's in it is sampled every two minutes while this panel runs.</p>
+    <div id="pkNow"></div>
+    <div class="grid2" style="margin-top:12px"><div><h3 style="font-size:13px;font-weight:600;margin:0 0 8px;color:var(--text-secondary)">In the war, last 7 days</h3><div class="chart" id="cPk"></div></div><div id="pkDl"></div></div>
+  </section>
   <section class="card" style="margin-bottom:16px">
     <h2>Alpha testers · Peacekeeper</h2>
     <p class="note">A code for each tester. On Peacekeeper's page on the website, “Alpha tester? Code here.” takes the code and downloads the alpha build, which only the game server has. Take a code back and it stops working.</p>
@@ -527,6 +533,18 @@ function render(D) {
   else bars($("cPl"), [], v => v, "Players");
   const mixRow = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${num(v)}</td></tr>`).join("");
   $("mix").innerHTML = P && !P.error ? `<table><tbody><tr><th>Full game / demo</th><th class="n"></th></tr><tr><td>Full game</td><td class="n">${num(P.full)}</td></tr><tr><td>Demo</td><td class="n">${num(P.demo)}</td></tr><tr><th>Platform</th><th></th></tr>${mixRow(P.byPlatform) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}<tr><th>Version</th><th></th></tr>${mixRow(P.byVersion) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}</tbody></table>` : `<div class="muted">${esc((P && P.error) || "")}</div>`;
+  // Peacekeeper: the war on the game server, its players over the week, and the beta's downloads
+  { const K = D.peacekeeper, el = $("pkNow");
+    if (!K || K.error) el.innerHTML = `<div class="muted">${K ? "Couldn't reach Peacekeeper's server: " + esc(K.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`;
+    else { const last = (K.history || []).slice(-1)[0];
+      el.innerHTML = `<section class="tiles" style="grid-template-columns:repeat(4,1fr);margin-bottom:0">${[["In the war now", num(K.online)], ["Battles being fought", num(K.rooms)], ["Towns we hold", `${num(K.held)} <small>of ${num(K.towns)}</small>`], ["War", `${num(K.war)} <small>· battles won ${num(K.won)}</small>`]]
+        .map(([k, v]) => `<div class="tile"><div class="label">${k}</div><div class="value" style="font-size:30px">${v}</div></div>`).join("")}</section>`
+        + `<p class="note" style="margin-top:8px">${K.ops.length ? "Under way: " + K.ops.map(esc).join(", ") + ". " : "No assault or attack under way. "}${last ? `The last war (${num(last.war)}) went to ${last.winner === "ukraine" ? "Ukraine" : "Russia"} after ${num(last.battles)} battles, ${new Date(last.ended).toLocaleDateString(undefined, { month: "short", day: "numeric" })}.` : ""}</p>`; }
+    const pk = ((D.history && D.history.pk) || []).filter(x => x[0] > Date.now() - 7 * 86400000).map(x => [x[0], x[1]]);
+    if (pk.length > 1) line($("cPk"), pk, v => num(Math.round(v)), "In the war"); else $("cPk").innerHTML = `<div class="empty">Counting from now: a point every two minutes.</div>`;
+    const G = D.downloads && D.downloads.games && D.downloads.games["Peacekeeper"], plat = { Windows: 0, Mac: 0, Linux: 0 }; let upd = 0;
+    if (G) for (const f of G.files) { if (/^Peacekeeper-win/i.test(f.name)) plat.Windows += f.total; else if (/^Peacekeeper-mac/i.test(f.name)) plat.Mac += f.total; else if (/^Peacekeeper-linux/i.test(f.name)) plat.Linux += f.total; else if (/^game-.*\.zip$/i.test(f.name)) upd += f.total; }
+    $("pkDl").innerHTML = G ? `<h3 style="font-size:13px;font-weight:600;margin:0 0 8px;color:var(--text-secondary)">Downloads</h3><table><tbody>${Object.entries(plat).map(([k, v]) => `<tr><td>${k}</td><td class="n">${num(v)}</td></tr>`).join("")}<tr><th>The app, in all</th><th class="n">${num(plat.Windows + plat.Mac + plat.Linux)}</th></tr><tr><td>Game updates fetched by the app</td><td class="n">${num(upd)}</td></tr></tbody></table><p class="note">The browser version needs no download, so its players show only in the war.</p>` : `<div class="muted">${D.downloads && D.downloads.error ? "Couldn't reach GitHub" : "No downloads counted yet."}</div>`; }
   { const on = (D.history.online || []).filter(x => x[0] > Date.now() - 7 * 86400000).map(x => [x[0], x[1]]);
     if (on.length > 1 && !on.some(p => p[1] > 0)) $("cOn").innerHTML = `<div class="empty">No one was online any time this panel checked${on[0][0] < Date.now() - 6 * 86400000 ? " this week" : ` since ${new Date(on[0][0]).toLocaleDateString(undefined, { month: "short", day: "numeric" })}`}.<br>Anyone who plays online shows up here.</div>`;
     else line($("cOn"), on, v => num(Math.round(v)), "Players online"); }
