@@ -168,6 +168,12 @@ body.locked .lock { display: grid; }
     <div class="tile" title="Old World mods installed through the Steam Workshop right now: Steam's own count of subscriptions, all the mods added together, so one player with three mods counts three times. Your own subscriptions are in there too. Downloads of the zips on the website can't be counted (GitHub Pages keeps no counts)."><div class="label"><i>🧩</i>Mod installs<span class="per">right now</span></div><div class="value" id="tMod">–</div><div class="sub" id="sMod">&nbsp;</div></div>
   </section>
   <section class="card" style="margin-bottom:14px">
+    <h2>Time played, all your games</h2>
+    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester and Standards In Smoke (real play, the game in front) and Peacekeeper (the game open, menu and battles). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
+    <div class="split"><div><div id="apTot"></div><div id="apGames" class="fun"></div></div><div class="chart" id="cAll"></div></div>
+  </section>
+
+  <section class="card" style="margin-bottom:14px">
     <h2>At a glance</h2>
     <p class="note" id="glNote">Every number by period. Hover a row for exactly what it counts.</p>
     <div style="overflow-x:auto"><table class="glance" id="glance"></table></div>
@@ -516,6 +522,22 @@ function pkStats(D) {
   const tn = $("tn-peacekeeper"); if (tn) tn.textContent = S.a1 ? S.a1 + " today" : "";
   return { S, sum };
 }
+// time played in every game, added up: the three on the Reckoning server (minutes, by its UTC days) and Peacekeeper (seconds, by its Central days)
+function allPlay(D) {
+  const PL = (D.players && !D.players.error && D.players.play) || {}, K = D.peacekeeper && !D.peacekeeper.error && D.peacekeeper.stats, PK = K && !K.error ? K : null;
+  const G = [["Forester: Reckoning", PL.reckoning, "⚔️"], ["Forester", PL.forester, "🌲"], ["Standards In Smoke", PL.smoke, "🚩"]].map(([n, P, i]) => ({ n, i, ok: !!P, since: P && P.since, total: P ? P.total || 0 : 0, days: P ? (P.days || []).map(x => [x.d, x.minutes || 0]) : [] }));
+  G.push({ n: "Peacekeeper", i: "🪖", ok: !!PK, since: PK && PK.since, total: PK ? PK.secs / 60 : 0, days: PK ? (PK.days || []).map(x => [x.d, (x.s || 0) / 60]) : [] });
+  const byDay = {}; for (const g of G) for (const [d, m] of g.days) byDay[d] = (byDay[d] || 0) + m;
+  const today = new Date(), dkey = n => { const t = new Date(today - n * 864e5); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+  const sumDays = n => { let t = 0; for (let i = 0; i < n; i++) t += byDay[dkey(i)] || 0; return t; };
+  const total = G.reduce((t, g) => t + g.total, 0), max = Math.max(1, ...G.map(g => g.total));
+  $("apTot").innerHTML = `<div class="big">${esc(hm(total))}<small>played in all</small></div><dl class="kv" style="margin-top:10px"><dt>Today</dt><dd>${esc(hm(byDay[dkey(0)] || 0))}</dd><dt>Last 7 days</dt><dd>${esc(hm(sumDays(7)))}</dd><dt>Last 30 days</dt><dd>${esc(hm(sumDays(30)))}</dd></dl>`;
+  const d = s => s ? " · since " + new Date(s + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "";
+  $("apGames").innerHTML = G.slice().sort((a, b) => b.total - a.total).map(g => `<div class="fun-row" title="${esc(g.ok ? hm(g.total) + " in " + g.n + d(g.since) : g.n + ": not counted yet")}"><span>${g.i} ${esc(g.n)}<span class="muted" style="font-size:11.5px">${esc(g.ok ? d(g.since) : " · not reached")}</span></span><div class="fun-bar" style="width:${(100 * g.total / max).toFixed(1)}%"></div><span class="fun-n">${esc(hm(g.total))}<small>${total ? Math.round(100 * g.total / total) + "%" : ""}</small></span></div>`).join("");
+  const keys = Object.keys(byDay).sort().slice(-30);
+  bars($("cAll"), keys.map(k => [Date.parse(k + "T12:00:00"), byDay[k] / 60, k]), v => v < 10 ? (Math.round(v * 10) / 10) + " h" : num(Math.round(v)) + " h", "Hours played, all games", dkey(0));
+  return { total, d7: sumDays(7), d30: sumDays(30), today: byDay[dkey(0)] || 0 };
+}
 function render(D) {
   // Views that came from a page on this computer (our own test copies) are ours: take them off,
   // and leave out test pages the probes opened. (First, so every number below has them off.)
@@ -600,7 +622,7 @@ function render(D) {
   const mixRow = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${num(v)}</td></tr>`).join("");
   $("mix").innerHTML = P && !P.error ? `<table><tbody><tr><th>Full game / demo</th><th class="n"></th></tr><tr><td>Full game</td><td class="n">${num(P.full)}</td></tr><tr><td>Demo</td><td class="n">${num(P.demo)}</td></tr><tr><th>Platform</th><th></th></tr>${mixRow(P.byPlatform) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}<tr><th>Version</th><th></th></tr>${mixRow(P.byVersion) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}</tbody></table>` : `<div class="muted">${esc((P && P.error) || "")}</div>`;
   // Peacekeeper: its players (above), the war on the game server, its players over the week, and the beta's downloads
-  pkStats(D);
+  pkStats(D); allPlay(D);
   { const K = D.peacekeeper, el = $("pkNow");
     if (!K || K.error) el.innerHTML = `<div class="muted">${K ? "Couldn't reach Peacekeeper's server: " + esc(K.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`;
     else { const F = K.fronts || [], d = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
