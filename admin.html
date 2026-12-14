@@ -135,6 +135,18 @@ body.locked .lock { display: grid; }
 .rate .rv { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; border: 0; margin: 0; padding: 0; }
 .rate .rl { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
 .rate .rd { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+/* the tabs: one part of the panel at a time, the choice remembered */
+.tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 0 12px; margin: -8px 0 16px; background: linear-gradient(var(--bg) 70%, transparent); }
+.tabs button { font: inherit; font-size: 13px; font-weight: 550; color: var(--text-secondary); padding: 7px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); cursor: pointer; backdrop-filter: blur(12px); }
+.tabs button:hover { color: var(--text-primary); border-color: var(--accent); }
+.tabs button[aria-selected="true"] { color: #fff; border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+.tabs button .tn { margin-left: 6px; font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
+.pane { display: none; } .pane.on { display: block; animation: paneIn .18s ease; }
+@keyframes paneIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+#pkTiles { grid-template-columns: repeat(6, 1fr); }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 13px; margin: 0 0 12px; }
+.kv dt { color: var(--text-secondary); } .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } @media (max-width: 560px) { .split { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body class="locked">
@@ -145,6 +157,8 @@ body.locked .lock { display: grid; }
     <div class="bar"><div class="upd"><i class="dot" id="dot"></i><span id="upd">Loading…</span></div><a class="btn" id="onSite" style="display:none;text-decoration:none" href="https://deadlydog3000.github.io/deadlydog-productions/admin.html#owner" title="Opens this panel on your website, and shows the Admin button in the site's menu in this browser">Open on website</a><button class="btn" id="notify" type="button" title="While this panel is open, your computer tells you when a copy sells or a review is written">Notify me of sales</button><button class="btn" id="theme" type="button">Theme</button></div>
   </header>
 
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <div class="pane" data-pane="overview" data-name="Overview">
   <section class="tiles" aria-label="Headline numbers">
     <div class="tile" title="Mac and Windows installers of Forester: Reckoning fetched from GitHub, since the first release. Our own fetches (data/own-downloads.json) are taken off. Game updates aren't counted here."><div class="label"><i>⬇︎</i>Reckoning downloads<span class="per">all time</span></div><div class="value" id="tDl">–</div><div class="sub" id="sDl">&nbsp;</div></div>
     <div class="tile" title="Different installs of Forester: Reckoning that have started the game at least once, since the game server began counting. One person on two computers is two installs. Your own copies count too unless they've been taken off on the server."><div class="label"><i>🎮</i>Reckoning players<span class="per">all time</span></div><div class="value" id="tPl">–</div><div class="sub" id="sPl">&nbsp;</div></div>
@@ -153,94 +167,105 @@ body.locked .lock { display: grid; }
     <div class="tile" title="Copies of Forester: Reckoning bought through the shop and paid for, since it opened, refunds not taken off. Keys given away to creators and the press are never counted."><div class="label"><i>💰</i>Copies sold<span class="per">all time</span></div><div class="value" id="tSold">–</div><div class="sub" id="sSold">&nbsp;</div></div>
     <div class="tile" title="Old World mods installed through the Steam Workshop right now: Steam's own count of subscriptions, all the mods added together, so one player with three mods counts three times. Your own subscriptions are in there too. Downloads of the zips on the website can't be counted (GitHub Pages keeps no counts)."><div class="label"><i>🧩</i>Mod installs<span class="per">right now</span></div><div class="value" id="tMod">–</div><div class="sub" id="sMod">&nbsp;</div></div>
   </section>
-
   <section class="card" style="margin-bottom:14px">
     <h2>At a glance</h2>
     <p class="note" id="glNote">Every number by period. Hover a row for exactly what it counts.</p>
     <div style="overflow-x:auto"><table class="glance" id="glance"></table></div>
   </section>
-
   <section class="card" style="margin-bottom:14px">
     <h2>How it's going</h2>
     <p class="note">Rates worked out from the numbers above, so you can see where people drop off. A rate needs at least a few people behind it to mean much: the count it's from is under each one.</p>
     <div class="rates" id="rates"></div>
   </section>
-
+  <section class="card" style="margin-bottom:14px">
+      <h2>All your games</h2>
+      <p class="note">What's counted for each one. “7 days” is the last 7 days.</p>
+      <div class="games" id="games"></div>
+  </section>
+  </div>
+  <div class="pane" data-pane="reckoning" data-name="Forester: Reckoning">
   <section class="grid2">
     <div class="card"><h2>New downloads each day</h2><p class="note">Mac and Windows installers together, by your days. Counted while this panel runs: downloads on a day it was off show on the next day it ran.</p><div class="chart" id="cDl"></div></div>
     <div class="card"><h2>Players online, last 7 days</h2><p class="note">Sampled every two minutes while this panel runs.</p><div class="chart" id="cOn"></div></div>
   </section>
-
   <section class="grid2">
     <div class="card"><h2 id="hPl">Players per day</h2><p class="note">Different installs that started the game each day (the game server's own count). <span class="dayStart"></span></p><div class="chart" id="cPl"></div></div>
     <div class="card"><h2>Who's playing</h2><p class="note">Each install as it was when it was last started.</p><div id="mix"></div></div>
   </section>
-
   <section class="grid2">
     <div class="card"><h2>Latest sales</h2><p class="note" id="nSales">&nbsp;</p><div id="sales"></div></div>
-    <div class="card">
-      <h2>All your games</h2>
-      <p class="note">What's counted for each one. “7 days” is the last 7 days.</p>
-      <div class="games" id="games"></div>
-    </div>
+    <div class="card"><h2>Keys given away</h2><p class="note">Free copies of Forester: Reckoning for creators and the press. Never counted as sales. Each works on 3 computers, like a bought key.</p>
+      <form id="pkForm" class="pk-form"><input id="pkWho" maxlength="80" placeholder="Who it's for (channel or outlet)" required><button type="submit">Make a key</button></form>
+      <p class="note" id="pkMsg" style="margin:6px 0 0"></p><div id="pkList"></div></div>
   </section>
-
+  </div>
+  <div class="pane" data-pane="peacekeeper" data-name="Peacekeeper">
+  <section class="tiles" id="pkTiles" aria-label="Peacekeeper's players"></section>
+  <section class="grid2">
+    <div class="card"><h2>Players per day</h2><p class="note">Different installs that opened the game each day, in the menu or a battle. <span class="pkDay"></span></p><div class="chart" id="cPkD"></div></div>
+    <div class="card"><h2>Time played per day</h2><p class="note">Hours with the game open, the menu and battles together. <span class="pkDay"></span></p><div class="chart" id="cPkT"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Month by month</h2><p class="note">Players in each calendar month (one install counts once a month), how many were new, and the time they played.</p><div id="pkMonths"></div></div>
+    <div class="card"><h2>Who's playing</h2><p class="note">Installs that played in the last 30 days, as each was when it last played, and how many came back.</p><div id="pkMix"></div></div>
+  </section>
+  <section class="card" style="margin-bottom:16px" id="pkCard">
+    <h2>The war and downloads</h2>
+    <p class="note">The open beta: its wars on the game server, one for each front (what every player's war map shows), and its downloads from GitHub. Who's in it is sampled every two minutes while this panel runs.</p>
+    <div id="pkNow"></div>
+    <div class="grid2" style="margin-top:12px"><div><h3 style="font-size:13px;font-weight:600;margin:0 0 8px;color:var(--text-secondary)">In the war, last 7 days</h3><div class="chart" id="cPk"></div></div><div id="pkDl"></div></div>
+  </section>
+  <section class="card" style="margin-bottom:16px">
+    <h2>Alpha testers</h2>
+    <p class="note">A code for each tester. On Peacekeeper's page on the website, “Alpha tester? Code here.” takes the code and downloads the alpha build, which only the game server has. Take a code back and it stops working.</p>
+    <form id="alForm" class="pk-form"><input id="alWho" maxlength="80" placeholder="Who it's for" required><button type="submit">Make a code</button></form>
+    <p class="note" id="alMsg" style="margin:6px 0 0"></p><p class="note" id="alBuild" style="margin:6px 0 0"></p><div id="alList"></div>
+  </section>
+  </div>
+  <div class="pane" data-pane="web" data-name="Website &amp; browser games">
+  <div id="webWrap" style="display:none"><h3 class="sec">Visits to the website and the browser games</h3>
+  <p class="note muted" style="margin:-4px 2px 12px;font-size:12.5px">Counted by your game server when a page opens. A person who comes back on the same day is counted once in "people". Your own visits aren't counted, and views that came from a page on this computer are taken off. <span class="dayStart"></span></p>
+  <div class="card" id="funnel" style="margin-bottom:16px"></div>
+  <section class="grid3" id="web"></section></div>
+  <section class="card" style="margin-bottom:16px;margin-top:16px">
+    <h2>Time played in the browser games and Reckoning</h2>
+    <p class="note">Minutes of real play in each game, from a beat a minute while a game is open and its window in front (never the menu, a pause or a hidden tab). Your own browser isn't counted. Counting began when each game started sending it.</p>
+    <div class="grid3" id="playTime"></div>
+  </section>
+  <h3 class="sec">Traffic to each game's GitHub page</h3>
+  <p class="note muted" style="margin:-4px 2px 12px;font-size:12.5px">Views of each game's page on github.com, from GitHub's own counts. GitHub only keeps the last 14 days, so this panel saves every day it sees, and the charts grow longer from today. Visits to the website itself are counted above, under Visits.</p>
+  <section class="grid3" id="traffic"></section>
+  </div>
+  <div class="pane" data-pane="mods" data-name="Old World mods">
+  <section class="card" style="margin-bottom:16px">
+    <h2>Old World mods</h2>
+    <p class="note">Installs through the Steam Workshop, from Steam's own public counts. “Installed now” is how many players have the mod subscribed today; “ever” never goes down, so the gap is players who removed it. Your own subscriptions count too. A mod with no Workshop page yet, and downloads of the zips on the website, aren't counted.</p>
+    <div style="overflow-x:auto"><table id="mods"><thead><tr><th>Mod</th><th class="n">Installed now</th><th class="n">Ever</th><th class="n">Favourites</th><th class="n">Page views</th></tr></thead><tbody></tbody></table></div>
+  </section>
+  </div>
+  <div class="pane" data-pane="community" data-name="Reviews &amp; mailing list">
   <section class="card" style="margin-bottom:16px">
     <h2>Reviews</h2>
     <p class="note">What players have written on the game pages, newest first.</p>
     <div class="rv-sum" id="rvSum"></div>
     <div id="rvList"></div>
   </section>
-
-  <section class="card" style="margin-bottom:16px">
-    <h2>Time played</h2>
-    <p class="note">Minutes of real play in each game, from a beat a minute while a game is open and its window in front (never the menu, a pause or a hidden tab). Your own browser isn't counted. Counting began when each game started sending it.</p>
-    <div class="grid3" id="playTime"></div>
-  </section>
-
   <section class="grid2">
     <div class="card"><h2>Mailing list</h2><p class="note">People who signed up on the website and confirmed by email.</p><div id="mlist"></div></div>
-    <div class="card"><h2>Keys given away</h2><p class="note">Free copies of Forester: Reckoning for creators and the press. Never counted as sales. Each works on 3 computers, like a bought key.</p>
-      <form id="pkForm" class="pk-form"><input id="pkWho" maxlength="80" placeholder="Who it's for (channel or outlet)" required><button type="submit">Make a key</button></form>
-      <p class="note" id="pkMsg" style="margin:6px 0 0"></p><div id="pkList"></div></div>
   </section>
-  <section class="card" style="margin-bottom:16px" id="pkCard">
-    <h2>Peacekeeper</h2>
-    <p class="note">The open beta: its wars on the game server, one for each front (what every player's war map shows), and its downloads from GitHub. Who's in it is sampled every two minutes while this panel runs.</p>
-    <div id="pkNow"></div>
-    <div class="grid2" style="margin-top:12px"><div><h3 style="font-size:13px;font-weight:600;margin:0 0 8px;color:var(--text-secondary)">In the war, last 7 days</h3><div class="chart" id="cPk"></div></div><div id="pkDl"></div></div>
-  </section>
-  <section class="card" style="margin-bottom:16px">
-    <h2>Alpha testers · Peacekeeper</h2>
-    <p class="note">A code for each tester. On Peacekeeper's page on the website, “Alpha tester? Code here.” takes the code and downloads the alpha build, which only the game server has. Take a code back and it stops working.</p>
-    <form id="alForm" class="pk-form"><input id="alWho" maxlength="80" placeholder="Who it's for" required><button type="submit">Make a code</button></form>
-    <p class="note" id="alMsg" style="margin:6px 0 0"></p><p class="note" id="alBuild" style="margin:6px 0 0"></p><div id="alList"></div>
-  </section>
-  <section class="card" style="margin-bottom:16px">
-    <h2>Old World mods</h2>
-    <p class="note">Installs through the Steam Workshop, from Steam's own public counts. “Installed now” is how many players have the mod subscribed today; “ever” never goes down, so the gap is players who removed it. Your own subscriptions count too. A mod with no Workshop page yet, and downloads of the zips on the website, aren't counted.</p>
-    <div style="overflow-x:auto"><table id="mods"><thead><tr><th>Mod</th><th class="n">Installed now</th><th class="n">Ever</th><th class="n">Favourites</th><th class="n">Page views</th></tr></thead><tbody></tbody></table></div>
-  </section>
+  </div>
+  <div class="pane" data-pane="health" data-name="Errors &amp; files">
   <section class="card">
     <h2>Errors in players' games</h2>
     <p class="note">Error reports from players who said yes to sending them, grouped by error, the latest first. Each is the error and where in the code it happened, the version and the screen: nothing about the player.</p>
     <div id="crashes"></div>
   </section>
-
-  <div id="webWrap" style="display:none"><h3 class="sec">Visits to the website and the browser games</h3>
-  <p class="note muted" style="margin:-4px 2px 12px;font-size:12.5px">Counted by your game server when a page opens. A person who comes back on the same day is counted once in "people". Your own visits aren't counted, and views that came from a page on this computer are taken off. <span class="dayStart"></span></p>
-  <div class="card" id="funnel" style="margin-bottom:16px"></div>
-  <section class="grid3" id="web"></section></div>
-
-  <h3 class="sec">Traffic to each game's GitHub page</h3>
-  <p class="note muted" style="margin:-4px 2px 12px;font-size:12.5px">Views of each game's page on github.com, from GitHub's own counts. GitHub only keeps the last 14 days, so this panel saves every day it sees, and the charts grow longer from today. Visits to the website itself are counted above, under Visits.</p>
-  <section class="grid3" id="traffic"></section>
-
   <section class="card">
     <h2>Every release file</h2>
     <p class="note">GitHub's own counts. They count every fetch of the file: your own tests, our checks that a new upload works, and link-checking bots, not only players. A file uploaded again starts at nought on GitHub; this panel carries the old count forward. Fetches we know were our own (listed in data/own-downloads.json) are taken off. For real people, see Players.</p>
     <table id="files"><thead><tr><th>File</th><th>Release</th><th>What it is</th><th class="n">Downloads</th></tr></thead><tbody></tbody></table>
   </section>
+  </div>
 </main>
 
 <script>
@@ -390,6 +415,15 @@ function glance(D) {
       ["Time played", "Minutes of real play: the game open and in front, not on a menu or paused.", play("reckoning") && span(play("reckoning").days, "minutes", 0), play("reckoning") && span(play("reckoning").days, "minutes", 6), play("reckoning") && span(play("reckoning").days, "minutes", 13, 7), play("reckoning") && span(play("reckoning").days, "minutes", 29), play("reckoning") && play("reckoning").total, Hm],
       ["Most online at once", "The highest number of players connected at any of this panel's checks, every two minutes while it runs.", onPeak(midnight.getTime()), onPeak(T - 7 * DAY), onFrom <= T - 14 * DAY ? onPeak(T - 14 * DAY, T - 7 * DAY) : null, onFrom <= T - 29 * DAY ? onPeak(T - 30 * DAY) : null, null, I],
     ]],
+    ["Peacekeeper", (() => { const K = D.peacekeeper, S = K && !K.error && K.stats && !K.stats.error ? K.stats : null, days = S ? S.days || [] : [];
+      const dd = n => new Date(Date.parse(S.today + "T12:00:00Z") - n * 864e5).toISOString().slice(0, 10), sm = (k, n1, n0 = 0) => !S || !S.since || S.since > dd(n1) ? null : days.reduce((t, x) => t + (x.d >= dd(n1) && x.d <= dd(n0) ? x[k] || 0 : 0), 0);
+      const m = k => (a, b) => sm(k, a, b) == null ? null : sm(k, a, b) / 60;
+      return [
+        ["Players", "Different installs that opened the game, in the menu or a battle. Its days are Central time. The 7 days before can't be told apart by install, so they show –.", S && S.a1, S && S.a7, null, S && S.a30, S && S.total, I],
+        ["New players", "Installs that played for the first time.", sm("new", 0), sm("new", 6), sm("new", 13, 7), sm("new", 29), S && S.total, I],
+        ["Time played", "The game open, the menu and battles together.", m("s")(0), m("s")(6), m("s")(13, 7), m("s")(29), S && S.secs / 60, Hm],
+        ["Battles", "Battles entered, solo and co-op.", sm("b", 0), sm("b", 6), sm("b", 13, 7), sm("b", 29), S ? days.reduce((t, x) => t + (x.b || 0), 0) : null, I],
+      ]; })()],
     ["Sales", [
       ["Copies sold", "Paid for through the shop, refunded ones not counted. The shop's “today” is the last 24 hours and its week the last 7 × 24 hours.", S && S.today, S && S.week, null, null, S && S.sold, I],
       ["Money taken in", "What buyers paid, refunds taken off, before Stripe's fees.", null, null, null, null, S && Object.keys(S.net || {}).length ? Object.entries(S.net).map(([c, v]) => money(v, c)).join(" + ") : S ? 0 : null, v => typeof v === "string" ? v : num(v)],
@@ -450,6 +484,38 @@ function glance(D) {
 }
 const dayStartAt = () => { const t = new Date(); t.setUTCHours(0, 0, 0, 0); return t.toLocaleTimeString(undefined, { hour: "numeric", minute: t.getMinutes() ? "2-digit" : undefined }); };
 
+// Peacekeeper's players: from the game server's play counts (its days are Central time, its own record's)
+function pkStats(D) {
+  const K = D.peacekeeper, S = K && !K.error && K.stats, el = $("pkTiles");
+  if (!S || S.error) { el.style.display = "block"; el.innerHTML = `<div class="card muted">${!K ? "Not from this panel yet: restart the DeadlyDog Admin app." : K.error ? "Couldn't reach Peacekeeper's server: " + esc(K.error) : S && S.error === "no key" ? "The panel has no key for Peacekeeper's play counts (~/.config/deadlydog/pk-stats.key)." : "Peacekeeper's server didn't give its play counts" + (S && S.error ? ": " + esc(S.error) : ".")}</div>`; for (const id of ["cPkD", "cPkT"]) bars($(id), [], v => v, ""); $("pkMonths").innerHTML = $("pkMix").innerHTML = ""; return null; }
+  el.style.display = "";
+  const days = S.days || [], since = S.since, dd = n => new Date(Date.parse(S.today + "T12:00:00Z") - n * 864e5).toISOString().slice(0, 10);
+  const sum = (key, n1, n0 = 0) => !since || since > dd(n1) ? null : days.reduce((t, x) => t + (x.d >= dd(n1) && x.d <= dd(n0) ? x[key] || 0 : 0), 0);
+  const today = days.find(x => x.d === S.today) || {}, mo = (S.months || []).find(x => x.m === S.today.slice(0, 7)) || {}, sinceTxt = since ? new Date(since + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
+  const tile = (icon, label, per, v, sub, title) => `<div class="tile" title="${esc(title)}"><div class="label"><i>${icon}</i>${label}<span class="per">${per}</span></div><div class="value">${v}</div><div class="sub">${sub}</div></div>`;
+  el.innerHTML = [
+    tile("👥", "Players", "all time", num(S.total), `since ${esc(sinceTxt)}`, "Different installs that have opened Peacekeeper since the server began counting. One person on two computers, or in the app and the browser, is two."),
+    tile("📅", "Today", "today", num(S.a1), `<b>${num(today.new || 0)}</b> new · ${hm((today.s || 0) / 60)} played`, "Different installs that played today (Central time), and how many of them played for the first time."),
+    tile("🗓️", "This week", "7 days", num(S.a7), `<b>${num(sum("new", 6) ?? 0)}</b> new`, "Different installs that played in the last 7 days."),
+    tile("📆", "This month", "30 days", num(S.a30), `<b>${num(mo.n || 0)}</b> in ${new Date(S.today + "T12:00:00").toLocaleDateString(undefined, { month: "long" })} so far`, "Different installs that played in the last 30 days (monthly players), and in this calendar month."),
+    tile("⏱️", "Time played", "all time", (S.secs >= 36000 ? num(Math.round(S.secs / 3600)) + " h" : esc(hm(S.secs / 60))), `${hm(S.total ? S.secs / 60 / S.total : 0)} a player`, "All the time Peacekeeper has been open, menu and battles together, since counting began, and the average for each player."),
+    tile("⚔️", "Battles", "7 days", num(sum("b", 6) ?? 0), `${hm((sum("bs", 6) || 0) / 60)} in battle`, "Battles entered in the last 7 days, solo and co-op, and the time spent in them."),
+  ].join("");
+  const pts = key => days.slice(-60).map(x => [Date.parse(x.d + "T12:00:00"), key(x), x.d]);
+  const pad = a => { if (!a.length) return a; const out = []; for (let t = a[0][0], i = 0; t <= a[a.length - 1][0] + 1; t += 864e5) { const k = new Date(t).toISOString().slice(0, 10), f = a.find(x => x[2] === k); out.push(f || [t, 0, k]); } return out; };
+  bars($("cPkD"), pad(pts(x => x.n)), v => num(Math.round(v)), "Players", S.today);
+  bars($("cPkT"), pad(pts(x => x.s / 3600)), v => v < 10 ? (Math.round(v * 10) / 10) + " h" : num(Math.round(v)) + " h", "Hours played", S.today);
+  for (const x of document.querySelectorAll(".pkDay")) x.textContent = "Days are Central time.";
+  $("pkMonths").innerHTML = (S.months || []).length ? `<table><thead><tr><th>Month</th><th class="n">Players</th><th class="n">New</th><th class="n">Time played</th><th class="n">A player</th></tr></thead><tbody>${S.months.slice().reverse().map(m => `<tr><td>${esc(new Date(m.m + "-15T12:00:00").toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</td><td class="n">${num(m.n)}</td><td class="n">${num(m.new)}</td><td class="n">${esc(hm(m.s / 60))}</td><td class="n">${esc(hm(m.n ? m.s / 60 / m.n : 0))}</td></tr>`).join("")}</tbody></table>` : `<div class="muted">None yet.</div>`;
+  const row = o => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc({ mac: "Mac app", windows: "Windows app", linux: "Linux app", browser: "In the browser", unknown: "Not said (older versions)" }[k] || k)}</td><td class="n">${num(v)}</td></tr>`).join("") || '<tr><td class="muted" colspan="2">None yet</td></tr>';
+  const ses = sum("ses", 29), sec30 = sum("s", 29), B = S.back || {}, pc = (a, b) => b ? Math.round(100 * a / b) + "%" : "–";
+  $("pkMix").innerHTML = `<div class="split"><div><table><tbody><tr><th>Platform</th><th></th></tr>${row(S.plat)}</tbody></table></div><div><table><tbody><tr><th>Version</th><th></th></tr>${row(S.ver).replace(/>(\d+\.\d+\.\d+)</g, ">v$1<")}</tbody></table></div></div>`
+    + `<dl class="kv" style="margin-top:14px"><dt>Sessions, last 30 days</dt><dd>${num(ses ?? 0)}</dd><dt>A session, on average</dt><dd>${ses ? esc(hm(sec30 / 60 / ses)) : "–"}</dd>`
+    + `<dt title="Of the players who started more than a week ago: how many played again on a later day">Came back another day</dt><dd>${B.once ? `${pc(B.twoDays, B.once)} <span class="muted">of ${num(B.once)}</span>` : '<span class="muted">after a week of counting</span>'}</dd>`
+    + `<dt title="Of the players who started more than a week ago: how many still played a week or more after their first day">Still playing after a week</dt><dd>${B.once ? `${pc(B.week, B.once)} <span class="muted">of ${num(B.once)}</span>` : '<span class="muted">after a week of counting</span>'}</dd></dl>`;
+  const tn = $("tn-peacekeeper"); if (tn) tn.textContent = S.a1 ? S.a1 + " today" : "";
+  return { S, sum };
+}
 function render(D) {
   // Views that came from a page on this computer (our own test copies) are ours: take them off,
   // and leave out test pages the probes opened. (First, so every number below has them off.)
@@ -533,7 +599,8 @@ function render(D) {
   else bars($("cPl"), [], v => v, "Players");
   const mixRow = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${num(v)}</td></tr>`).join("");
   $("mix").innerHTML = P && !P.error ? `<table><tbody><tr><th>Full game / demo</th><th class="n"></th></tr><tr><td>Full game</td><td class="n">${num(P.full)}</td></tr><tr><td>Demo</td><td class="n">${num(P.demo)}</td></tr><tr><th>Platform</th><th></th></tr>${mixRow(P.byPlatform) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}<tr><th>Version</th><th></th></tr>${mixRow(P.byVersion) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}</tbody></table>` : `<div class="muted">${esc((P && P.error) || "")}</div>`;
-  // Peacekeeper: the war on the game server, its players over the week, and the beta's downloads
+  // Peacekeeper: its players (above), the war on the game server, its players over the week, and the beta's downloads
+  pkStats(D);
   { const K = D.peacekeeper, el = $("pkNow");
     if (!K || K.error) el.innerHTML = `<div class="muted">${K ? "Couldn't reach Peacekeeper's server: " + esc(K.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`;
     else { const F = K.fronts || [], d = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -562,8 +629,9 @@ function render(D) {
     ["Forester: Reckoning", "Desktop app (Mac, Windows)", [R ? nn(R.mac + R.windows, "download") : "", P && !P.error ? nn(P.installs, "player") : "", S && !S.error ? `${num(S.sold)} sold` : "", pl7("reckoning"), O && !O.error ? num(O.players) + " online now" : "", rv("reckoning")].filter(Boolean).join(" · ")],
     ["Forester", "Plays in the browser", [web7("forester"), pl7("forester"), rv("forester"), tv("Forester")].filter(Boolean).join(" · ") || "No numbers yet"],
     ["Standards In Smoke", "Plays in the browser", [web7("smoke"), pl7("smoke"), rv("standards-in-smoke"), tv("Standards-In-Smoke")].filter(Boolean).join(" · ") || "No numbers yet"],
+    ["Peacekeeper", "Desktop app (Mac, Windows, Linux) and the browser", (() => { const S = D.peacekeeper && D.peacekeeper.stats; return S && !S.error ? [nn(S.total, "player"), `${num(S.a30)} in the last 30 days`, `${hm(S.secs / 60)} played`, D.peacekeeper.online ? num(D.peacekeeper.online) + " in the war now" : ""].filter(Boolean).join(" · ") : "Play counts not reached yet"; })()],
     ["The website", "deadlydog3000.github.io", [web7("site"), tv("deadlydog-productions")].filter(Boolean).join(" · ") || "No numbers yet"],
-  ].map(([n, k, v], i) => `<div class="game"><div class="ico">${["⚔️", "🌲", "🚩", "🌐"][i]}</div><div><b>${esc(n)}</b><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div></div>`).join("")
+  ].map(([n, k, v], i) => `<div class="game"><div class="ico">${["⚔️", "🌲", "🚩", "🪖", "🌐"][i]}</div><div><b>${esc(n)}</b><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div></div>`).join("")
     + (P && !P.error && P.web ? "" : `<p class="note" style="margin:6px 0 0">Plays on the website can't be counted yet. The site is on GitHub Pages, which keeps no visitor numbers, and your game server only speaks plain http, which an https site isn't allowed to call. With https on the game server (a free certificate), every page and both browser games could count their visits here.</p>`);
 
   const W = P && !P.error && P.web;
@@ -709,6 +777,17 @@ async function poll() {
 // (the theme: the system's, until it's chosen here; the choice remembered on this computer)
 try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
 $("theme").onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"), nx = cur === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = nx; try { localStorage.setItem("theme", nx); } catch (e) {} };
+// the tabs: built from the panes, the last one chosen kept on this computer (or named in the address: admin.html#peacekeeper)
+{ const panes = [...document.querySelectorAll(".pane")], nav = $("tabs");
+  const show = k => { if (!panes.some(p => p.dataset.pane === k)) k = "overview";
+    for (const p of panes) p.classList.toggle("on", p.dataset.pane === k);
+    for (const b of nav.children) b.setAttribute("aria-selected", b.dataset.k === k ? "true" : "false");
+    try { localStorage.setItem("dd.admin.tab", k); } catch (e) {} };
+  nav.setAttribute("role", "tablist");
+  nav.innerHTML = panes.map(p => `<button type="button" role="tab" data-k="${p.dataset.pane}">${p.dataset.name}<span class="tn" id="tn-${p.dataset.pane}"></span></button>`).join("");
+  nav.onclick = e => { const b = e.target.closest("button"); if (b) { show(b.dataset.k); window.scrollTo({ top: Math.min(window.scrollY, nav.offsetTop), behavior: "smooth" }); } };
+  let first = (location.hash || "").slice(1); if (!first || first === "owner") try { first = localStorage.getItem("dd.admin.tab") || ""; } catch (e) {}
+  show(first || "overview"); }
 poll(); setInterval(poll, 60000);
 </script>
 </body>
