@@ -169,7 +169,7 @@ body.locked .lock { display: grid; }
   </section>
   <section class="card" style="margin-bottom:14px">
     <h2>Time played, all your games</h2>
-    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester and Standards In Smoke (real play, the game in front) and Peacekeeper (real play since 15 Dec: in front, the player at it, menu and battles; before then, the game open). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
+    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester and Standards In Smoke (real play: the game in front, and since 15 Dec the player at it) and Peacekeeper (real play since 15 Dec: in front, the player at it, menu and battles; before then, the game open). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
     <div class="split"><div><div id="apTot"></div><div id="apGames" class="fun"></div></div><div class="chart" id="cAll"></div></div>
   </section>
 
@@ -235,7 +235,7 @@ body.locked .lock { display: grid; }
   <section class="grid3" id="web"></section></div>
   <section class="card" style="margin-bottom:16px;margin-top:16px">
     <h2>Time played in the browser games and Reckoning</h2>
-    <p class="note">Minutes of real play in each game, from a beat a minute while a game is open and its window in front (never the menu, a pause or a hidden tab). Your own browser isn't counted. Counting began when each game started sending it.</p>
+    <p class="note">Minutes of real play in each game: a beat for every sixty seconds a game is open, its window in front and the player at it (never the menu, a pause or a hidden tab; the player-at-it rule since 15 Dec). Your own browser isn't counted. Counting began when each game started sending it.</p>
     <div class="grid3" id="playTime"></div>
   </section>
   <h3 class="sec">Traffic to each game's GitHub page</h3>
@@ -418,7 +418,7 @@ function glance(D) {
       ["Installer downloads", "Mac and Windows installers fetched from GitHub, our own fetches taken off. From this panel's record, so a period from before it started counting shows –. Your days.", since(midnight.getTime()), since(T - 7 * DAY), between(T - 14 * DAY, T - 7 * DAY), since(T - 30 * DAY), now, I],
       ["Players", "Different installs that started the game. The server counts different installs only over today and the last 7 days, so the other periods show – (the daily bars are under Players per day).", P && P.today, P && P.week, null, null, P && P.installs, I],
       ["Times the game was started", "Every launch, by any install, counted on the game server.", P && span(P.days, "launches", 0), P && span(P.days, "launches", 6), P && span(P.days, "launches", 13, 7), P && span(P.days, "launches", 29), P && P.launches, I],
-      ["Time played", "Minutes of real play: the game open and in front, not on a menu or paused.", play("reckoning") && span(play("reckoning").days, "minutes", 0), play("reckoning") && span(play("reckoning").days, "minutes", 6), play("reckoning") && span(play("reckoning").days, "minutes", 13, 7), play("reckoning") && span(play("reckoning").days, "minutes", 29), play("reckoning") && play("reckoning").total, Hm],
+      ["Time played", "Minutes of real play: the game open and in front, the player at it (since 15 Dec), not on a menu or paused.", play("reckoning") && span(play("reckoning").days, "minutes", 0), play("reckoning") && span(play("reckoning").days, "minutes", 6), play("reckoning") && span(play("reckoning").days, "minutes", 13, 7), play("reckoning") && span(play("reckoning").days, "minutes", 29), play("reckoning") && play("reckoning").total, Hm],
       ["Most online at once", "The highest number of players connected at any of this panel's checks, every two minutes while it runs.", onPeak(midnight.getTime()), onPeak(T - 7 * DAY), onFrom <= T - 14 * DAY ? onPeak(T - 14 * DAY, T - 7 * DAY) : null, onFrom <= T - 29 * DAY ? onPeak(T - 30 * DAY) : null, null, I],
     ]],
     ["Peacekeeper", (() => { const K = D.peacekeeper, S = K && !K.error && K.stats && !K.stats.error ? K.stats : null, days = S ? S.days || [] : [];
@@ -447,12 +447,12 @@ function glance(D) {
     ["Standards In Smoke (in the browser)", [
       ["People", "Different people who opened the game's page.", W && W.smoke && W.smoke.today, W && W.smoke && W.smoke.week, null, null, null, I],
       ["Page views", "Every time the game's page was opened. Kept for 90 days.", pv("smoke", 0), pv("smoke", 6), pv("smoke", 13, 7), pv("smoke", 29), W && W.smoke ? span(W.smoke.days, "views", 89) : null, I],
-      ["Time played", "Minutes of real play, the tab in front.", play("smoke") && span(play("smoke").days, "minutes", 0), play("smoke") && span(play("smoke").days, "minutes", 6), play("smoke") && span(play("smoke").days, "minutes", 13, 7), play("smoke") && span(play("smoke").days, "minutes", 29), play("smoke") && play("smoke").total, Hm],
+      ["Time played", "Minutes of real play, the tab in front and the player at it (since 15 Dec).", play("smoke") && span(play("smoke").days, "minutes", 0), play("smoke") && span(play("smoke").days, "minutes", 6), play("smoke") && span(play("smoke").days, "minutes", 13, 7), play("smoke") && span(play("smoke").days, "minutes", 29), play("smoke") && play("smoke").total, Hm],
     ]],
     ["Forester (in the browser)", [
       ["People", "Different people who opened the game's page.", W && W.forester && W.forester.today, W && W.forester && W.forester.week, null, null, null, I],
       ["Page views", "Every time the game's page was opened. Kept for 90 days.", pv("forester", 0), pv("forester", 6), pv("forester", 13, 7), pv("forester", 29), W && W.forester ? span(W.forester.days, "views", 89) : null, I],
-      ["Time played", "Minutes of real play, the tab in front.", play("forester") && span(play("forester").days, "minutes", 0), play("forester") && span(play("forester").days, "minutes", 6), play("forester") && span(play("forester").days, "minutes", 13, 7), play("forester") && span(play("forester").days, "minutes", 29), play("forester") && play("forester").total, Hm],
+      ["Time played", "Minutes of real play, the tab in front and the player at it (since 15 Dec).", play("forester") && span(play("forester").days, "minutes", 0), play("forester") && span(play("forester").days, "minutes", 6), play("forester") && span(play("forester").days, "minutes", 13, 7), play("forester") && span(play("forester").days, "minutes", 29), play("forester") && play("forester").total, Hm],
     ]],
     ["Old World mods (Steam Workshop)", [
       ["New installs", "Steam's all-time subscriptions, every mod added together, gained in each period. From this panel's half-hourly record, which began 23 November 2026, so a period from before then shows –. Your days.", modSince(midnight.getTime()), modSince(T - 7 * DAY), modBetween(T - 14 * DAY, T - 7 * DAY), modSince(T - 30 * DAY), M ? M.ever : null, I],
