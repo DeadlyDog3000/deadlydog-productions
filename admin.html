@@ -169,7 +169,7 @@ body.locked .lock { display: grid; }
   </section>
   <section class="card" style="margin-bottom:14px">
     <h2>Time played, all your games</h2>
-    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester and Standards In Smoke (real play, the game in front) and Peacekeeper (the game open, menu and battles). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
+    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester and Standards In Smoke (real play, the game in front) and Peacekeeper (real play since 15 Dec: in front, the player at it, menu and battles; before then, the game open). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
     <div class="split"><div><div id="apTot"></div><div id="apGames" class="fun"></div></div><div class="chart" id="cAll"></div></div>
   </section>
 
@@ -209,7 +209,7 @@ body.locked .lock { display: grid; }
   <section class="tiles" id="pkTiles" aria-label="Peacekeeper's players"></section>
   <section class="grid2">
     <div class="card"><h2>Players per day</h2><p class="note">Different installs that opened the game each day, in the menu or a battle. <span class="pkDay"></span></p><div class="chart" id="cPkD"></div></div>
-    <div class="card"><h2>Time played per day</h2><p class="note">Hours with the game open, the menu and battles together. <span class="pkDay"></span></p><div class="chart" id="cPkT"></div></div>
+    <div class="card"><h2>Time played per day</h2><p class="note">Hours really played, the menu and battles together: the game in front and the player at it (since 15 Dec; before, the game open). <span class="pkDay"></span></p><div class="chart" id="cPkT"></div></div>
   </section>
   <section class="grid2">
     <div class="card"><h2>Month by month</h2><p class="note">Players in each calendar month (one install counts once a month), how many were new, and the time they played.</p><div id="pkMonths"></div></div>
@@ -425,9 +425,9 @@ function glance(D) {
       const dd = n => new Date(Date.parse(S.today + "T12:00:00Z") - n * 864e5).toISOString().slice(0, 10), sm = (k, n1, n0 = 0) => !S || !S.since || S.since > dd(n1) ? null : days.reduce((t, x) => t + (x.d >= dd(n1) && x.d <= dd(n0) ? x[k] || 0 : 0), 0);
       const m = k => (a, b) => sm(k, a, b) == null ? null : sm(k, a, b) / 60;
       return [
-        ["Players", "Different installs that opened the game, in the menu or a battle. Its days are Central time. The 7 days before can't be told apart by install, so they show –.", S && S.a1, S && S.a7, null, S && S.a30, S && S.total, I],
+        ["Players", "Different installs that really played, in the menu or a battle (since 15 Dec; before, opened it). Its days are Central time. The 7 days before can't be told apart by install, so they show –.", S && S.a1, S && S.a7, null, S && S.a30, S && S.total, I],
         ["New players", "Installs that played for the first time.", sm("new", 0), sm("new", 6), sm("new", 13, 7), sm("new", 29), S && S.total, I],
-        ["Time played", "The game open, the menu and battles together.", m("s")(0), m("s")(6), m("s")(13, 7), m("s")(29), S && S.secs / 60, Hm],
+        ["Time played", "Real play, the menu and battles together: the game in front, the player at it (since 15 Dec; before, the game open).", m("s")(0), m("s")(6), m("s")(13, 7), m("s")(29), S && S.secs / 60, Hm],
         ["Battles", "Battles entered, solo and co-op.", sm("b", 0), sm("b", 6), sm("b", 13, 7), sm("b", 29), S ? days.reduce((t, x) => t + (x.b || 0), 0) : null, I],
       ]; })()],
     ["Sales", [
@@ -504,7 +504,7 @@ function pkStats(D) {
     tile("📅", "Today", "today", num(S.a1), `<b>${num(today.new || 0)}</b> new · ${hm((today.s || 0) / 60)} played`, "Different installs that played today (Central time), and how many of them played for the first time."),
     tile("🗓️", "This week", "7 days", num(S.a7), `<b>${num(sum("new", 6) ?? 0)}</b> new`, "Different installs that played in the last 7 days."),
     tile("📆", "This month", "30 days", num(S.a30), `<b>${num(mo.n || 0)}</b> in ${new Date(S.today + "T12:00:00").toLocaleDateString(undefined, { month: "long" })} so far`, "Different installs that played in the last 30 days (monthly players), and in this calendar month."),
-    tile("⏱️", "Time played", "all time", (S.secs >= 36000 ? num(Math.round(S.secs / 3600)) + " h" : esc(hm(S.secs / 60))), `${hm(S.total ? S.secs / 60 / S.total : 0)} a player`, "All the time Peacekeeper has been open, menu and battles together, since counting began, and the average for each player."),
+    tile("⏱️", "Time played", "all time", (S.secs >= 36000 ? num(Math.round(S.secs / 3600)) + " h" : esc(hm(S.secs / 60))), `${hm(S.total ? S.secs / 60 / S.total : 0)} a player`, "All the time Peacekeeper has been really played (before 15 Dec: open), menu and battles together, since counting began, and the average for each player."),
     tile("⚔️", "Battles", "7 days", num(sum("b", 6) ?? 0), `${hm((sum("bs", 6) || 0) / 60)} in battle`, "Battles entered in the last 7 days, solo and co-op, and the time spent in them."),
   ].join("");
   const pts = key => days.slice(-60).map(x => [Date.parse(x.d + "T12:00:00"), key(x), x.d]);
