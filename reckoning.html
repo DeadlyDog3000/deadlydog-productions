@@ -48,7 +48,7 @@
     "author": { "@type": "Person", "name": "Roan Fraese" },
     "publisher": { "@type": "Organization", "name": "DeadlyDog Productions", "url": "https://deadlydog3000.github.io/deadlydog-productions/" },
     "offers": [
-      { "@type": "Offer", "name": "Free demo (Part One)", "price": "0", "priceCurrency": "CAD", "availability": "https://schema.org/InStock", "url": "https://deadlydog3000.github.io/deadlydog-productions/reckoning.html#buy" },
+      { "@type": "Offer", "name": "Free demo (Part One and three battles)", "price": "0", "priceCurrency": "CAD", "availability": "https://schema.org/InStock", "url": "https://deadlydog3000.github.io/deadlydog-productions/reckoning.html#buy" },
       { "@type": "Offer", "name": "Full game", "price": "14.99", "priceCurrency": "CAD", "availability": "https://schema.org/InStock", "url": "https://deadlydog3000.github.io/deadlydog-productions/reckoning.html#buy" }
     ],
     "trailer": [{
@@ -77,7 +77,7 @@
   </script>
 
   <link rel="preload" as="image" href="reckoning_trailer_poster.jpg?v=20261027" fetchpriority="high">
-  <link rel="stylesheet" href="styles.css?v=20261202a">
+  <link rel="stylesheet" href="styles.css?v=20261217a">
   <link rel="preload" href="fonts/Oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
   <script type="application/ld+json">
 {
@@ -97,7 +97,7 @@
       "name": "What's in the free demo?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Part One of the story, its first six chapters, on Mac and Windows."
+        "text": "Part One of the story, its first six chapters, and three battles of your choice, on Mac and Windows."
       }
     },
     {
@@ -168,7 +168,7 @@
   <div class="sp-backdrop" style="background-image: url('reckoning_trailer_poster.jpg?v=20261027')"></div>
 
   <main class="sp-page" id="main">
-    <section class="gp-hero" style="--gp-art: url('media/reckoning/01-harbour.jpg'); --gp-pos: center 70%">
+    <section class="gp-hero" data-loop="media/loops/reckoning.mp4?v=20261217b" style="--gp-art: url('media/reckoning/01-harbour.jpg'); --gp-pos: center 70%">
       <div class="sp-wrap gp-hero-in">
         <nav class="sp-crumbs" aria-label="Breadcrumb">
           <a href="index.html">DeadlyDog Productions</a>
@@ -316,7 +316,7 @@
       <section class="sp-buy" id="buy">
         <h2>Play Forester: Reckoning</h2>
         <div class="sp-buy-row">
-          <p class="sp-buy-note">Download it free: the demo is Part One of the story. The full game is CA$14.99.</p>
+          <p class="sp-buy-note">Download it free: the demo is Part One of the story and three battles. The full game is CA$14.99.</p>
           <div class="sp-buy-act">
             <a class="sp-btn-play" href="https://45-76-245-44.sslip.io/shop/buy" rel="nofollow">Buy &mdash; CA$14.99</a>
           </div>
@@ -345,18 +345,18 @@
         <li><strong>Online</strong>Battles and duels against other players or bots, and shared worlds where you raise colonies and nations together.</li>
         <li><strong>A Cabin That Is Yours</strong>Walk in, furnish it, bank the hearth, and sleep through the night in your own bed.</li>
         <li><strong>Made Here</strong>Built by one person: the story, the code, and the models in Blender, with open CC0 textures and scans where the world needs them.</li>
-        <li><strong>Try It Free</strong>The demo is Part One of the story, its first six chapters, on Mac and Windows. Buy from inside the game and it unlocks by itself.</li>
+        <li><strong>Try It Free</strong>The demo is Part One of the story, its first six chapters, and three battles of your choice, on Mac and Windows. Buy from inside the game and it unlocks by itself.</li>
       </ul>
 
       <h2 class="sp-h2" id="whatsnew">What's New</h2>
-      <div class="sp-news" id="spNews" data-src="https://deadlydog3000.github.io/Forester/reckoning/js/changelog.js">
+      <div class="sp-news" id="spNews" data-src="https://raw.githubusercontent.com/DeadlyDog3000/Forester/main/reckoning/js/changelog.js">
         <p class="sp-news-wait">The latest updates load here.</p>
       </div>
 
       <h2 class="sp-h2" id="faq">Questions</h2>
       <div class="sp-faq">
         <details><summary>Will it run on my computer?</summary><p>On Macs with Apple silicon (M1 or newer). Older Intel Macs aren't supported. On Windows, any PC from the last few years with integrated graphics or better will run it; a dedicated graphics card is recommended. There isn't a Linux version.</p></details>
-        <details><summary>What's in the free demo?</summary><p>Part One of the story, its first six chapters, on Mac and Windows.</p></details>
+        <details><summary>What's in the free demo?</summary><p>Part One of the story, its first six chapters, and three battles of your choice, on Mac and Windows.</p></details>
         <details><summary>How do I unlock the full game?</summary><p>Buy it here or from inside the game. Your licence key is shown as soon as you've paid: paste it into the game once. Bought from inside the game, it unlocks by itself.</p></details>
         <details><summary>How many computers can I play on?</summary><p>Up to three, with one key.</p></details>
         <details><summary>It's in beta. What does that mean?</summary><p>The game is playable now and updated often. One payment gets you the full game and every update to come, and updates arrive by themselves when you start the game.</p></details>
@@ -436,7 +436,8 @@
       price: 'CA$14.99',
       /* a sale: shown until it ends (the server's checkout charges the same, and stops on its own) */
       sale: { name: 'December sale', off: '50% off', price: 'CA$7.49', until: '2027-01-01T08:00:00Z', ends: 'Thursday 31 December' },
-      demo: 'Part One of the story, its first six chapters',
+      demo: 'Part One of the story, its first six chapters, and three battles of your choice',
+      downloadSizes: { mac: '174 MB', windows: '138 MB' },
       /* the app: a release of its own, the same names each time (it updates itself after that) */
       downloads: {
         mac: 'https://github.com/DeadlyDog3000/Forester/releases/download/reckoning-download/Forester-Reckoning-mac.dmg',
@@ -446,7 +447,7 @@
       reviews: []
     };
   </script>
-  <script src="game-page.js?v=20261209a"></script>
+  <script src="game-page.js?v=20261217a"></script>
 
   <script src="admin-link.js?v=3"></script>
   <script src="visit.js?v=5" data-s="site"></script>

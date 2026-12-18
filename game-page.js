@@ -22,6 +22,26 @@
 
   var PIXEL = !!GAME.pixel;
 
+  /* The hero's loop: a few silent seconds of the game behind the title, in place of the still, once it's really
+     playing. Left out for anyone who asks for less motion or to save data, and paused when it's scrolled away. */
+  (function heroLoop() {
+    var hero = document.querySelector('.gp-hero[data-loop]');
+    if (!hero) return;
+    var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var c = navigator.connection;
+    if (still || (c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')))) return;
+    var v = document.createElement('video');
+    v.className = 'gp-loop'; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+    v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto';
+    v.src = hero.getAttribute('data-loop');
+    v.addEventListener('playing', function () { v.classList.add('is-on'); });
+    hero.insertBefore(v, hero.firstChild);
+    var p = v.play(); if (p && p.catch) p.catch(function () {});
+    if ('IntersectionObserver' in window) new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { var q = v.play(); if (q && q.catch) q.catch(function () {}); } else v.pause(); });
+    }).observe(hero);
+  })();
+
   /* The shop: Stripe's checkout, opened by the game's own server (which
      makes the licence key and hands it over once Stripe says it's paid).
      The Buy button goes to the server, which sends the buyer straight on to
@@ -38,31 +58,38 @@
       a.rel = 'nofollow'; /* (not for search engines to fetch: an installer counts as a download, and Buy opens a checkout) */
       act.appendChild(a);
     }
-    /* The app to download (GAME.downloads: { mac, windows }) \u2014 free, as the demo */
+    /* The app to download (GAME.downloads: { mac, windows }) \u2014 free, as the demo. One big button for the visitor's own
+       kind of computer, with its size; the other kind a small link under it (a Linux, phone or tablet visitor gets both
+       as buttons, to send on to their computer) */
     function downloads(prefix) {
-      var d = GAME.downloads || {};
-      /* (the visitor's own kind of computer first) */
+      var d = GAME.downloads || {}, sz = GAME.downloadSizes || {};
       var p = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
-      var win = /win/i.test(p);
-      if (win && d.windows) button(prefix + 'Windows', d.windows, true);
-      if (d.mac) button(prefix + 'Mac', d.mac, true);
-      if (!win && d.windows) button(prefix + 'Windows', d.windows, true);
+      var odd = navigator.maxTouchPoints > 1 || /android|iphone|ipad|cros/i.test(navigator.userAgent) || /linux/i.test(p);
+      var win = /win/i.test(p), mine = win ? 'windows' : 'mac', other = win ? 'mac' : 'windows';
+      var label = function (os) { return prefix + (os === 'windows' ? 'Windows' : 'Mac') + (sz[os] ? ' (' + sz[os] + ')' : ''); };
+      var made = [];
+      if (odd) { ['windows', 'mac'].forEach(function (os) { if (d[os]) { button(label(os), d[os], true); made.push([act.lastChild, os]); } }); }
+      else if (d[mine]) { button(label(mine), d[mine], false); made.push([act.lastChild, mine]); }
       /* (once a download starts, three plain steps for that computer appear right under the buttons: the first launch
           meets a security warning on both Mac and Windows, and that is where people give up) */
       if (d.mac || d.windows) {
         var w = document.createElement('p'); w.className = 'sp-buy-warn';
-        w.innerHTML = '<b>Heads up:</b> the first time you open it, a security warning pops up. That\u2019s normal for a small studio\u2019s game \u2014 click <b>' + (win ? 'More info \u2192 Run anyway' : 'Open Anyway') + '</b> and play.';
+        w.innerHTML = '<b>Free, no account needed.</b> The first time you open it, a security warning pops up. That\u2019s normal for a small studio\u2019s game \u2014 click <b>' + (win ? 'More info \u2192 Run anyway' : 'Open Anyway') + '</b> and play.';
         act.parentNode.insertBefore(w, act.nextSibling);
       }
-      Array.prototype.forEach.call(act.querySelectorAll('a.sp-btn-ghost'), function (a) {
-        a.addEventListener('click', function () { showSteps(/Windows/.test(a.textContent) ? 'win' : 'mac', a.href); });
-      });
+      /* (the other kind of computer's, a small link right under the buttons) */
+      if (!odd && d[other]) {
+        var o = document.createElement('p'); o.className = 'sp-buy-other';
+        o.innerHTML = 'Need it for ' + (other === 'mac' ? 'a Mac' : 'Windows') + '? <a rel="nofollow" href="' + escapeHtml(d[other]) + '">Download for ' + (other === 'mac' ? 'Mac' : 'Windows') + '</a>' + (sz[other] ? ' (' + escapeHtml(sz[other]) + ')' : '');
+        act.parentNode.insertBefore(o, act.nextSibling); made.push([o.querySelector('a'), other]);
+      }
+      made.forEach(function (m) { m[0].addEventListener('click', function () { showSteps(m[1] === 'windows' ? 'win' : 'mac', m[0].href); }); });
     }
     function showSteps(os, href) {
       var old = box.querySelector('.sp-steps'); if (old) old.remove();
       var name = escapeHtml(GAME.name || 'the game');
       var steps = os === 'win' ? [
-        'Open <b>Forester-Reckoning-windows-setup.exe</b> from your Downloads.',
+        'Open <b>Forester-Reckoning-windows-setup.exe</b> from your Downloads. (If your browser asks whether to keep it, choose <b>Keep</b>.)',
         '<span class="sp-steps-key">A blue box will say <b>\u201cWindows protected your PC\u201d</b>. That\u2019s normal: just click <b>More info</b>, then <b>Run anyway</b>.</span> Windows shows it for every game whose maker hasn\u2019t paid for a signing certificate. We\u2019re a small studio and haven\u2019t; the game is safe.',
         'Click through the installer. ' + name + ' is now on your desktop and Start menu: open it and play.'
       ] : [
@@ -127,7 +154,7 @@
       main.textContent = 'Free demo for ' + (os === 'win' ? 'Windows' : 'Mac');
       main.addEventListener('click', function () { showSteps(os, main.href); });
     })();
-    if (act) { act.innerHTML = ''; downloads('Free demo \u00b7 '); button('Buy' + (sale ? ' \u2014 ' + sale.price : GAME.price ? ' \u2014 ' + GAME.price : ''), GAME.shop + '/shop/buy'); phoneNote(act, true); platformNote(act); }
+    if (act) { act.innerHTML = ''; downloads('Download the free demo \u00b7 '); button('Buy' + (sale ? ' \u2014 ' + sale.price : GAME.price ? ' \u2014 ' + GAME.price : ''), GAME.shop + '/shop/buy'); phoneNote(act, true); platformNote(act); }
   })();
 
 
@@ -183,6 +210,7 @@
     var box = document.getElementById('spNews');
     if (!box || !box.dataset.src) return;
     var load = function () {
+      /* (the log read as text and loaded as a module here: it's read from the game's repository, which serves it as plain text) */
       fetch(box.dataset.src, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return new Promise(function (ok, no) {
         /* (the game's update log is code, kept in the game's repository; it runs here in a worker of its own, which can't
            see this page, its links or anyone's sign-in, and only its list of updates comes back) */
