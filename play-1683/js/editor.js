@@ -1,5 +1,5 @@
 // The drawing board: first the outline, the storeys and the garden, then what sort of building it is to be.
-import { GARDEN, gardenNote, HOUSES, typeOf, ROOFS, LAYOUTS, MAX_FLOORS, CAN_PLAN, asLot, built, mask, ready, outline, drawHouse, clearHouse, drawGarden, step, addFloor, dropFloor, withRoof, withType, stats, wrong } from "./plan.js";
+import { GARDEN, gardenNote, HOUSES, typeOf, ROOFS, LAYOUTS, MAX_FLOORS, CAN_PLAN, asLot, built, mask, ready, outline, drawHouse, clearHouse, drawGarden, step, addFloor, dropFloor, withRoof, withDoor, withType, stats, wrong } from "./plan.js";
 import { KINDS, AGES, capOf, jobsOf, taxOf } from "./sim.js";
 
 const DESIGNS = "1683.designs";
@@ -17,7 +17,7 @@ export const STOCK = [
   { name: "Villa", kind: "house", plan: ready(3, 3, "u", 2, "hip", "villa"), look: {} },
   { name: "Workshop", kind: "workshop", plan: ready(1, 1, "ell", 2, "side"), look: {} },
 ];
-const DRAW = { "+": ["Draw", "Drag across the lot to add to the building."], u: ["Raise", "Drag over part of the building to give it another storey."], d: ["Lower", "Drag over part of the building to take a storey off."], x: ["Clear", "Drag to take the building away."] };
+const DRAW = { "+": ["Draw", "Drag across the lot to add to the building."], u: ["Raise", "Drag over part of the building to give it another storey."], d: ["Lower", "Drag over part of the building to take a storey off."], x: ["Clear", "Drag to take the building away."], e: ["Entrance", "Click where the door should be."] };
 
 export class Editor {
   constructor(c) { Object.assign(this, c); this.o = null; }        // c: world, snd, el, fmt, panel, art(kind, type), sim(), after()
@@ -44,7 +44,7 @@ export class Editor {
     this.world.planMark(o, this.from ? this.from[2] : n, x0, z0, x1, z1, t === "x" || t === "d" ? 0xb5452f : gd ? gd.ink : 0xd9b45a, 0.12);
     this.tip(this.from ? `${gd ? gd.name : DRAW[t][0]}, ${x1 - x0} by ${z1 - z0}` : n ? `${n} storey${n > 1 ? "s" : ""}` : GARDEN[p.g[i]]?.name || "", this.from && (t === "x" || t === "d"));
   }
-  up() { if (!this.from) return; const a = this.from.slice(0, 2), b = this.to || a, t = this.tool, p = this.p; this.from = null; this.set(t === "gt" ? drawGarden(p, b, b, p.g[b[1] * p.W + b[0]] === "t" ? "l" : "t") : t[0] === "g" ? drawGarden(p, a, b, t[1]) : t === "+" ? drawHouse(p, a, b) : t === "x" ? clearHouse(p, a, b) : step(p, a, b, t === "u", MAX_FLOORS[this.sim().age]), t === "+" || t === "u" ? "matsDrop" : t === "d" ? "saw" : t[0] === "g" ? ({ l: "reap", f: "stLeaves", h: "stLeaves", t: "stLeaves", a: "shuffle", w: "stStone", v: "dig", o: "dig" })[t[1]] || "dig" : "dig"); if (t === "+" || t === "u") this.snd.strokes("hammer", 2, 170, 0.22); }
+  up() { if (!this.from) return; const a = this.from.slice(0, 2), b = this.to || a, t = this.tool, p = this.p; this.from = null; this.set(t === "gt" ? drawGarden(p, b, b, p.g[b[1] * p.W + b[0]] === "t" ? "l" : "t") : t[0] === "g" ? drawGarden(p, a, b, t[1]) : t === "+" ? drawHouse(p, a, b) : t === "e" ? withDoor(p, b[0], b[1]) : t === "x" ? clearHouse(p, a, b) : step(p, a, b, t === "u", MAX_FLOORS[this.sim().age]), t === "+" || t === "u" ? "matsDrop" : t === "e" ? "doorShut" : t === "d" ? "saw" : t[0] === "g" ? ({ l: "reap", f: "stLeaves", h: "stLeaves", t: "stLeaves", a: "shuffle", w: "stStone", v: "dig", o: "dig" })[t[1]] || "dig" : "dig"); if (t === "+" || t === "u") this.snd.strokes("hammer", 2, 170, 0.22); }
 
   // ---- the sheet beside it
   sheet() {
@@ -52,10 +52,10 @@ export class Editor {
     k.push(el("h2", { textContent: o.look?.name || (kind === "house" ? typeOf(p).name : kind ? KINDS[kind].name : "Your lot") })); k.push(el("div", { className: "tabs" }, btn("Floorplan", !this.tab, go(0)), btn(kind ? "Look and type" : "Type", this.tab === 1, go(1), { disabled: !has })));
     if (!this.tab) {
       const pickT = t => () => { this.tool = t; this.show(); this.snd.play("quill", 0.25); };
-      h("Floorplan"); k.push(el("div", { className: "seg wrap" }, btn("Paint", this.tool === "+", pickT("+")), btn("Rub out", this.tool === "x", pickT("x"), { disabled: !has }), btn("Tree", this.tool === "gt", pickT("gt"))));
-      h("Garden"); k.push(el("div", { className: "seg wrap" }, ...["l", "f", "h", "v", "a", "w", "o"].map(m => btn(GARDEN[m].name, this.tool === "g" + m, pickT("g" + m)))));
+      h("Floorplan"); k.push(el("div", { className: "seg wrap" }, btn("Paint", this.tool === "+", pickT("+")), btn("Rub out", this.tool === "x", pickT("x"), { disabled: !has }), btn("Tree", this.tool === "gt", pickT("gt")), btn("Entrance", this.tool === "e", pickT("e"), { disabled: !has })));
+      h("Garden"); k.push(el("div", { className: "seg wrap" }, ...["l", "f", "h", "g", "v", "a", "w", "o"].map(m => btn(GARDEN[m].name, this.tool === "g" + m, pickT("g" + m)))));
       h("Storeys", el("div", { className: "step" }, btn("−", false, () => this.set(dropFloor(p), "dig"), { disabled: p.f.length < 2, ariaLabel: "Take off a storey" }), el("b", { textContent: has ? p.f.length : 0 }), btn("+", false, () => this.set(addFloor(p), "matsDrop"), { disabled: !has || p.f.length >= max, ariaLabel: "Add a storey", title: p.f.length >= max ? `${max} at most in this age` : "" })));
-      k.push(el("p", { className: "sub", textContent: this.tool === "gt" ? "Click open ground to plant a tree. Click a tree to take it away." : this.tool[0] === "g" ? `Drag over open ground to lay ${GARDEN[this.tool[1]].name.toLowerCase()}. It will not go under the building.` : this.tool === "x" ? "Drag over the building to rub it out." : "Drag across the lot to paint where the building stands." }));
+      k.push(el("p", { className: "sub", textContent: this.tool === "gt" ? "Click open ground to plant a tree. Click a tree to take it away." : this.tool[0] === "g" ? `Drag over open ground to lay ${GARDEN[this.tool[1]].name.toLowerCase()}. It will not go under the building.` : this.tool === "e" ? "Click the part of the building the door should be in. The door is set in its front wall there, facing the street." : this.tool === "gg" ? "Click a gap in a hedge to hang a gate there. People going in and out use it, and it swings open for them." : this.tool === "x" ? "Drag over the building to rub it out." : "Drag across the lot to paint where the building stands." }));
     } else {
       const card = (kd, t, name, age, text) => { const late = age > sim.age, one = !late && KINDS[kd].one && sim.b.some(x => x !== o && x.kind === kd), bad = !late && !one && wrong(kd, t ? withType(p, t) : p, sim.age), on = kind === kd && (!t || p.k === t), b = btn("", on, () => this.set(t ? withType(p, t) : p, "hammer", kd), { disabled: late || one, className: "ty" + (on ? " on" : "") + (bad ? " dim" : ""), title: late ? `Comes in ${AGES[age].year}` : one ? "The town already has one" : bad || text }); b.append(this.art(kd, t), el("span", { textContent: name }), ...(late ? [el("small", { textContent: AGES[age].year })] : [])); return b; };
       h("Homes"); k.push(el("div", { className: "types" }, ...Object.entries(HOUSES).map(([t, d]) => card("house", t, d.name, d.age, d.text)))); h("Work and town"); k.push(el("div", { className: "types" }, ...Object.keys(CAN_PLAN).filter(x => x !== "house").map(x => card(x, null, KINDS[x].name, KINDS[x].age, KINDS[x].text))));

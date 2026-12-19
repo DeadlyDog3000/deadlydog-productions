@@ -1,5 +1,15 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.18", "Builders", [
+    "Building takes time. A new building is a site first: the ground staked out and the trenches dug, then the walls going up inside a scaffold with the bare frame and rafters standing above them, then the roof, then a green bough on the ridge when the last tile is on. A cottage takes a day of daylight, a big house two or three, a church or a town hall longer. Nothing lives or works in it until it is done.",
+    "You can watch the men at it: digging, hammering along the scaffold a bay at a time, sawing at the trestles, walking timber from the stack to the hoist and hauling it up to the man at the top. Every hammer blow, saw stroke and spade is heard as it lands, louder the nearer you are.",
+    "Choose the entrance. On the drawing board, Entrance and a click puts the door in the front wall of that part of the building.",
+    "Garden gates. Gate, under Garden, hangs one in a gap in a hedge. Whoever lives or works there goes in and out by it, and it swings open ahead of them and falls to behind.",
+    "Town walls cost nothing to keep.",
+    "Soldiers stay in barracks out of sight. They turn out when a raid is on its way, when one is fought, or when you march them somewhere.",
+    "A pond that runs on into a neighbour's is one sheet of water now, with no kerb or seam at the plot line.",
+    "Sharper. The game no longer softens the picture to keep up, except a little on a machine that really cannot manage.",
+  ]],
   ["Version 0.17", "Gates, cannon and worse days", [
     "The app updates itself. When a newer 1683 is published it is fetched in the background, checked against the studio's signature, and used the next time you open the game.",
     "Less lag. When the picture can't keep up, the game draws it a little smaller and stretches it to fit, then sharpens it again when there is time to spare.",

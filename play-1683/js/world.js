@@ -5,7 +5,7 @@ import { N, TILE, HALF, WATER_Y, RAIL_Z, idx, inside, tx, tz, hash, smooth, rng 
 import { G, shapesFor, S, apex, HUB } from "./build.js";
 import { HARVEST, WINTER, PAINT, jobsOf } from "./sim.js";
 import { CELL, dims, storey } from "./plan.js";
-import { Crowd, F as FIG, act, LEN } from "./figures.js";
+import { Crowd, F as FIG, act, LEN, HIT, HAND } from "./figures.js";
 import { Crops } from "./crops.js";
 import { BOARD } from "./folk.js";
 import { Wild } from "./wild.js";
@@ -17,6 +17,7 @@ import { decorate, innSign } from "./decor.js";
 import { doorOf } from "./plan.js";
 import { Builder } from "./shape.js";
 import { nationOf } from "./cities.js";
+const SFX = { Hammer: ["hammer", 0.34], Saw: ["saw", 0.2], Dig: ["dig", 0.3], Chop: ["chop", 0.3] };            // (what a blow sounds like when it lands)
 const CHORES = { d_bench: ["Sit", "sitting on the bench by the door"], d_woodpile: ["Chop", "splitting firewood"], d_flowerpots: ["Gather", "seeing to the flowers"], d_rose: ["Reach", "tying in the roses"], d_vine: ["Reach", "tying in the vine"], d_butt: ["Reach", "fetching water from the butt"], d_pump: ["Reach", "working the pump"], d_ladder: ["Hammer", "knocking in a nail"], d_trough: ["Gather", "scrubbing out the trough"] };
 const STILL = { market: ["Talk", "Point", "Reach", "ArmsCrossed", "", "Hold"], inn: ["Eat", "Talk", "Eat", "ArmsCrossed"], well: ["Reach", "", "Talk", "Reach"], monument: ["Point", "ArmsCrossed", "", "Talk"], garden: ["ArmsCrossed", "Talk", "", "Gather"] };
 
@@ -34,10 +35,22 @@ float fb(vec2 p){return vn(p)*.55+vn(p*2.13+7.)*.3+vn(p*4.7+3.)*.15;}
 `;
 
 // one material for every building, reading what each face is made of
+// what a building under way throws for a shadow: only what has been built of it
+export function cutDepth() {
+  const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  d.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("void main() {", "attribute vec2 aBuild; varying vec2 vCutD;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\n vec4 wB=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wB=instanceMatrix*wB;\n#endif\n wB=modelMatrix*wB; vCutD=vec2(wB.y-aBuild.x,aBuild.y);"); sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying vec2 vCutD;\nvoid main() {\n if(vCutD.y>0.&&vCutD.x>.25) discard;"); };
+  return d;
+}
 export function townMaterial(opts = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, metalness: 0, side: THREE.DoubleSide, ...opts });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
+    // a building going up: whole below the line the work has reached, a bare frame of posts and rafters for a little above it, nothing above that
+    sh.vertexShader = sh.vertexShader.replace("void main() {", "attribute vec2 aBuild; varying vec3 vCut;\nvoid main() {").replace("#include <project_vertex>", "#include <project_vertex>\n vec4 wB=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wB=instanceMatrix*wB;\n#endif\n wB=modelMatrix*wB; vCut=vec3(wB.y-aBuild.x,aBuild.y,wB.y);");
+    sh.fragmentShader = sh.fragmentShader.replace("void main() {", `varying vec3 vCut; bool bFrame=false;
+      void main() {
+      if(vCut.y>0.){ float hB=vO.x+vO.z; float jag=floor(fract(sin(floor(hB*.8)*91.7)*43758.5)*3.)*.13+floor(fract(sin(floor(hB*3.1)*17.3)*4358.5)*2.)*.07; float dB=vCut.x-jag; if(dB>0.){ if(vCut.x>vCut.y) discard; bool rf=abs(vWN.y)>.3; float pa=fract(hB/(rf?.6:1.3)), pb=fract(vCut.z/1.2); if(!(pa<(rf?.2:.11)||(!rf&&pb<.1)||(rf&&fract(vCut.z/.55)<.16))) discard; bFrame=true; } }`)
+      .replace("#include <roughnessmap_fragment>", "if(bFrame){ float gB=fract(sin(floor((vO.x+vO.z)*7.)*12.9)*437.5); diffuseColor.rgb=vec3(.47,.35,.21)*(.78+.3*gB); }\n#include <roughnessmap_fragment>");
     sh.vertexShader = sh.vertexShader.replace("#include <common>", `#include <common>
       attribute float aSurf; attribute vec4 aWall,aRoof,aTrim; varying vec4 vPaint; varying float vSurf; varying vec3 vO; varying vec3 vON; varying vec3 vWN; varying float vRnd; uniform float uTime,uVeg,uBloom;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -187,7 +200,7 @@ export class World {
   // 0 plain, 1 good, 2 best
   // when the drawing can't keep up the picture is drawn a little smaller and stretched, and let back up when there is time to spare
   pacing(real) { if (!real || real > 0.4 || document.hidden) { this.pcT = this.pcN = 0; return; } this.pcT = (this.pcT || 0) + real; this.pcN = (this.pcN || 0) + 1; if (this.pcT < 1.5) return; const fps = this.pcN / this.pcT, d0 = this.dyn ?? 1; this.pcT = this.pcN = 0; this.pcAge = (this.pcAge || 0) + 1.5; let d = d0;
-    if (fps < 44) { if (this.pcUp && this.pcAge < 12) this.dynTop = Math.max(0.55, d0 - 0.08); d = Math.max(0.55, d0 - (fps < 30 ? 0.16 : 0.08)); this.pcCalm = 0; this.pcUp = false; }
+    if (fps < 30) { if (this.pcUp && this.pcAge < 12) this.dynTop = Math.max(0.86, d0 - 0.05); d = Math.max(0.86, d0 - 0.05); this.pcCalm = 0; this.pcUp = false; }      // (never far: a soft picture is worse than a slow one)
     else if (fps > 57 && d0 < (this.dynTop ?? 1) && (this.pcCalm = (this.pcCalm || 0) + 1) >= 4) { d = Math.min(this.dynTop ?? 1, d0 + 0.06); this.pcCalm = 0; this.pcUp = true; this.pcAge = 0; }
     if (d !== d0) { this.dyn = d; this.quality(this.q); } }
   quality(q) { this.q = q; const r = this.r; r.setPixelRatio(Math.min(devicePixelRatio, [1, 1.25, 1.75][q]) * (this.dyn ?? 1)); const n = [1024, 2048, 4096][q], sh = this.sun.shadow; if (sh.mapSize.x !== n) { sh.mapSize.set(n, n); sh.map?.dispose(); sh.map = null; } this.post.plain = q === 0; this.resize(); }
@@ -311,7 +324,7 @@ export class World {
 
   // redraw whatever the town's plan says; called when something is built, felled or pulled down
   refresh(all) {
-    const s = this.sim, L = this.land, lists = new Map(), smoke = [], lamps = [];
+    const s = this.sim, L = this.land, lists = new Map(), smoke = [], lamps = []; this.sitesNew = new Map(); const wickets = this.wickets = [];
     const mills = this.mills = [];
     const add = (name, m, o) => { if (!lists.has(name)) lists.set(name, []); lists.get(name).push([m, o]); };
     this.baseY = this.baseY || new Map();
@@ -322,14 +335,16 @@ export class World {
       o.top = null; o.pn = null; for (const [name, dx, dz, t] of shapesFor(o, hash)) { o.pn ||= name;
         if (name === "sails") { mills.push([cx, y, cz, a]); continue; }
         const g = G[name]; if (!g) continue; const p = new V3(dx, 0, dz).applyAxisAngle(new V3(0, 1, 0), a), drawn = name.startsWith("P|"), sc = drawn ? 1 : (o.kind === "house" ? 0.95 + hash(o.i, o.j, 6) * 0.1 : 1) * (1 + (o.ext || 0) * 0.02), tall = drawn ? 1 : sc * (1 + (o.ext || 0) * 0.1);      // (extended: another half-storey each time)
-        const m = new THREE.Matrix4().compose(new V3(cx + p.x, y, cz + p.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a + t), new V3(sc, tall, sc)); add(name, m, o); if (!o.top) o.top = new V3(...apex(name)).applyMatrix4(m);
-        for (const e of g.userData.smoke || []) { const q = new V3(e[0], e[1], e[2]).applyMatrix4(m); smoke.push([q.x, q.y, q.z, e[3], o.kind === "house" || o.kind === "farm" ? 0 : 1]); }
+        const m = new THREE.Matrix4().compose(new V3(cx + p.x, y, cz + p.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a + t), new V3(sc, tall, sc)); add(name, m, o); if (!o.top) o.top = new V3(...apex(name)).applyMatrix4(m); if (o.rise) this.siteBox(o, g, m, cx, y, cz, a);
+        if (!o.rise) for (const e of g.userData.smoke || []) { const q = new V3(e[0], e[1], e[2]).applyMatrix4(m); smoke.push([q.x, q.y, q.z, e[3], o.kind === "house" || o.kind === "farm" ? 0 : 1]); }
       }
       for (const [wi, wj] of o.wings || []) { const X = (wi + 0.5) * TILE - HALF, Z = (wj + 0.5) * TILE - HALF; add("wing_" + ((o.tier || 1) >= 3 ? 1 : 0), new THREE.Matrix4().compose(new V3(X, L.height(X, Z) - 0.1, Z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a), new V3(1, 1, 1)), o); }
       if (o.kind === "inn" && !o.pn?.startsWith("P|")) { const d = innSign(o), p = new V3(3.06, 0, 3.3).applyAxisAngle(new V3(0, 1, 0), a); add("d_" + d.n, new THREE.Matrix4().compose(new V3(cx + p.x, y + 3.44, cz + p.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a - Math.PI / 2), new V3(1.3, 1.3, 1.3)), { id: o.id, tints: d.t }); }
       o.dw = o.props = null; { const dr = !o.draft && !o.sheets && o.kind !== "lot" && doorOf(o); if (dr) { const p = new V3(dr[0] - 0.5, 0, dr[1] + 0.15).applyAxisAngle(new V3(0, 1, 0), a), c = new V3(dr[0], 0, dr[1]).applyAxisAngle(new V3(0, 1, 0), a), big = o.kind === "factory" || o.kind === "brickworks"; o.dw = { x: cx + p.x, y: y + 0.35, z: cz + p.z, a, sx: cx + c.x, sz: cz + c.z, w: big ? 1.3 : 1, h: big ? 2.7 : 1.72 }; } }
       if (o.pn?.startsWith("P|") && !o.sheets && !o.draft && o.kind !== "lot") for (const d of decorate(o, s, +o.pn.split("|")[2] || 0)) { const p = new V3(d.x, 0, d.z).applyAxisAngle(new V3(0, 1, 0), a); { const ch = CHORES[d.n]; if (ch && o.kind === "house") { const out = ch[0] === "Sit" ? 0.42 : 0.95, w = a + d.ry; (o.props ||= []).push([ch[0], cx + p.x + Math.sin(w) * out, cz + p.z + Math.cos(w) * out, ch[0] === "Sit" ? w : w + Math.PI, ch[1]]); } } add(d.n, new THREE.Matrix4().compose(new V3(cx + p.x, y + d.y, cz + p.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a + d.ry), new V3(d.k, d.k, d.k)), { id: o.id, tints: d.t || [0, 0, 0] }); }
-      const gp = o.draft || o.plan; if (gp?.g) { const [W, D] = dims(o.kind, gp), up = new V3(0, 1, 0); gp.g.forEach((t, i) => { if (t !== "t") return; const u = i % W, v = Math.floor(i / W), h = hash(o.i * 31 + u, o.j * 31 + v, 12), p = new V3((u + 0.5 - W / 2) * CELL, 0, (v + 0.5 - D / 2) * CELL).applyAxisAngle(up, a), k = 0.4 + h * 0.16; add("limes", new THREE.Matrix4().compose(new V3(cx + p.x, y, cz + p.z), new THREE.Quaternion().setFromAxisAngle(up, h * 40), new V3(k, k * (0.9 + h * 0.2), k)), null); }); }
+      const gp = o.draft || o.plan; if (gp?.g) { const [W, D] = dims(o.kind, gp), up = new V3(0, 1, 0);
+        // garden gates: each leaf hung on its post, to swing when somebody comes up to it
+        gp.g.forEach((t, i) => { if (t !== "g") return; const u = i % W, v = Math.floor(i / W), G = (x, z) => x < 0 || z < 0 || x >= W || z >= D ? "" : gp.g[z * W + x], along = G(u - 1, v) === "h" || G(u + 1, v) === "h" || !(G(u, v - 1) === "h" || G(u, v + 1) === "h"), e = CELL / 2 - 0.2, c = new V3((u + 0.5 - W / 2) * CELL, 0, (v + 0.5 - D / 2) * CELL), h = c.clone().add(new V3(along ? -e : 0, 0, along ? 0 : -e)); c.applyAxisAngle(up, a); h.applyAxisAngle(up, a); wickets.push({ x: cx + h.x, z: cz + h.z, y: y + 0.12, a: a + (along ? 0 : -Math.PI / 2), mx: cx + c.x, mz: cz + c.z, v: 0, sg: 1 }); }); gp.g.forEach((t, i) => { if (t !== "t") return; const u = i % W, v = Math.floor(i / W), h = hash(o.i * 31 + u, o.j * 31 + v, 12), p = new V3((u + 0.5 - W / 2) * CELL, 0, (v + 0.5 - D / 2) * CELL).applyAxisAngle(up, a), k = 0.4 + h * 0.16; add("limes", new THREE.Matrix4().compose(new V3(cx + p.x, y, cz + p.z), new THREE.Quaternion().setFromAxisAngle(up, h * 40), new V3(k, k * (0.9 + h * 0.2), k)), null); }); }
       const ex = o.sheets ? null : o.look?.extras; if (ex) {
         const odd = o.rot % 2, W = (odd ? o.d : o.w) * TILE / 2, D = (odd ? o.w : o.d) * TILE / 2, up = new V3(0, 1, 0), plan = o.draft || o.plan, gf = plan?.f[0].c, pw = gf && dims(o.kind, plan)[0], full = gf && gf.slice(-pw).some(Boolean), E = full ? 0.5 : 0;      // (a drawn building may come right up to the street: what stands before it stands clear of the wall)
         const at = (n, x, z, t = 0, k = 1, own = true) => { const p = new V3(x, 0, z).applyAxisAngle(up, a), X = cx + p.x, Z = cz + p.z; add(n, new THREE.Matrix4().compose(new V3(X, o.kind === "quay" || o.kind === "fishport" ? y : Math.max(y - 0.4, L.height(X, Z)), Z), new THREE.Quaternion().setFromAxisAngle(up, a + t), new V3(k, k, k)), own ? o : null); return [X, Z]; };
@@ -358,17 +373,18 @@ export class World {
     if (!G.footing) { G.footing = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); const n = 24, c = new Float32Array(n * 3).map((_, i) => [0.24, 0.21, 0.165][i % 3]), q = new Float32Array(n).fill(S.stone); G.footing.setAttribute("color", new THREE.BufferAttribute(c, 3)); G.footing.setAttribute("aSurf", new THREE.BufferAttribute(q, 1)); }
     for (const [name, im] of this.inst) if (!lists.has(name)) { im.count = 0; im.userData.list = []; if (name.startsWith("P|")) { this.scene.remove(im); im.geometry.dispose(); im.dispose(); this.inst.delete(name); } }
     for (const name in G) if (name.startsWith("P|") && !lists.has(name)) { G[name].dispose(); delete G[name]; }                     // (a plan nobody lives in any more)
-    this.joins();
+    this.joins(); this.siteSync();
     for (const [name, list] of lists) {
       let im = this.inst.get(name);
       if (!im || im.instanceMatrix.count < list.length) {
         if (im) { this.scene.remove(im); im.dispose(); }        // (its shape is shared, so it's left alone)
         const lime = name === "limes"; let g = lime ? this.treeGeo.oak[0] : G[name]; const room = Math.ceil(list.length * 1.5) + 4;
-        if (!lime) { const src = g; g = new THREE.BufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); if (src.index) g.setIndex(src.index); for (const k of ["aWall", "aRoof", "aTrim"]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); }
-        im = new THREE.InstancedMesh(g, lime ? this.treeMat.oak[0] : this.mat, room); if (lime) im.customDepthMaterial = this.treeMat.oak[1];
+        if (!lime) { const src = g; g = new THREE.BufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); if (src.index) g.setIndex(src.index); for (const k of ["aWall", "aRoof", "aTrim"]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute("aBuild", new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2)); }
+        im = new THREE.InstancedMesh(g, lime ? this.treeMat.oak[0] : this.mat, room); if (lime) im.customDepthMaterial = this.treeMat.oak[1]; else im.customDepthMaterial = this.cutD ||= cutDepth();
         im.castShadow = name !== "footing" && !name.startsWith("d_"); im.receiveShadow = true; im.frustumCulled = false; this.inst.set(name, im); this.scene.add(im);
       }
       im.count = list.length; im.userData.list = list; list.forEach(([m], i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true;
+      { const ab = im.geometry.attributes.aBuild; if (ab) { const rs = im.userData.rise = []; list.forEach(([, o], i) => { const st = o && this.sites.get(o.id); if (st) { rs.push([i, st]); ab.setXY(i, st.cut, st.B); } else ab.setXY(i, 0, 0); }); ab.needsUpdate = true; } }
       const at = im.geometry.attributes; if (at.aWall) for (const [k, q, K] of [["wall", at.aWall, 0], ["roof", at.aRoof, 1], ["trim", at.aTrim, 2]]) { list.forEach(([, o], i) => { const v = o?.look?.[k], worn = o?.kind === "house" && !o.draft && o.inc === 0, ov = this.overlay && o?.kind === "house" && !o.draft ? this.overlay(o) : null; if (ov !== null) { const c = this.tint.set(ov); if (k === "trim") c.multiplyScalar(0.6); q.setXYZW(i, c.r, c.g, c.b, 0); } else if (o?.tints) { const t = o.tints[K]; if (t) { const c = this.tint.set(t); q.setXYZW(i, c.r, c.g, c.b, 0); } else q.setXYZW(i, 0, 0, 0, 1); } else if (v === undefined) { const wash = o ? natural(name, o, K) : 0; if (wash) { const c = this.tint.set(wash); q.setXYZW(i, c.r, c.g, c.b, worn ? -1 : 0); } else q.setXYZW(i, 0, 0, 0, worn ? 2 : 1); } else { const c = this.tint.set(PAINT[k][v][1]); q.setXYZW(i, c.r, c.g, c.b, worn ? -1 : 0); } }); q.needsUpdate = true; }
     }
     this.bunting(); this.setSmoke(smoke); this.setLamps(lamps); this.placeTrees(); this.placeTurf(); this.paintMask(); this.layCrops(s); U.uPh.value = L.ph; { const P = L.P; U.uRivA.value.set(P.z0, P.a1, P.f1, P.w); U.uRivB.value.set(P.a2, P.f2, 0, 0); U.uLakes.value.forEach((v, k) => { const l = P.lakes[k]; if (l) v.set(l[0], l[1], l[2]); else v.set(0, 0, 0); }); } this.boats ||= new Boats(this.scene); this.boats.sync(s, L); this.markJobs(); this.dots(this.dotsOn); this.folk?.changed(); this.bays();
@@ -444,7 +460,7 @@ export class World {
     const b = new Builder(); let n = 0, sig = 0;
     for (const c of cells) for (let u = -1; u <= 1; u++) for (let v = -1; v <= 1; v++) for (const e of grid.get(K(c.x + u * 2.4, c.z + v * 2.4)) || []) { if (e.id <= c.id || e.t !== c.t) continue; const d = Math.hypot(e.x - c.x, e.z - c.z); if (d < C * 0.9 || d > C * 1.42) continue;
       const mx = (c.x + e.x) / 2, mz = (c.z + e.z) / 2, y = Math.max(c.y, e.y), ry = Math.atan2(e.x - c.x, e.z - c.z); n++; sig = (sig * 31 + Math.round(mx * 10) * 7 + Math.round(mz * 10)) | 0;
-      if (c.t === "h") b.add(new THREE.BoxGeometry(0.8, 1.22, d).translate(0, 0.61, 0), 0x2f4a22, S.leaf, mx, y, mz, ry); else b.add(new THREE.PlaneGeometry(C + 0.02, d - C + 0.62).rotateX(-Math.PI / 2), 0x2d4a4c, S.pond, mx, y + 0.085, mz, ry); }
+      if (c.t === "h") b.add(new THREE.BoxGeometry(0.8, 1.22, d).translate(0, 0.61, 0), 0x2f4a22, S.leaf, mx, y, mz, ry); else b.add(new THREE.PlaneGeometry(C, Math.max(0.3, d - C + 0.3)).rotateX(-Math.PI / 2), 0x2d4a4c, S.pond, mx, y + 0.003, mz, ry); }
     if (sig === this.joinSig && n === this.joinN) return; this.joinSig = sig; this.joinN = n; if (this.joinM) { this.scene.remove(this.joinM); this.joinM.geometry.dispose(); this.joinM = null; }
     if (n) { this.joinM = new THREE.Mesh(b.done(), this.mat); this.joinM.receiveShadow = true; this.joinM.castShadow = true; this.scene.add(this.joinM); } }
   // the gates: one over each street a wall crosses, turned to the way the street runs; the leaves are hung while raiders are at the walls
@@ -498,7 +514,126 @@ export class World {
   }
 
   // a new building goes up over a second or two, with dust about its feet
-  raise(o) { this.grow.set(o.id, 0); }
+  raise(o) { if (!o.rise) this.grow.set(o.id, 0); }
+  // ---- building sites: a building under way is a yard of stakes and trenches, then walls rising inside a scaffold with the men on it, then a roof, then a bough on the ridge
+  siteBox(o, g, m, cx, y, cz, a) {
+    let s = this.sitesNew.get(o.id); if (!s) this.sitesNew.set(o.id, s = { o, cx, y, cz, a, x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, H: 0 });
+    if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, v = this.sbV ||= new V3(), up = this.sbU ||= new V3(0, 1, 0);
+    for (let k = 0; k < 8; k++) { v.set(k & 1 ? b.max.x : b.min.x, k & 2 ? b.max.y : b.min.y, k & 4 ? b.max.z : b.min.z).applyMatrix4(m); s.H = Math.max(s.H, v.y - y); v.set(v.x - cx, 0, v.z - cz).applyAxisAngle(up, -a); s.x0 = Math.min(s.x0, v.x); s.x1 = Math.max(s.x1, v.x); s.z0 = Math.min(s.z0, v.z); s.z1 = Math.max(s.z1, v.z); }
+  }
+  siteCut(s) {
+    const o = s.o, k = s.k = Math.min(1, Math.max(0, 1 - (o.rise || 0) / (o.riseN || 1))), e = s.e = Math.min(1, Math.max(0, (k - 0.08) / 0.8)), B = s.B = Math.min(2.8, Math.max(1.2, s.H * 0.4));
+    s.cut = s.y - 0.4 + (e <= 0 ? -B - 1 : e * (s.H + B + 1) - B); return s.cut;
+  }
+  siteSync() {
+    const old = this.sites ||= new Map(), nw = this.sitesNew || new Map();
+    for (const [id, s] of old) if (!nw.has(id) || nw.get(id).cx !== s.cx || nw.get(id).cz !== s.cz || nw.get(id).a !== s.a) { this.siteDrop(s); old.delete(id); }
+    for (const [id, s] of nw) {
+      const was = old.get(id), o = s.o, p = o.plan, gf = p?.f?.[0]?.c;
+      if (gf) { const [W, D] = dims(o.kind, p); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; gf.forEach((c, i) => { if (!c) return; const u = i % W, v = Math.floor(i / W); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }); if (u1 >= u0) { s.x0 = (u0 - W / 2) * CELL; s.x1 = (u1 + 1 - W / 2) * CELL; s.z0 = (v0 - D / 2) * CELL; s.z1 = (v1 + 1 - D / 2) * CELL; } }
+      else { const sx = (s.x1 - s.x0) * 0.06, sz = (s.z1 - s.z0) * 0.06; s.x0 += sx; s.x1 -= sx; s.z0 += sz; s.z1 -= sz; }
+      if (was) for (const q in was) if (!(q in s)) s[q] = was[q];
+      this.siteCut(s); if (!s.g) this.siteMake(s);
+    }
+    this.sites = nw;
+  }
+  siteDrop(s) { if (!s.g) return; this.scene.remove(s.g); s.g.traverse(q => q.geometry?.dispose()); s.g = null; }
+  siteMake(s) {
+    const g = s.g = new THREE.Group(); g.position.set(s.cx, s.y, s.cz); g.rotation.y = s.a; this.scene.add(g); s.n = -1;
+    const M = 0.75, X0 = s.x0 - M, X1 = s.x1 + M, Z0 = s.z0 - M, Z1 = s.z1 + M, WOOD = 0x6e5536, PALE = 0xa58f66, mesh = b => { const m = new THREE.Mesh(b.done(), this.mat); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+    // the ground marked out: a stake at each corner, a line between them, and the trenches dug along the lines
+    { const b = new Builder(); for (const [x, z] of [[s.x0, s.z0], [s.x1, s.z0], [s.x1, s.z1], [s.x0, s.z1]]) b.box(0.07, 0.62, 0.07, PALE, S.wood, x, 0, z);
+      for (const [x, z, w, d] of [[(s.x0 + s.x1) / 2, s.z0, s.x1 - s.x0, 0], [(s.x0 + s.x1) / 2, s.z1, s.x1 - s.x0, 0], [s.x0, (s.z0 + s.z1) / 2, 0, s.z1 - s.z0], [s.x1, (s.z0 + s.z1) / 2, 0, s.z1 - s.z0]]) { b.box(w + 0.02, 0.018, d + 0.02, 0xd8ceb0, S.cloth, x, 0.5, z); b.box(w + 0.55, 0.05, d + 0.55, 0x3a2c1e, S.soil, x, 0.0, z); b.box(Math.max(0.5, w * 0.7), 0.16, Math.max(0.5, d * 0.7), 0x4a3826, S.soil, x + (d ? -0.75 : 0.3), 0, z + (w ? -0.75 : 0.3)); }
+      s.pegs = mesh(b); }
+    // what the work is made of, set down at the front: baulks of timber, a stack of brick, a heap of sand, a tub of mortar, and the trestles the sawyer works at
+    { const b = new Builder(), sx = Math.min(s.x1 - 0.9, X1 - 1.5), sz = Z1 + 0.95, brick = s.o.tier >= 2 || s.o.kind !== "house";
+      for (let i = 0; i < 7; i++) b.box(2.5 + (i % 3) * 0.2, 0.15, 0.15, i % 2 ? 0x8a6c44 : 0x7a5e3a, S.wood, sx - 0.2 + (i % 2) * 0.1, Math.floor(i / 3) * 0.16, sz - 0.2 + (i % 3) * 0.19, 0.04 * (i % 3 - 1));
+      for (let l = 0; l < 4; l++) b.box(0.95 - l * 0.12, 0.13, 0.6 - l * 0.06, brick ? (l % 2 ? 0x9a4a36 : 0x8a4030) : 0x9a9488, brick ? S.brick : S.stone, sx - 2.3, l * 0.13, sz);
+      b.add(new THREE.ConeGeometry(0.62, 0.42, 9).translate(0, 0.21, 0), 0xc9b78a, S.gravel, sx - 3.5, 0, sz + 0.1); b.cyl(0.26, 0.3, 0.3, 0x5c4a34, S.wood, sx - 3.3, 0, sz - 0.75, 10); b.cyl(0.24, 0.27, 0.03, 0xb8b4aa, S.plaster, sx - 3.3, 0.27, sz - 0.75, 10);
+      s.stock = mesh(b); s.stockAt = [sx - 0.6, sz + 0.75];
+      const h = new Builder(), wx = Math.max(s.x0 + 0.9, X0 + 1.5), wz = Z1 + 1.0; for (const k of [-0.7, 0.7]) { h.box(0.07, 0.07, 0.7, WOOD, S.wood, wx + k, 0.62, wz); for (const q of [-0.28, 0.28]) h.add(new THREE.BoxGeometry(0.06, 0.7, 0.06).translate(0, 0.33, 0), WOOD, S.wood, wx + k, 0, wz + q, 0, q > 0 ? -0.22 : 0.22); } h.box(2.6, 0.14, 0.2, 0x94764a, S.wood, wx + 0.2, 0.69, wz);
+      mesh(h); s.sawAt = [wx - 0.2, wz + 0.62]; }
+    // the hoist: a pole lashed to the scaffold, an arm out over the yard, a rope and whatever is on it
+    { const b = new Builder(), H = s.hoistH = Math.ceil((s.H * 0.72 + 1) / 1.95) * 1.95 + 2.2, hz = (s.z0 + s.z1) / 2; s.hoist = [X0 - 0.85, hz];
+      b.box(0.13, H, 0.13, WOOD, S.wood, X0 - 0.1, 0, hz); b.box(1.15, 0.1, 0.1, WOOD, S.wood, X0 - 0.5, H - 0.25, hz); b.add(new THREE.BoxGeometry(1.25, 0.07, 0.07), WOOD, S.wood, X0 - 0.52, H - 0.72, hz, 0, 0, 0.82); b.cyl(0.09, 0.09, 0.07, 0x2c2a28, S.plain, X0 - 0.85, H - 0.42, hz, 8);
+      s.pole = mesh(b); s.pole.visible = false;
+      const r = new Builder(); r.box(0.025, 1, 0.025, 0xb8a888, S.cloth, 0, 0, 0); s.rope = mesh(r); s.rope.castShadow = false; s.rope.position.set(X0 - 0.85, 0, hz); s.rope.visible = false;
+      const l = new Builder(); for (let i = 0; i < 4; i++) l.box(1.5, 0.11, 0.11, i % 2 ? 0x8a6c44 : 0x7a5e3a, S.wood, 0, Math.floor(i / 2) * 0.12, (i % 2) * 0.13 - 0.06, Math.PI / 2); l.box(0.03, 0.34, 0.03, 0xb8a888, S.cloth, 0, 0.22, 0.45); l.box(0.03, 0.34, 0.03, 0xb8a888, S.cloth, 0, 0.22, -0.45);
+      s.load = mesh(l); s.load.position.set(X0 - 0.85, 0.05, hz); s.load.visible = false; }
+  }
+  // the scaffold, to n lifts
+  siteScaf(s, n) {
+    if (s.scaf) { s.g.remove(s.scaf); s.scaf.geometry.dispose(); s.scaf = null; } s.n = n; if (n <= 0) return;
+    const LIFT = 1.95, M = 0.75, X0 = s.x0 - M, X1 = s.x1 + M, Z0 = s.z0 - M, Z1 = s.z1 + M, WOOD = 0x6e5536, PALE = 0xa58f66, b = new Builder(), top = n * LIFT;
+    const sides = [[X0, Z1, X1, Z1, 0, -1], [X1, Z1, X1, Z0, -1, 0], [X1, Z0, X0, Z0, 0, 1], [X0, Z0, X0, Z1, 1, 0]];        // (each with the way in to the wall)
+    sides.forEach(([ax, az, bx, bz, ix, iz], si) => {
+      const len = Math.hypot(bx - ax, bz - az), k = Math.max(1, Math.ceil(len / 2.3)), ry = Math.atan2(-(bz - az), bx - ax), mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      for (let i = 0; i < k; i++) { const f = i / k, x = ax + (bx - ax) * f, z = az + (bz - az) * f; b.box(0.1, top + 1.15 + ((i * 7 + si * 3) % 4) * 0.12, 0.1, (i + si) % 3 ? WOOD : 0x7a6040, S.wood, x, 0, z); for (let l = 1; l <= n; l++) b.box(0.07, 0.07, M + 0.1, WOOD, S.wood, x + ix * M / 2, l * LIFT - 0.09, z + iz * M / 2, ix ? Math.PI / 2 : 0); }
+      for (let l = 1; l <= n; l++) { b.box(len + 0.3, 0.08, 0.08, WOOD, S.wood, mx, l * LIFT - 0.17, mz, ry); const boards = l === n ? 3 : (l + si) % 2 ? 1 : 0; for (let q = 0; q < boards; q++) b.box(len - 0.1, 0.04, 0.2, q % 2 ? PALE : 0x97825c, S.wood, mx + ix * (0.14 + q * 0.22), l * LIFT - 0.01 + q * 0.002, mz + iz * (0.14 + q * 0.22), ry); }
+      b.box(len + 0.2, 0.06, 0.06, WOOD, S.wood, mx, top + 0.95, mz, ry);
+      for (let l = 0; l < n; l++) { const dl = Math.min(len, 3.4), an = Math.atan2(LIFT, dl) * ((l + si) % 2 ? 1 : -1), c0 = (l % Math.max(1, k)) / k + 0.5 / k, x = ax + (bx - ax) * Math.min(0.8, Math.max(0.2, c0)), z = az + (bz - az) * Math.min(0.8, Math.max(0.2, c0)); b.add(new THREE.BoxGeometry(Math.hypot(dl, LIFT), 0.05, 0.05), 0x7a6040, S.wood, x - ix * 0.07, l * LIFT + LIFT / 2 - 0.1, z - iz * 0.07, ry, 0, an); }
+    });
+    // ladders up the front, lift to lift
+    for (let l = 0; l < n; l++) { const x = s.x0 + 0.7 + (l % 2) * 1.1, z = Z1 + 0.08, lean = 0.42, len = Math.hypot(LIFT + 0.5, lean + 0.5); for (const q of [-0.2, 0.2]) b.add(new THREE.BoxGeometry(0.05, len, 0.05).translate(0, len / 2, 0), PALE, S.wood, x + q, l * LIFT, z + 0.55, 0, -0.36, 0); for (let r = 1; r < 8; r++) { const f = r / 8; b.box(0.4, 0.035, 0.035, PALE, S.wood, x, l * LIFT + f * (LIFT + 0.4), z + 0.55 - f * (len * Math.sin(0.36))); } }
+    const m = s.scaf = new THREE.Mesh(b.done(), this.mat); m.castShadow = m.receiveShadow = true; s.g.add(m);
+  }
+  // every frame: how far each has got, and the men at it
+  building(day, dt, man, ground) {
+    const S_ = this.sites; if (!S_ || !S_.size) { this.crewT = U.uTime.value; return; }
+    const t = U.uTime.value, dA = Math.max(0, Math.min(0.2, t - (this.crewT ?? t))); this.crewT = t; const LIFT = 1.95, M = 0.75, snd = this.siteSnd ||= [], v = this.view, at = this.sbW ||= new V3(), up = this.sbU ||= new V3(0, 1, 0);
+    const touched = new Set(), work = day > 0.1 && day < 0.66;
+    for (const s of S_.values()) {
+      const c0 = s.cut; this.siteCut(s); const e = s.e, k = s.k, maxL = Math.max(1, Math.ceil((s.H * 0.72) / LIFT));
+      if (c0 !== s.cut) for (const im of this.inst.values()) { const rs = im.userData.rise; if (!rs || !rs.length) continue; const ab = im.geometry.attributes.aBuild; for (const [i, st] of rs) if (st === s) { ab.setX(i, s.cut); touched.add(ab); } }
+      const want = e <= 0 || k >= 0.985 ? 0 : k > 0.9 ? Math.max(0, Math.ceil(maxL * (0.985 - k) / 0.085)) : Math.min(maxL, Math.max(1, Math.ceil((s.cut + s.B * 0.55 - s.y) / LIFT)));
+      if (want !== s.n) { const was = s.n; this.siteScaf(s, want); if (was > want && was > 0) snd.push(["timberFall", 0.22, s]); }
+      s.pegs.visible = e < 0.1; s.stock.visible = k < 0.9; s.stock.scale.y = 1 - 0.7 * e; s.pole.visible = s.rope.visible = s.load.visible = s.n > 0 && k < 0.9;
+      if (k >= 0.9 && !s.topped) { s.topped = true; snd.push(["cheer", 0.5, s]); if (s.o.top) { const b = new Builder(); b.add(new THREE.ConeGeometry(0.34, 0.95, 7).translate(0, 0.7, 0), 0x2f5a30, S.leaf, 0, 0, 0); b.box(0.05, 0.3, 0.05, 0x5a4630, S.wood, 0, 0, 0); for (const [c, a] of [[0xb03030, 0], [0xe8e0d0, 2.1], [0x2f4f9a, 4.2]]) b.box(0.05, 0.5, 0.012, c, S.cloth, Math.sin(a) * 0.22, 0.25, Math.cos(a) * 0.22, a); const m = s.bough = new THREE.Mesh(b.done(), this.mat); m.castShadow = true; at.copy(s.o.top).sub(s.g.position).applyAxisAngle(up, -s.a); m.position.copy(at); s.g.add(m); } }
+      if (s.bough) s.bough.rotation.z = Math.sin(t * 1.7 + s.cx) * 0.05;
+      // the men
+      const N = s.crewN ||= Math.min(7, Math.max(3, 2 + Math.round((s.x1 - s.x0 + s.z1 - s.z0) / 7))), men = s.men ||= Array.from({ length: 7 }, (_, i) => ({ id: 900000 + s.o.id * 8 + i, v: ((s.o.id * 0.618 + i * 0.377) % 1), w: 0, x: 0 }));
+      const W = (lx, lz) => { at.set(lx, 0, lz).applyAxisAngle(up, s.a); return [s.cx + at.x, s.cz + at.z]; }, plat = s.n > 0 ? s.y + s.n * LIFT + 0.06 : null;
+      const near = () => { const d = Math.hypot(s.cx - v.x, s.cz - v.z); return Math.max(0, 1 - d / (60 + v.dist * 0.35)) * Math.max(0.15, Math.min(1, 1.5 - v.dist / 190)); };
+      const put = (p, lx, lz, face, step, y = null) => { const [wx, wz] = W(lx, lz), wy = y ?? ground(wx, wz); return man(p, wx, wy, wz, face + s.a, step) ? [wx, wy, wz] : null; };
+      const toil = (p, lx, lz, face, name, y = null) => { const L = LEN[name] || 1.5, tt = t + p.v * 11, ph = ((tt / L) % 1 + 1) % 1, here = put(p, lx, lz, face, act(name, tt), y), h = HIT[name] ?? 0.5, since = ((ph - h) % 1 + 1) % 1 * L;
+        if (since < dA && SFX[name]) { const [wx, wz] = W(lx, lz), wy = y ?? s.y, [k2, vol] = SFX[name], f = face + s.a; snd.push([k2, vol * (0.75 + Math.random() * 0.4), s]); if (here) this.puff(wx + Math.sin(f) * 0.55, wy + (name === "Dig" ? 0.15 : 1.05), wz + Math.cos(f) * 0.55, name === "Saw" ? { s: 0.7, a: 0.35, life: 0.8, vy: -0.4 } : name === "Dig" ? { s: 1.1, a: 0.4, life: 0.7, dark: 1 } : { s: 0.8, a: 0.22, life: 0.6 }); }
+        if (here && name === "Hammer" && HAND.Hammer) this.mallet(here, face + s.a, ph); return here; };
+      const stroll = (p, a, b, f, y = null) => put(p, a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[0] - a[0], b[1] - a[1]), (t * 1.3 + p.v) % 1, y);
+      if (!work) { s.load.position.y = 0.05; s.rope.scale.y = Math.max(0.1, s.hoistH - 0.45); s.rope.position.y = 0.3; continue; }
+      const X0 = s.x0 - M, X1 = s.x1 + M, Z0 = s.z0 - M, Z1 = s.z1 + M, front = Z1 + 0.55;
+      if (k >= 0.9) {                                   // done but for striking the scaffold: the men stand back and look at it
+        const cx = (s.x0 + s.x1) / 2; put(men[0], cx - 0.4, front + 1.5, Math.PI, act("Point", t + 3)); for (let i = 1; i < N; i++) { const a = i * 1.9, lx = cx + Math.sin(a) * 1.3 + 0.6, lz = front + 1.7 + Math.cos(a) * 0.7; if (i <= 2 && s.n > 0) toil(men[i], i === 1 ? X0 - 0.35 : X1 + 0.35, s.z1 - 0.5, i === 1 ? Math.PI / 2 : -Math.PI / 2, "Reach"); else put(men[i], lx, lz, Math.PI + Math.sin(a) * 0.5, act(i % 2 ? "Talk" : "ArmsCrossed", t + i * 3)); } continue; }
+      if (e <= 0 || s.n <= 0) {                          // the ground: two men dig the trenches, working along the line; one fetches, one stands over the plan
+        const per = [[s.x0, s.z1], [s.x1, s.z1], [s.x1, s.z0], [s.x0, s.z0]];
+        for (let i = 0; i < Math.min(N - 1, 3); i++) { const u = t / 9 + i * 1.37 + men[i].v, seg = Math.floor(u) % 4, f = u % 1, a = per[seg], b = per[(seg + 1) % 4], g = 0.25 + ((Math.floor(u / 4) * 0.31 + i * 0.2) % 0.5), sp = [a[0] + (b[0] - a[0]) * g, a[1] + (b[1] - a[1]) * g], nx = per[(seg + 1) % 4], nb = per[(seg + 2) % 4], sp2 = [nx[0] + (nb[0] - nx[0]) * g, nx[1] + (nb[1] - nx[1]) * g];
+          if (f < 0.8) toil(men[i], sp[0], sp[1], Math.atan2((s.x0 + s.x1) / 2 - sp[0], (s.z0 + s.z1) / 2 - sp[1]) + Math.PI, "Dig"); else stroll(men[i], sp, sp2, (f - 0.8) / 0.2); }
+        put(men[N - 1], (s.x0 + s.x1) / 2 + 0.8, front + 1.2, Math.PI + 0.3, act("Point", t)); continue; }
+      // the hoist, and the man who feeds it: he walks a load from the stack, makes it fast, hauls it up, and goes back for another
+      { const p = men[0], u = ((t / 18 + p.v) % 1), A = s.stockAt, C = [X0 - 1.35, front + 0.4], D = [s.hoist[0] - 0.55, s.hoist[1]], topY = Math.min(s.n * LIFT + 1.25, s.hoistH - 0.9); let rise = 0;
+        if (u < 0.13) stroll(p, A, C, u / 0.13); else if (u < 0.25) stroll(p, C, D, (u - 0.13) / 0.12); else if (u < 0.33) put(p, D[0], D[1], Math.PI / 2, act("Gather", t));
+        else if (u < 0.6) { put(p, D[0] - 0.25, D[1] + 0.5, Math.PI / 2 - 0.5, act("Reach", t * 1.4)); const f = (u - 0.33) / 0.27; rise = f * f * (3 - 2 * f); }
+        else if (u < 0.72) { put(p, D[0] - 0.25, D[1] + 0.5, Math.PI / 2 - 0.5, act("Hold", t)); rise = 1; }
+        else if (u < 0.85) { const f = (u - 0.72) / 0.13; rise = 1 - f * f * (3 - 2 * f); stroll(p, D, C, f); } else if (u < 0.96) stroll(p, C, A, (u - 0.85) / 0.11); else put(p, A[0], A[1], Math.PI, act("Gather", t));
+        const ly = 0.05 + rise * topY; s.load.position.y = ly; s.load.visible = u >= 0.25 && u < 0.72; s.rope.position.y = ly + 0.3; s.rope.scale.y = Math.max(0.05, s.hoistH - 0.45 - ly); s.load.rotation.y = Math.sin(t * 0.9) * 0.25 * rise;
+        const was = s.hu ?? u; s.hu = u; if (was < 0.33 && u >= 0.33) snd.push(["cartCreak", 0.3, s]); if (was < 0.6 && u >= 0.6) snd.push(["matsDrop", 0.22, s]);
+        // the man at the top, who takes it in
+        const q = men[1]; if (u > 0.56 && u < 0.74) toil(q, X0 + 0.3, s.hoist[1], -Math.PI / 2, "Gather", plat); else toil(q, X0 + 0.38, s.hoist[1] + 1.1, Math.PI / 2, "Hammer", plat); }
+      // the rest along the scaffold, a bay at a time
+      { const sides = [[X0 + 0.38, Z1 - 0.38, X1 - 0.38, Z1 - 0.38, Math.PI], [X1 - 0.38, Z1 - 0.38, X1 - 0.38, Z0 + 0.38, -Math.PI / 2], [X1 - 0.38, Z0 + 0.38, X0 + 0.38, Z0 + 0.38, 0]];
+        for (let i = 2; i < N; i++) { const p = men[i]; if (i === N - 1 && N >= 4) { const u = (t / 23 + p.v) % 1; if (u < 0.82) toil(p, s.sawAt[0], s.sawAt[1], Math.PI, "Saw"); else put(p, s.sawAt[0], s.sawAt[1], Math.PI, act("ArmsCrossed", t)); continue; }
+          const sd = sides[(i - 2) % 3], len = Math.hypot(sd[2] - sd[0], sd[3] - sd[1]), bays = Math.max(1, Math.floor(len / 1.7)), u = t / 13 + p.v * 5, j = Math.floor(u), f = u % 1, bay = n => { const m2 = ((n % (2 * bays)) + 2 * bays) % (2 * bays), b = m2 < bays ? m2 : 2 * bays - 1 - m2, g = (b + 0.5) / bays; return [sd[0] + (sd[2] - sd[0]) * g, sd[1] + (sd[3] - sd[1]) * g]; }, a = bay(j), b = bay(j + 1);
+          if (f < 0.8 || (a[0] === b[0] && a[1] === b[1])) toil(p, a[0], a[1], sd[4], (j + i) % 3 ? "Hammer" : "Reach", plat); else stroll(p, a, b, (f - 0.8) / 0.2, plat); } }
+    }
+    for (const ab of touched) ab.needsUpdate = true;
+  }
+  // the mallet in a man's hand, swung as his hand swings
+  mallet(pos, face, ph) {
+    if (!this.mallets) { const b = new Builder(); b.box(0.035, 0.34, 0.035, 0x7a6040, S.wood, 0, -0.04, 0); b.box(0.09, 0.09, 0.2, 0x4a4038, S.wood, 0, 0.26, 0); const m = this.mallets = new THREE.InstancedMesh(b.done(), this.mat, 64); m.count = 0; m.frustumCulled = false; m.castShadow = true; this.scene.add(m); this.malE = new THREE.Euler(0, 0, 0, "YXZ"); this.malQ = new THREE.Quaternion(); this.malM = new THREE.Matrix4(); this.malS = new V3(1, 1, 1); }
+    const m = this.mallets; if (m.count >= 64) return; const tr = HAND.Hammer, n = tr.length, x = ph * n, i = Math.floor(x) % n, j = (i + 1) % n, f = x - Math.floor(x), h = [0, 1, 2].map(q => tr[i][q] + (tr[j][q] - tr[i][q]) * f); let lo = 1e9, hi = -1e9; for (const q of tr) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }
+    const up2 = (h[1] - lo) / Math.max(0.01, hi - lo), s = 1.02, c = Math.cos(face), sn = Math.sin(face); this.sbW.set(pos[0] + (h[0] * c + h[2] * sn) * s, pos[1] + h[1] * s, pos[2] + (-h[0] * sn + h[2] * c) * s);
+    m.setMatrixAt(m.count++, this.malM.compose(this.sbW, this.malQ.setFromEuler(this.malE.set(1.5 - up2 * 1.9, face, 0)), this.malS)); m.instanceMatrix.needsUpdate = true;
+  }
+
   growing(dt = 0) {
     if (!this.grow.size) return; const t = new THREE.Matrix4();
     for (const [id, v] of this.grow) { const n = v + dt / 1.6; if (n >= 1) this.grow.set(id, 1); else this.grow.set(id, n); const o = this.sim.b.find(b => b.id === id); if (o && n < 0.8 && Math.random() < dt * 22) this.puff(o.cx + (Math.random() - 0.5) * o.w * 8, o.y + 0.5, o.cz + (Math.random() - 0.5) * o.d * 8, { s: 3.4, a: 0.4 }); }
@@ -521,6 +656,7 @@ export class World {
     const ground = (x, z) => s.isWater(Math.floor((x + HALF) / TILE), Math.floor((z + HALF) / TILE)) ? 0.85 : Math.max(0.2, this.land.height(x, z) + 0.03);
     const fr = this.fr ||= new THREE.Frustum(), ball = this.frBall ||= new THREE.Sphere(new V3(), 2.5); fr.setFromProjectionMatrix((this.frM ||= new THREE.Matrix4()).multiplyMatrices(this.cam.projectionMatrix, this.cam.matrixWorldInverse));
     const stand = (p, x, z, a, step) => { ball.center.set(x, ground(x, z) + 1, z); if (!fr.intersectsSphere(ball)) return; const d = this.dress(p), age = K.age(p), size = age < 14 ? 0.52 + age * 0.034 : 0.96 + d.k * 0.09, y = ground(x, z), w = p.w ?? 1, kind = p.x ? (w === 3 || w === 2 && late ? "lady" : "woman") : w >= 2 && age > 15 ? (late ? "gent" : "burgher") : late ? "hand" : "man"; sc.setScalar(size * 1.06); m.compose(P.set(x, y, z), q.setFromAxisAngle(up, a), sc); const cp = this.cam.position, fa = (x - cp.x) ** 2 + (y - cp.y) ** 2 + (z - cp.z) ** 2; C[fa > 12100 ? kind + "_wee" : fa > 3600 ? kind + "_far" : kind].add(m, step, d.a, d.b); seen.push([p, x, y + 0.9, z]); };
+    { if (this.mallets) this.mallets.count = 0; const man = (p, x, y, z, a, step) => { ball.center.set(x, y + 1, z); if (!fr.intersectsSphere(ball)) return false; const d = this.dress(p), cp = this.cam.position, fa = (x - cp.x) ** 2 + (y - cp.y) ** 2 + (z - cp.z) ** 2, kind = late ? "hand" : "man"; sc.setScalar((0.96 + d.k * 0.09) * 1.06); m.compose(P.set(x, y, z), q.setFromAxisAngle(up, a), sc); C[fa > 12100 ? kind + "_wee" : fa > 3600 ? kind + "_far" : kind].add(m, step, d.a, d.b); return true; }; this.building(day, dt, man, ground); }
     const stillAct = (t, p) => { const L = STILL[t.to.kind], n = L && L[(p.id + Math.floor(U.uTime.value / 7 + p.v * 9)) % L.length]; return n ? act(n, U.uTime.value + p.v * 7) : -1; };
     const hc = (this.horseC ||= [0xffffff, 0x9a8272, 0xd8c8b8, 0x6b5a50].map(v => new THREE.Color(v)));
     // a cart or a coach and whatever draws it; step < 0 is standing
@@ -601,7 +737,7 @@ export class World {
       const bk = s.b.find(o => o.kind === "barracks" && o.cx != null), tgt = s.post ? [tx(s.post[0]), tz(s.post[1])] : r ? [cx + dx * 19, cz + dz * 19] : bk ? [bk.cx + [0, 1, 0, -1][bk.rot] * 9, bk.cz + [1, 0, -1, 0][bk.rot] * 9] : [cx, cz + 10];
       const c = this.coy ||= { x: tgt[0], z: tgt[1], a: 0 }, ex = tgt[0] - c.x, ez = tgt[1] - c.z, el = Math.hypot(ex, ez), go = el > 0.5, stp = Math.min(el, dt * 9 * Math.min(pace, 4)); if (go) { c.x += ex / el * stp; c.z += ez / el * stp; c.a = Math.atan2(ex, ez); } else if (ra != null) c.a = Math.atan2(dx, dz);
       const nS = Math.min(40, s.troops + (r && !s.troops ? Math.min(10, s.militia()) : 0)), fx = Math.sin(c.a), fz = Math.cos(c.a);
-      for (let k = 0; k < nS; k++) { const lane = (k % 10 - 4.5) * 1.5, row = Math.floor(k / 10) * 1.8; put(-91000 - k, s.troops ? this.redcoat : this.townsman, c.x - fx * row + fz * lane, c.z - fz * row - fx * lane, c.a, go ? T * 1.3 + k * 0.4 : act(r ? "Point" : "ArmsCrossed", T + k * 0.7)); }
+      if (r || s.raidIn || go) for (let k = 0; k < nS; k++) { const lane = (k % 10 - 4.5) * 1.5, row = Math.floor(k / 10) * 1.8; put(-91000 - k, s.troops ? this.redcoat : this.townsman, c.x - fx * row + fz * lane, c.z - fz * row - fx * lane, c.a, go ? T * 1.3 + k * 0.4 : act(r ? "Point" : "ArmsCrossed", T + k * 0.7)); }
       if (r) { const adv = 26 + 80 * Math.max(0, 1 - day * 1.6), nR = Math.min(40, r.n); for (let k = 0; k < nR; k++) { const lane = (k % 10 - 4.5) * 2.1 + Math.sin(k * 7.3) * 0.6, row = Math.floor(k / 10) * 2.6 + Math.cos(k * 3.1) * 0.7; put(-90000 - k, this.raider, cx + dx * (adv + row) + nx * lane, cz + dz * (adv + row) + nz * lane, Math.atan2(-dx, -dz), adv < 27 ? act(k % 2 ? "Reach" : "Point", T * 1.4 + k) : act("Run", T * 1.2 + k)); } } }
     // a strong party's guns, drawn up behind it and firing on the wall
     { const r = s.raid, n = r && r.n >= 30 && s.walls() ? (r.n >= 70 ? 3 : 2) : 0; this.guns ||= [0, 1, 2].map(() => { const m = new THREE.Mesh(G.p_cannon, this.mat); m.castShadow = true; m.visible = false; this.scene.add(m); return m; });
@@ -621,6 +757,12 @@ export class World {
     { if (!this.doors) { const g = new THREE.BoxGeometry(1, 1, 0.03).translate(0.5, 0.5, 0); this.doors = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x0c0a08, roughness: 1 }), 64); this.doors.frustumCulled = false; this.doors.count = 0; this.scene.add(this.doors); this.ajar = new Map(); }
       const A = this.ajar, want = new Set(); for (const t of K.trips) { if (t.still || t.ride && t.leg === 1) continue; for (const b of [t.to, t.from]) { const d = b?.dw; if (d && Math.abs(t.x - d.sx) < 2.4 && Math.abs(t.z - d.sz) < 2.4) want.add(b); } } if (this.pry) { for (const b of this.pry) want.add(b); this.pry.clear(); } for (const b of want) if (!A.has(b)) A.set(b, 0);
       let n = 0; for (const [b, v0] of A) { const v = v0 + ((want.has(b) ? 1 : 0) - v0) * Math.min(1, dt * 5); if (v < 0.02 && !want.has(b) || !b.dw || !s.b.includes(b)) { A.delete(b); continue; } A.set(b, v); if (n >= 64) continue; const d = b.dw; m.compose(P.set(d.x + (1 - d.w) / 2 * Math.cos(d.a), d.y, d.z - (1 - d.w) / 2 * Math.sin(d.a)), q.setFromAxisAngle(up, d.a), sc.set(d.w * v, d.h, 1)); this.doors.setMatrixAt(n++, m); } this.doors.count = n; this.doors.instanceMatrix.needsUpdate = true; }
+    // the garden gates: one swings away from whoever comes up to it, and falls to behind them
+    if (this.wickets?.length) { if (!this.wicketM) { const b = new Builder(), w = CELL - 0.44; for (const yy of [0.12, 0.86]) b.box(w, 0.07, 0.05, 0x7a6040, S.wood, w / 2, yy, 0); for (let i = 0; i < 6; i++) b.box(0.085, 0.98 + (i % 5 === 0 ? 0.08 : 0), 0.035, i % 2 ? 0x8a6c44 : 0x80633e, S.wood, 0.06 + i * (w - 0.12) / 5, 0.04, 0.03); b.add(new THREE.BoxGeometry(Math.hypot(w, 0.7), 0.06, 0.04), 0x7a6040, S.wood, w / 2, 0.5, -0.01, 0, 0, Math.atan2(0.7, w)); const im = this.wicketM = new THREE.InstancedMesh(b.done(), this.mat, 256); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; this.scene.add(im); }
+      const im = this.wicketM, L = this.wickets, cp = this.cam.position; let n = 0; for (const g of L) g.near = 0;
+      for (const [, x, , z] of seen) for (const g of L) { const dx = x - g.mx, dz = z - g.mz; if (dx * dx + dz * dz < 3.6) { if (!g.near && g.v < 0.05) g.sg = (dx * Math.cos(g.a) - dz * Math.sin(g.a)) * 0 + (dx * Math.sin(g.a) + dz * Math.cos(g.a)) > 0 ? -1 : 1; g.near = 1; } }
+      for (const g of L) { const was = g.v; g.v += (g.near - g.v) * Math.min(1, dt * (g.near ? 5 : 2.6)); if (g.near && was < 0.08 && g.v >= 0.08 || !g.near && was > 0.1 && g.v <= 0.1) (this.siteSnd ||= []).push([g.near ? "doorOpen" : "doorShut", 0.16, { cx: g.mx, cz: g.mz }]); if (n >= 256 || (g.mx - cp.x) ** 2 + (g.mz - cp.z) ** 2 > 40000) continue; m.compose(P.set(g.x, g.y, g.z), q.setFromAxisAngle(up, g.a + g.sg * g.v * 1.45), sc.set(1, 1, 1)); im.setMatrixAt(n++, m); } im.count = n; im.instanceMatrix.needsUpdate = true; }
+    else if (this.wicketM) this.wicketM.count = 0;
     // the night watch: a man with a lantern on every beat, from dusk till first light
     { const dark = day > 0.74 || day < 0.05, want = dark && s.pop > 30 ? Math.min(4, 1 + Math.floor(s.pop / 200)) : 0, Wt = this.watch ||= []; if (this.watchSim !== s || !dark) { this.watchSim = s; Wt.length = 0; }
       if (Wt.length < want) { const R = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (s.isRoad(i, j) && !s.isWater(i, j)) R.push([i, j]); if (R.length > 3) while (Wt.length < want) { const [i, j] = R[Math.floor(Math.random() * R.length)]; Wt.push({ i, j, ni: i, nj: j, u: 1, walked: Math.random() * 3 }); } }

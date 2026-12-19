@@ -8,7 +8,7 @@ import { Builder, S } from "./shape.js";
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const FRAMES = 10, AF = 8, V = THREE.Vector3;
 // what a figure can be seen doing besides walking and standing: its step is then −(2 + which) − how far through
-export const ACTS = ["Talk", "Chop", "Hammer", "Saw", "Dig", "Reap", "Sow", "Run", "Sit", "Gather", "Reach", "Eat", "Hold", "Point", "ArmsCrossed"], LEN = {};
+export const ACTS = ["Talk", "Chop", "Hammer", "Saw", "Dig", "Reap", "Sow", "Run", "Sit", "Gather", "Reach", "Eat", "Hold", "Point", "ArmsCrossed"], LEN = {}, HIT = {}, HAND = {};
 export const act = (name, t) => { const k = ACTS.indexOf(name), l = LEN[name] || 1.5; return -(2 + k) - ((t / l) % 1 + 1) % 1 * 0.999; };                      // ten of the stride, and one standing still
 
 // parts: 1 coat or bodice, 2 breeches or skirt, 3 hair; everything else keeps its own colour
@@ -44,6 +44,8 @@ async function figure(url, { cell = 0.03, part = () => 0, skip = () => false, ti
     for (let i = 0; i < nv; i++) { const o = (f * nv + i) * 4; for (let k = 0; k < 3; k++) { P[o + k] = A[i * 3 + k]; Q[o + k] = N.array[i * 3 + k]; } } if (f === FRAMES) { pos.set(A); nor.set(N.array); }
   }
   const k = height ? height / tall : 1; if (k !== 1) { for (let i = 0; i < P.length; i++) P[i] *= k; for (let i = 0; i < pos.length; i++) pos[i] *= k; }
+  // the working hand in each action (the point that travels furthest up and down), and the moment in it that the blow lands
+  for (let ai = 0; ai < acts.length; ai++) { const a = acts[ai]; if (HAND[a]) continue; const f0 = FRAMES + 1 + ai * AF; let best = 0, br = -1; for (let i = 0; i < nv0; i++) { let lo = 1e9, hi = -1e9; for (let f = 0; f < AF; f++) { const y = P[((f0 + f) * nv + i) * 4 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; } if (hi - lo > br) { br = hi - lo; best = i; } } const tr = []; let low = 0; for (let f = 0; f < AF; f++) { const o = ((f0 + f) * nv + best) * 4; tr.push([P[o], P[o + 1], P[o + 2]]); if (P[o + 1] < tr[low][1]) low = f; } HAND[a] = tr; HIT[a] = low / AF; }
   const col = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) { const n = members[i]?.length || 1; for (let j = 0; j < 3; j++) col[i * 3 + j] = cols[i][j] / n; }
   const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3)); geo.setAttribute("normal", new THREE.BufferAttribute(nor, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.setAttribute("aPart", new THREE.BufferAttribute(new Float32Array(parts), 1)); geo.setIndex(idxA); geo.computeBoundingSphere();
   const pic = a => { const t = new THREE.DataTexture(a, nv, rows, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }; return { geo, pos: pic(P), nor: pic(Q), tris: tri.length / 3 };

@@ -29,7 +29,7 @@ export const dims = (kind, p) => p?.W ? [p.W, p.D] : [SIZE[kind][0] * PER, SIZE[
 export const storey = kind => kind === "factory" ? 3.8 : CAN_PLAN[kind] && kind !== "house" ? 3.3 : 2.9;
 export const GARDEN = {
   l: { name: "Lawn", ink: 0x86a35a, cost: 0.2 }, a: { name: "Gravel", ink: 0xc3ae84, cost: 0.5 }, w: { name: "Paving", ink: 0x9b958a, cost: 1 }, f: { name: "Flowers", ink: 0xb8566a, cost: 1 },
-  v: { name: "Vegetables", ink: 0x6d7a35, cost: 0.6 }, h: { name: "Hedge", ink: 0x3f5f33, cost: 1 }, t: { name: "Tree", ink: 0x2f4a26, cost: 3 }, o: { name: "Pond", ink: 0x4f7f90, cost: 2 },
+  v: { name: "Vegetables", ink: 0x6d7a35, cost: 0.6 }, h: { name: "Hedge", ink: 0x3f5f33, cost: 1 }, t: { name: "Tree", ink: 0x2f4a26, cost: 3 }, o: { name: "Pond", ink: 0x4f7f90, cost: 2 }, g: { name: "Gate", ink: 0x9a7848, cost: 2 },
 };
 export const gardenNote = t => t === "v" ? "A little food at every harvest." : "fto".includes(t) ? "A pretty garden makes for contented people." : "";
 
@@ -107,6 +107,8 @@ export function outline(p0, m) { const p = copy(p0); p.f = p.f.map(() => ({ c: m
 export function addFloor(p0) { const p = copy(p0); p.f.push({ c: p.f.at(-1).c.slice() }); return p; }
 export function dropFloor(p0) { const p = copy(p0); if (p.f.length > 1) p.f.pop(); return p; }
 export const withRoof = (p, r) => ({ ...p, r });
+// the street door moved to the front wall of the building in the column clicked (it always faces the street)
+export function withDoor(p0, x, z) { const p = copy(p0), W = p.W, D = p.D, c = p.f[0].c, at = (a, b) => b >= 0 && b < D && c[b * W + a]; let zz = z; if (!at(x, zz)) { while (zz >= 0 && !at(x, zz)) zz--; if (zz < 0) return p0; } while (at(x, zz + 1)) zz++; p.e = x + "," + (zz + 1); return p; }
 export const withType = (p, k) => ({ ...p, k });
 
 // the outside walls of a floor, and what's in them
@@ -118,6 +120,7 @@ export function edges(kind, p, F) {
     if (v ? z >= D : x >= W) continue; const a = at(x, z), b = v ? at(x - 1, z) : at(x, z - 1); if (a === b) continue; const k = (v ? "v" : "h") + x + "," + z; m.set(k, { v, x, z, a, b, s: (v ? z : x) % PER % 2 === 0 ? "win" : "wall" });
     if (!F && !v && b) { const s = z * 10 - Math.abs(x - (W - 1) / 2); if (!best || s > best.s) best = { s, k }; }      // the front door: in the foremost wall, as near the middle as may be
   }
+  if (!F && p.e) { const w = m.get("h" + p.e); if (w && !w.v && w.b) best = { k: "h" + p.e }; }                 // (or where its owner has said it is to be)
   if (best) m.get(best.k).s = "door"; walls.set(f, { key, m }); return m;
 }
 // a whole lot at one go: an outline on it, so many storeys, a roof, a garden
