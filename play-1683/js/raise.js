@@ -71,7 +71,7 @@ export function raiseBuilding(kind, style, p, hand = 0) {
     const y = BASE + F * H;
     for (const [, w] of edges(kind, p, F)) {
       const [x, z, ry] = spot(w), q = on(x, z, ry);
-      const g = F ? 0 : 1.6; plane(C + 0.01, H + g, wcol, wsf, x, y - g, z, ry); if (!F) q.trim(C + 0.1, st.plinth ? 1.0 : 0.55, 0.1, STONE, S.stone, 0, y - 0.35, 0);
+      const g = F ? 0 : 1.6; plane(C + 0.01, H + g, wcol, wsf, x, y - g, z, ry); if (!F) q.trim(C + 0.14, (st.plinth ? 1.0 : 0.55) + 1.25, 0.26, STONE, S.stone, 0, y - 1.6, 0);      // (the stone footing stands well proud of the wall and goes down into the ground with it, so neither shows through the other)
       const front = !w.v && w.b, ix = w.v ? w.x - (w.a ? 0 : 1) : w.x, iz = w.v ? w.z : w.z - (w.a ? 0 : 1);      // (the square this stretch of wall belongs to)
       const lowRoof = F && high(w.v ? w.x - (w.a ? 1 : 0) : w.x, w.v ? w.z : w.z - (w.a ? 1 : 0)) === F;      // (a lower wing's roof comes up against this stretch)
       if (st.timber) {
