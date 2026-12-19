@@ -30,7 +30,7 @@ export const KINDS = {
   lamp:      { name: "Street lamp", w: 1, d: 1, cost: 30, wood: 1, upkeep: 0.8, age: 2, reach: 3, prop: 1, text: "A lantern on a post, lit at dusk." },
   statue:    { name: "Statue", w: 1, d: 1, cost: 160, wood: 0, upkeep: 0.5, age: 1, reach: 4, prop: 1, text: "Somebody the town is proud of, in stone." },
   fountain:  { name: "Fountain", w: 1, d: 1, cost: 220, wood: 0, upkeep: 2, age: 2, reach: 4, prop: 1, text: "Running water for the look of it. It is not a well." },
-  wall:      { name: "Town wall", w: 1, d: 1, cost: 45, wood: 0, upkeep: 1.2, age: 1, prop: 1, text: "A length of wall with a walk along the top. It joins to its neighbours. Raiders burn less, and the soldiers behind it lose fewer men." },
+  wall:      { name: "Town wall", w: 1, d: 1, cost: 45, wood: 0, upkeep: 1.2, age: 1, prop: 1, text: "A length of wall with a walk along the top. Drag to draw it, anywhere on dry ground; it needs no street. It joins to its neighbours. Raiders burn less, and the soldiers behind it lose fewer men." },
   well:      { name: "Well", w: 1, d: 1, cost: 50, wood: 4, upkeep: 0.4, age: 1, reach: 8, gone: 1, text: "An old well. Every house has its own pump now." },
   market:    { name: "Market", w: 2, d: 2, cost: 320, wood: 30, jobs: 5, upkeep: 16, age: 1, reach: 12, text: "Feeds the houses near it and sells a little of what the town has over." },
   workshop:  { name: "Workshop", w: 1, d: 1, cost: 240, wood: 20, jobs: 6, upkeep: 16, age: 1, text: "Turns wood into goods: barrels, tools, chairs." },
