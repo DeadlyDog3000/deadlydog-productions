@@ -514,7 +514,7 @@ cv.addEventListener("pointerup", e => {
   if (d.b === 2) { tool ? choose(null) : close(); return; } hover = aim(e); if (tool && hover) return place(); const who = world.pickPerson(e.clientX, e.clientY); if (who) { altering = false; follow = false; return showPerson(who); } const o = hover && sim.at(hover.i, hover.j); if (o) { person = null; follow = false; books = false; if (o !== picked) altering = false; picked = o; showBuilding(o); snd.play(o.kind === "house" ? "knock" : "parchment", 0.25); } else close();
 });
 cv.addEventListener("pointerleave", () => { if (ed.o) { if (!ed.from) { world.planMark(null); ed.tip(""); } return; } hover = null; ghost(); });
-cv.addEventListener("wheel", e => { e.preventDefault(); if (!playing) return; const w = world.want; w.dist = Math.max(9, Math.min(420, w.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0022)))); }, { passive: false });
+cv.addEventListener("wheel", e => { e.preventDefault(); if (!playing) return; const w = world.want; w.dist = Math.max(9, Math.min(420, w.dist * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0022)))); if (!ed.o && !follow) world.roam(true); }, { passive: false });
 // the view can never be left somewhere it cannot come back from: a number that isn't one is put back to the last that was
 const GOOD = { x: 0, z: 0, yaw: 0.45, dist: 125, pitch: 0.74 };
 function sane() { for (const o of [world.want, world.view]) for (const k in GOOD) { if (Number.isFinite(o[k])) { if (o === world.want) GOOD[k] = o[k]; } else { o[k] = GOOD[k]; noteErr("view." + k + " was not a number"); } } const w = world.want; w.dist = Math.max(9, Math.min(420, w.dist)); w.pitch = Math.max(0.2, Math.min(1.45, w.pitch)); }
@@ -522,7 +522,7 @@ function sane() { for (const o of [world.want, world.view]) for (const k in GOOD
 function noteErr(m) { try { const l = JSON.parse(localStorage.getItem("1683.errors") || "[]"); if (l.length && l.at(-1).m === m) { l.at(-1).n = (l.at(-1).n || 1) + 1; } else l.push({ t: new Date().toISOString(), m: String(m).slice(0, 600), y: sim?.year, tool, ed: !!ed.o, over: !!overview }); localStorage.setItem("1683.errors", JSON.stringify(l.slice(-30))); } catch {} }
 addEventListener("error", e => noteErr((e.message || "error") + " @ " + (e.filename || "").split("/").pop() + ":" + e.lineno + (e.error?.stack ? " | " + e.error.stack.split("\n").slice(1, 4).join(" < ") : "")));
 addEventListener("unhandledrejection", e => noteErr("promise: " + (e.reason?.stack || e.reason)));
-function move(dx, dz) { const w = world.want; if (follow) { follow = false; if (person) showPerson(person); } w.x = Math.max(-HALF, Math.min(HALF, w.x + dx)); w.z = Math.max(-HALF - 10, Math.min(HALF, w.z + dz)); }
+function move(dx, dz) { const w = world.want; if (follow) { follow = false; if (person) showPerson(person); } w.x = Math.max(-HALF, Math.min(HALF, w.x + dx)); w.z = Math.max(-HALF - 10, Math.min(HALF, w.z + dz)); if (!ed.o) world.roam(); }
 const down = new Set();
 addEventListener("keydown", e => {
   if (e.key === "Escape" && !$("#card").hidden && !sim.over && !$("#card .new") && held) { shutCard(); return; } if (!playing || e.metaKey || e.ctrlKey || e.target.tagName === "INPUT") return; const k = e.key.toLowerCase(); if (held) return; down.add(k); if (ed.o) { if (k === "z") ed.undo(); else if (k === "escape") ed.leave(); return; }
