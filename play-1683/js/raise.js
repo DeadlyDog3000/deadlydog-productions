@@ -35,28 +35,29 @@ function lean(w, h, d) {
   LEAN.set(key, g); return g.clone();
 }
 // ---- the manner of the country: each crown's builders have their own way with the first three styles (later ages build much alike everywhere)
-const M = (all, by = {}) => ({ all, by });
+// walls and roofs: the colours its builders choose among, one to a builder's hand; keep: how many of the six hands still build the plain way of the age
+const M = (all, by = {}, walls = null, roofs = null, keep = 0) => ({ all, by, walls, roofs, keep });
 const MANNERS = {
-  england: M({}, { 2: { timber: false, wall: 0x8f4f3a, s: S.brick, band: 0xd5cdb8, frame: 0xe6dfcc, roof: 0x7d4534 }, 3: { steps: false, quoin: 1, frame: 0xe9e3d2 } }),
-  dutch: M({ timber: false, wall: 0x8c4a35, s: S.brick, band: 0xd5cdb8, frame: 0xe6dfcc, rs: S.roof, roof: 0x8b4935, steps: true, slope: 1.25 }, { 2: { gable: "bell" } }),
-  france: M({ timber: false, wall: 0xe2d8c0, s: S.plaster, roof: 0x545c66, rs: S.roof, slope: 1.3, shut: 1, frame: 0xd9d2c0 }, { 2: { dormer: 1 }, 3: { wall: 0xdccfb4, s: S.plaster, steps: false, dormer: 1, quoin: 1 } }),
-  spain: M({ timber: false, wall: 0xe9e2d0, s: S.plaster, roof: 0xa5553a, rs: S.roof, slope: 0.5, shut: 1, frame: 0x4b3626, steps: false }, { 3: { wall: 0xe3d3ae, s: S.plaster, balcony: 1 } }),
-  portugal: M({ timber: false, wall: 0xf0ead8, s: S.plaster, roof: 0xa85a3c, rs: S.roof, slope: 0.52, shut: 1, frame: 0x2e5a7a, band: 0x2e5a7a, steps: false }, { 3: { wall: 0xf0ead8, s: S.plaster, balcony: 1 } }),
-  venice: M({ timber: false, wall: 0xd9a887, s: S.plaster, roof: 0x9a5238, rs: S.roof, slope: 0.45, shut: 1, frame: 0xe6dfcc, steps: false }, { 2: { wall: 0xcf8f73, arch: 1 }, 3: { wall: 0xc98a6a, s: S.plaster, arch: 1, balcony: 1 } }),
-  ottoman: M({ timber: false, wall: 0xe8dfca, s: S.plaster, roof: 0x9a5238, rs: S.roof, slope: 0.42, frame: 0x5a4030, steps: false, gable: "hip", shut: 1 }, { 3: { wall: 0xe8dfca, s: S.plaster, bay: 1 } }),
-  russia: M({ timber: false, wall: 0x6b4a30, s: S.wood, roof: 0x5a4a3a, rs: S.roof, slope: 1.25, frame: 0xd8d0bc, steps: false }, { 1: { rs: S.thatch, roof: 0x9b8556 }, 3: { wall: 0xd8ccb4, s: S.plaster, roof: 0x4e6a4a } }),
-  sweden: M({ timber: false, wall: 0x8a2f25, s: S.wood, roof: 0x4a4a4a, rs: S.roof, slope: 1.0, frame: 0xf0ead8, steps: false }, { 1: { rs: S.thatch, roof: 0x8a8a5a }, 3: { wall: 0xd9c98a, s: S.plaster } }),
-  scotland: M({ timber: false, wall: 0x8d877c, s: S.stone, roof: 0x4d545c, rs: S.roof, slope: 1.2, frame: 0xd9d2c0, steps: true }, { 1: { rs: S.thatch, roof: 0x8a7a55, steps: false } }),
+  england: M({}, { 2: { timber: false, wall: 0x8f4f3a, s: S.brick, band: 0xd5cdb8, frame: 0xe6dfcc, roof: 0x7d4534 }, 3: { steps: false, quoin: 1, frame: 0xe9e3d2 } }, [0x8f4f3a, 0x7d4534, 0xa05a40, 0x9a6a4a, 0xb08a60, 0x86483a], [0x7d4534, 0x8b4935, 0x5a4038, 0x4d545c], 2),
+  dutch: M({ timber: false, wall: 0x8c4a35, s: S.brick, band: 0xd5cdb8, frame: 0xe6dfcc, rs: S.roof, roof: 0x8b4935, steps: true, slope: 1.25 }, { 2: { gable: "bell" } }, [0x8c4a35, 0x7a3f30, 0x9c5a3c, 0x6e3a30, 0xa8683e, 0x84503c], [0x8b4935, 0x6a3a30, 0x4d4a4c, 0x9a5238], 0),
+  france: M({ timber: false, wall: 0xe2d8c0, s: S.plaster, roof: 0x545c66, rs: S.roof, slope: 1.3, shut: 1, frame: 0xd9d2c0 }, { 2: { dormer: 1 }, 3: { wall: 0xdccfb4, s: S.plaster, steps: false, dormer: 1, quoin: 1 } }, [0xe2d8c0, 0xd8cbb0, 0xe9dcc0, 0xd2c2a2, 0xe6d2b4, 0xdcd4c4], [0x545c66, 0x4d545c, 0x60666e, 0x8b4935], 2),
+  spain: M({ timber: false, wall: 0xe9e2d0, s: S.plaster, roof: 0xa5553a, rs: S.roof, slope: 0.5, shut: 1, frame: 0x4b3626, steps: false }, { 3: { wall: 0xe3d3ae, s: S.plaster, balcony: 1 } }, [0xe9e2d0, 0xe3d3ae, 0xf0e8d4, 0xdcc49a, 0xe8d8b8, 0xd9b890], [0xa5553a, 0x9a5238, 0xb06040, 0x8e4c36], 0),
+  portugal: M({ timber: false, wall: 0xf0ead8, s: S.plaster, roof: 0xa85a3c, rs: S.roof, slope: 0.52, shut: 1, frame: 0x2e5a7a, band: 0x2e5a7a, steps: false }, { 3: { wall: 0xf0ead8, s: S.plaster, balcony: 1 } }, [0xf0ead8, 0xe8dcc0, 0xf2e6c2, 0xd8e0e4, 0xeed9c4, 0xe9e2d0], [0xa85a3c, 0x9a5238, 0xb06444, 0x8e4c36], 0),
+  venice: M({ timber: false, wall: 0xd9a887, s: S.plaster, roof: 0x9a5238, rs: S.roof, slope: 0.45, shut: 1, frame: 0xe6dfcc, steps: false }, { 2: { wall: 0xcf8f73, arch: 1 }, 3: { wall: 0xc98a6a, s: S.plaster, arch: 1, balcony: 1 } }, [0xd9a887, 0xcf8f73, 0xe0c090, 0xc98a6a, 0xe2cfa6, 0xd4b08a], [0x9a5238, 0xa85a3c, 0x8e4c36, 0xb06444], 0),
+  ottoman: M({ timber: false, wall: 0xe8dfca, s: S.plaster, roof: 0x9a5238, rs: S.roof, slope: 0.42, frame: 0x5a4030, steps: false, gable: "hip", shut: 1 }, { 3: { wall: 0xe8dfca, s: S.plaster, bay: 1 } }, [0xe8dfca, 0xd9c8a8, 0xc9a784, 0xe0d2b6, 0xb8c0b4, 0xd8b89a], [0x9a5238, 0x8e4c36, 0xa85a3c, 0x7d4534], 0),
+  russia: M({ timber: false, wall: 0x6b4a30, s: S.wood, roof: 0x5a4a3a, rs: S.roof, slope: 1.25, frame: 0xd8d0bc, steps: false }, { 1: { rs: S.thatch, roof: 0x9b8556 }, 3: { wall: 0xd8ccb4, s: S.plaster, roof: 0x4e6a4a } }, [0x6b4a30, 0x5c4030, 0x7a5638, 0x644a36, 0x80603e, 0x57402e], [0x5a4a3a, 0x4e6a4a, 0x4a4a4a, 0x6a5a44], 0),
+  sweden: M({ timber: false, wall: 0x8a2f25, s: S.wood, roof: 0x4a4a4a, rs: S.roof, slope: 1.0, frame: 0xf0ead8, steps: false }, { 1: { rs: S.thatch, roof: 0x8a8a5a }, 3: { wall: 0xd9c98a, s: S.plaster } }, [0x8a2f25, 0x7c2a22, 0x9a3a2a, 0xc9a85a, 0x8a2f25, 0xb0863e], [0x4a4a4a, 0x55504a, 0x3e4246, 0x6a4a3a], 0),
+  scotland: M({ timber: false, wall: 0x8d877c, s: S.stone, roof: 0x4d545c, rs: S.roof, slope: 1.2, frame: 0xd9d2c0, steps: true }, { 1: { rs: S.thatch, roof: 0x8a7a55, steps: false } }, [0x8d877c, 0x7d7870, 0x9a9488, 0xcfc8b8, 0x86807a, 0xa39a88], [0x4d545c, 0x444a52, 0x565c60, 0x5a5048], 0),
   swiss: M({ slope: 0.72, shut: 1, barge: 1 }),
   poland: M({}, { 1: { gable: "hip" }, 3: { steps: false, wall: 0xd8c9a8, s: S.plaster, roof: 0x8b4935 } }),
   denmark: M({}, { 2: { wall: 0xd9b98a }, 3: { wall: 0x9a5038 } }),
-  austria: M({ timber: false, wall: 0xe6d9b0, s: S.plaster, roof: 0x8b4935, rs: S.roof, frame: 0xe6dfcc, steps: false }, { 1: { timber: true, rs: S.thatch, roof: 0x9b8556, wall: 0xd8cbb0 }, 3: { wall: 0xe2cf96, s: S.plaster, quoin: 1 } }),
+  austria: M({ timber: false, wall: 0xe6d9b0, s: S.plaster, roof: 0x8b4935, rs: S.roof, frame: 0xe6dfcc, steps: false }, { 1: { timber: true, rs: S.thatch, roof: 0x9b8556, wall: 0xd8cbb0 }, 3: { wall: 0xe2cf96, s: S.plaster, quoin: 1 } }, [0xe6d9b0, 0xe2cf96, 0xd9c8a8, 0xe8c9a0, 0xd4d8c0, 0xe9dfc4], [0x8b4935, 0x7d4534, 0x9a5238, 0x5a4a44], 2),
 };
 let manner = "";
 export function setManner(k) { manner = MANNERS[k] ? k : ""; }
 export const mannerKey = () => manner;
 export function raiseBuilding(kind, style, p, hand = 0) {
-  const mn = style <= 3 && MANNERS[manner], H0 = HANDS[style]?.[hand] || {}, b = new Builder(), st = { ...STYLE[style], ...(mn ? { ...mn.all, ...(mn.by[style] || {}) } : {}), ...(mn && mn.all.timber === false ? { ...H0, tp: undefined } : H0) }, [W, D] = dims(kind, p), H = storey(kind), X = x => (x - W / 2) * C, Z = z => (z - D / 2) * C, idx = (x, z) => z * W + x;
+  const m0 = style <= 3 && MANNERS[manner], mn = m0 && hand >= m0.keep && m0, H0 = HANDS[style]?.[hand] || {}, b = new Builder(), st = { ...STYLE[style], ...(mn ? { ...mn.all, ...(mn.by[style] || {}), ...(mn.walls && !(mn.by[style]?.wall && hand % 2) ? { wall: mn.walls[hand % mn.walls.length] } : {}), ...(mn.roofs && (mn.by[style]?.rs ?? mn.all.rs) !== S.thatch ? { roof: mn.roofs[(hand * 3 + style) % mn.roofs.length] } : {}) } : {}), ...(mn && mn.all.timber === false ? { ...H0, tp: undefined } : H0) }, [W, D] = dims(kind, p), H = storey(kind), X = x => (x - W / 2) * C, Z = z => (z - D / 2) * C, idx = (x, z) => z * W + x;
   const ins = (x, z) => x >= 0 && z >= 0 && x < W && z < D, at = (F, x, z) => ins(x, z) && p.f[F] ? p.f[F].c[idx(x, z)] : 0, high = (x, z) => { let n = 0; while (n < p.f.length && at(n, x, z)) n++; return n; };
   const last = p.f.length - 1, plane = (w, h, c, s, x, y, z, ry) => b.add(new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), c, s, x, y, z, ry), shop = w => kind === "market" || kind === "house" && p.k === "shop" && !w.v && w.b;
   // something fixed to a wall: `u` along it, `o` out from it

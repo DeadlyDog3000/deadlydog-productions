@@ -169,7 +169,7 @@ body.locked .lock { display: grid; }
   </section>
   <section class="card" style="margin-bottom:14px">
     <h2>Time played, all your games</h2>
-    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester and Standards In Smoke (real play: the game in front, and since 15 Dec the player at it) and Peacekeeper (real play since 15 Dec: in front, the player at it, menu and battles; before then, the game open). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
+    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester, Standards In Smoke and 1683 (real play: the game in front, and since 15 Dec the player at it) and Peacekeeper (real play since 15 Dec: in front, the player at it, menu and battles; before then, the game open). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
     <div class="split"><div><div id="apTot"></div><div id="apGames" class="fun"></div></div><div class="chart" id="cAll"></div></div>
   </section>
 
@@ -449,6 +449,12 @@ function glance(D) {
       ["Page views", "Every time the game's page was opened. Kept for 90 days.", pv("smoke", 0), pv("smoke", 6), pv("smoke", 13, 7), pv("smoke", 29), W && W.smoke ? span(W.smoke.days, "views", 89) : null, I],
       ["Time played", "Minutes of real play, the tab in front and the player at it (since 15 Dec).", play("smoke") && span(play("smoke").days, "minutes", 0), play("smoke") && span(play("smoke").days, "minutes", 6), play("smoke") && span(play("smoke").days, "minutes", 13, 7), play("smoke") && span(play("smoke").days, "minutes", 29), play("smoke") && play("smoke").total, Hm],
     ]],
+    ["1683 (in the browser and the Mac app)", [
+      ["People", "Different copies of the game that opened it: a browser or an installed app.", W && W["1683"] && W["1683"].today, W && W["1683"] && W["1683"].week, null, null, null, I],
+      ["Times opened", "Every time the game was opened. Kept for 90 days.", pv("1683", 0), pv("1683", 6), pv("1683", 13, 7), pv("1683", 29), W && W["1683"] ? span(W["1683"].days, "views", 89) : null, I],
+      ["Opened in the app", "Of the last 7 days' opens, those from the Mac app; the rest were in a browser.", null, (W && W["1683"] && (W["1683"].paths || {})["/app"]) || 0, null, null, null, I],
+      ["Time played", "Minutes of real play: a town open, the window in front and the player at it.", play("1683") && span(play("1683").days, "minutes", 0), play("1683") && span(play("1683").days, "minutes", 6), play("1683") && span(play("1683").days, "minutes", 13, 7), play("1683") && span(play("1683").days, "minutes", 29), play("1683") && play("1683").total, Hm],
+    ]],
     ["Forester (in the browser)", [
       ["People", "Different people who opened the game's page.", W && W.forester && W.forester.today, W && W.forester && W.forester.week, null, null, null, I],
       ["Page views", "Every time the game's page was opened. Kept for 90 days.", pv("forester", 0), pv("forester", 6), pv("forester", 13, 7), pv("forester", 29), W && W.forester ? span(W.forester.days, "views", 89) : null, I],
@@ -525,7 +531,7 @@ function pkStats(D) {
 // time played in every game, added up: the three on the Reckoning server (minutes, by its UTC days) and Peacekeeper (seconds, by its Central days)
 function allPlay(D) {
   const PL = (D.players && !D.players.error && D.players.play) || {}, K = D.peacekeeper && !D.peacekeeper.error && D.peacekeeper.stats, PK = K && !K.error ? K : null;
-  const G = [["Forester: Reckoning", PL.reckoning, "⚔️"], ["Forester", PL.forester, "🌲"], ["Standards In Smoke", PL.smoke, "🚩"]].map(([n, P, i]) => ({ n, i, ok: !!P, since: P && P.since, total: P ? P.total || 0 : 0, days: P ? (P.days || []).map(x => [x.d, x.minutes || 0]) : [] }));
+  const G = [["Forester: Reckoning", PL.reckoning, "⚔️"], ["Forester", PL.forester, "🌲"], ["Standards In Smoke", PL.smoke, "🚩"], ["1683", PL["1683"], "🏘️"]].map(([n, P, i]) => ({ n, i, ok: !!P, since: P && P.since, total: P ? P.total || 0 : 0, days: P ? (P.days || []).map(x => [x.d, x.minutes || 0]) : [] }));
   G.push({ n: "Peacekeeper", i: "🪖", ok: !!PK, since: PK && PK.since, total: PK ? PK.secs / 60 : 0, days: PK ? (PK.days || []).map(x => [x.d, (x.s || 0) / 60]) : [] });
   const byDay = {}; for (const g of G) for (const [d, m] of g.days) byDay[d] = (byDay[d] || 0) + m;
   const today = new Date(), dkey = n => { const t = new Date(today - n * 864e5); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
@@ -553,7 +559,7 @@ function render(D) {
     else el.innerHTML = `<table class="refs"><thead><tr><th>Error</th><th>Where</th><th>Versions</th><th class="n">Times</th><th>Last</th></tr></thead><tbody>${C.groups.slice(0, 40).map(g => `<tr title="${esc(g.stack)}"><td>${esc(g.msg)}<br><small class="muted">${esc((g.stack.split("\n").find(l => /\.js:\d+/.test(l)) || "").trim())}</small></td><td>${esc(g.where)}</td><td>${esc(Object.keys(g.versions).slice(-3).join(", "))}</td><td class="n">${num(g.n)}</td><td>${ago(g.last)}</td></tr>`).join("")}</tbody></table>`; }
   // time played, each game
   { const PL = D.players && !D.players.error && D.players.play, el = $("playTime");
-    const NAMES = { reckoning: "Forester: Reckoning", forester: "Forester", smoke: "Standards In Smoke" };
+    const NAMES = { reckoning: "Forester: Reckoning", forester: "Forester", smoke: "Standards In Smoke", "1683": "1683" };
     if (!PL) el.innerHTML = `<div class="muted">${esc(D.players && D.players.error === "not yet" ? "Not on the game server yet: it needs updating (see the notes)." : "Not counted on the game server yet: it needs updating (see the notes).")}</div>`;
     else {
       el.innerHTML = Object.entries(NAMES).map(([g, n]) => { const P = PL[g] || {}; return `<div class="card"><h2>${esc(n)}</h2><div class="big">${hm(P.total)}<small>played in all${P.since ? ` · since ${new Date(P.since + "T12:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}</small></div><p class="note">${hm(P.week)} this week · ${hm(P.today)} today · ${nn(P.players7 || 0, "player", "players")} this week${P.players7 ? ` · ${hm(Math.round((P.week || 0) / P.players7))} each` : ""}</p><div class="chart" id="play_${g}"></div></div>`; }).join("");
@@ -651,6 +657,7 @@ function render(D) {
     ["Forester: Reckoning", "Desktop app (Mac, Windows)", [R ? nn(R.mac + R.windows, "download") : "", P && !P.error ? nn(P.installs, "player") : "", S && !S.error ? `${num(S.sold)} sold` : "", pl7("reckoning"), O && !O.error ? num(O.players) + " online now" : "", rv("reckoning")].filter(Boolean).join(" · ")],
     ["Forester", "Plays in the browser", [web7("forester"), pl7("forester"), rv("forester"), tv("Forester")].filter(Boolean).join(" · ") || "No numbers yet"],
     ["Standards In Smoke", "Plays in the browser", [web7("smoke"), pl7("smoke"), rv("standards-in-smoke"), tv("Standards-In-Smoke")].filter(Boolean).join(" · ") || "No numbers yet"],
+    ["1683", "Plays in the browser, and a Mac app", [web7("1683"), pl7("1683")].filter(Boolean).join(" · ") || "No numbers yet"],
     ["Peacekeeper", "Desktop app (Mac, Windows, Linux) and the browser", (() => { const S = D.peacekeeper && D.peacekeeper.stats; return S && !S.error ? [nn(S.total, "player"), `${num(S.a30)} in the last 30 days`, `${hm(S.secs / 60)} played`, D.peacekeeper.online ? num(D.peacekeeper.online) + " in the war now" : ""].filter(Boolean).join(" · ") : "Play counts not reached yet"; })()],
     ["The website", "deadlydog3000.github.io", [web7("site"), tv("deadlydog-productions")].filter(Boolean).join(" · ") || "No numbers yet"],
   ].map(([n, k, v], i) => `<div class="game"><div class="ico">${["⚔️", "🌲", "🚩", "🪖", "🌐"][i]}</div><div><b>${esc(n)}</b><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div></div>`).join("")
@@ -658,7 +665,7 @@ function render(D) {
 
   const W = P && !P.error && P.web;
   if (W) {
-    const sum = k => ["site", "forester", "smoke"].reduce((n, g) => n + ((W[g] || {})[k] || 0), 0);
+    const sum = k => ["site", "forester", "smoke", "1683"].reduce((n, g) => n + ((W[g] || {})[k] || 0), 0);
     $("tWeb").textContent = num(sum("week"));
     $("sWeb").innerHTML = `<b>${num(sum("today"))}</b> today · ${nn(sum("views7"), "page view")}<br>the site and both browser games, added up`;
     $("webWrap").style.display = "";
@@ -667,7 +674,7 @@ function render(D) {
       const rows = [["Views of the Reckoning page", (st.paths || {})["/reckoning.html"] || 0], ["Free demo downloads", (ev["demo-mac"] || 0) + (ev["demo-win"] || 0), `${num(ev["demo-mac"] || 0)} Mac · ${num(ev["demo-win"] || 0)} Windows`], ["Clicks on Buy", ev.buy || 0], ["Copies sold", S ? S.week || 0 : null]];
       const mx = Math.max(1, ...rows.map(r => r[1] || 0));
       $("funnel").innerHTML = `<h2>Forester: Reckoning, from looking to buying</h2><p class="note">The last 7 days. Clicks are counted on the website only: a copy bought from inside the game shows as a sale, with no click before it.</p><div class="fun">${rows.map((r, i) => { const prev = i ? rows[i - 1][1] : null, pct = r[1] != null && prev ? Math.round(100 * r[1] / prev) + "% of the step above" : ""; return `<div class="fun-row" title="${esc(r[2] || "")}"><span>${esc(r[0])}</span><div class="fun-bar" style="width:${r[1] == null ? 0 : Math.max(0.4, 100 * r[1] / mx)}%"></div><span class="fun-n">${r[1] == null ? "–" : num(r[1])}<small>${esc(pct)}</small></span></div>`; }).join("")}</div><p class="note" style="margin:12px 0 0">Play Now clicks on the browser games (Forester and Standards In Smoke together), the last 7 days: <b>${num(ev.play || 0)}</b></p>`; }
-    const NAMES = { site: "The website", forester: "Forester (browser)", smoke: "Standards In Smoke (browser)" };
+    const NAMES = { site: "The website", forester: "Forester (browser)", smoke: "Standards In Smoke (browser)", "1683": "1683 (browser and app)" };
     // (the home page arrives as "/" and as "/index.html": one page, counted together)
     const top = o => { const m = {}; for (const [k, v] of Object.entries(o || {})) { const kk = k === "/index.html" ? "/" : k; m[kk] = (m[kk] || 0) + v; } return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6); };
     $("web").innerHTML = Object.entries(NAMES).map(([k, n]) => { const w = W[k] || {}; return `<div class="card"><h2>${esc(n)}</h2><p class="note">${nn(w.today || 0, "person", "people")} today · ${num(w.week || 0)} this week</p><div class="big">${num(w.views7 || 0)}<small>page views · 7 days</small></div><div class="chart" id="web_${k}"></div>${top(w.refs).length ? `<table class="refs"><thead><tr><th>Came from</th><th class="n">Visits</th></tr></thead><tbody>${top(w.refs).map(([r, c]) => `<tr><td>${esc(!r || r === "direct" ? "Typed in / bookmark" : r)}</td><td class="n">${num(c)}</td></tr>`).join("")}</tbody></table>` : ""}${top(w.paths).length > 1 ? `<table class="refs"><thead><tr><th>Page</th><th class="n">Views</th></tr></thead><tbody>${top(w.paths).map(([r, c]) => `<tr><td>${esc(r)}</td><td class="n">${num(c)}</td></tr>`).join("")}</tbody></table>` : ""}</div>`; }).join("");

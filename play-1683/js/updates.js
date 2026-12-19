@@ -12,6 +12,7 @@ export const UPDATES = [
     "An easier game. Upkeep and the crown's dues are lighter, a new town starts with a fuller purse, raiders come a little less often, and debt gathers interest more slowly. A town already in debt has its debts struck off, once, and starts again from an empty purse.",
     "Coming and going. A door swings open for whoever goes in or out and falls to behind them, with a hand to the latch first. Getting into a cart is a stride to the step, a hand to the rail and up, then round and down on to the seat; the cart dips under the weight and the horse shifts. Carts no longer pull up off the side of a bridge.",
     "In a browser the game turns its own picture down when the machine finds it heavy, and if that is not enough it says so, once, and points to the app.",
+    "A street no longer looks like one house built over and over: each crown's builders choose among several wall colours and roofs, keep their own gables, dormers and shutters, and in England, France and Austria some still build in timber.",
     "Upkeep falls due every third day instead of every day, so debt builds a good deal more slowly.",
     "Difficulty. Founding a town or taking a city asks how hard: gentle, fair or harsh. It sets the starting purse, the upkeep, the crown's dues and how often raiders come.",
     "Faster. Everything fixed to a wall (window frames, glass, timbers, sills) is drawn with only the faces that can be seen. A drawn house is about half the work it was, and a large town runs about twice as fast.",
