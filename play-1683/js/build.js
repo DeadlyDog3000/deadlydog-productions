@@ -328,12 +328,13 @@ export async function loadModels(progress) {
   for (const t of [1, 2, 3, 4]) { jobs["sawmill_" + t] = [T + `sawmill_${t}.glb`, { scale: 0.92 }]; jobs["forge_" + t] = [T + `forge_${t}.glb`, { scale: 0.95, smoke: 0.9 }]; jobs["bakery_" + t] = [T + `bakery_${t}.glb`, { scale: 0.95, smoke: 0.7 }]; }
   const ks = Object.keys(jobs); let n = 0;
   await Promise.all(ks.map(async k => { G[k] = await bake(...jobs[k]); progress(++n / ks.length); }));
+  const T0 = window.__loadT = [Math.round(performance.now())];
   for (let v = 0; v < 3; v++) { G["cottage_" + v] = cottage(v); G["terrace_" + v] = terrace(v); }
   for (const t of [1, 3]) { for (const v of [0, 1, 2]) G["farm_" + t + "_" + v] = farmstead(t, v); G["quay_" + t] = quay(t); }
   Object.assign(G, decorShapes()); Object.assign(G, { stables: stables(), granary: granary(), wing_0: wing(false), wing_1: wing(true), rick: rick(), sheaf: sheaf() });
   Object.assign(G, props()); G.fishport = fishport(); G.barracks = barracks();
   Object.assign(G, { monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), station: station(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), loco: loco(), coach: coach(), ...trimmings() });
-  await Promise.all([loadFigures(), loadShips()]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
+  T0.push(Math.round(performance.now())); await Promise.all([loadFigures().then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
 }
 
 // a drawn building's own shape, made once and shared by every building with the same plan

@@ -24,15 +24,17 @@ const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement
 const SET = { sound: 0.9, music: 0.7, picture: 2, day: 150, crowd: 1, v: 2 }; try { const had = JSON.parse(localStorage.getItem("1683.settings")) || {}; if (!had.v) delete had.day; Object.assign(SET, had, { v: 2 }); } catch {}         // (days were 40 seconds before version 0.10: anyone who had that gets the longer day)
 const world = new World($("#c")), snd = new Sound(Q.has("mute"));
 let sim, speed = 1, held = 0, day = 0.12, rush = false, tool = null, rot = -1, folk = null, person = null, follow = false, titleT = 0.1, dawn = false, doors = 0, hover = null, drag = null, picked = null, books = false, altering = false, copyFrom = null, playing = false, over = false;
-const ART = {}; let design = null;
+// the little pictures in the menus are drawn the first time each is wanted, and the rest in idle moments after the menu is up, so the town does not wait on them
+const artOf = k => { const t = k.startsWith("house:") ? k.slice(6) : null; return world.portrait(shapesFor(t ? { kind: "house", i: 3, j: 1, level: t === "house" ? 2 : 3, tier: 1, plan: sample("house", t) } : { kind: k, i: 3, j: 1, level: 2, tier: KINDS[k].age, plan: k === "lot" ? emptyLot(1, 1) : undefined }, () => 0)); };
+const ART = new Proxy({}, { get: (o, k) => typeof k !== "string" ? o[k] : (o[k] ||= artOf(k)) }); let design = null;
+function warmArt() { const todo = [...Object.keys(KINDS).filter(k => k !== "road"), ...Object.keys(HOUSES).map(t => "house:" + t)]; const go = () => { const k = todo.shift(); if (!k) return; try { ART[k]; } catch {} (window.requestIdleCallback || setTimeout)(go, { timeout: 400 }); }; setTimeout(go, 1500); }
 let inEd = false; const ed = new Editor({ world, snd, el, fmt, sim: () => sim, panel: (...k) => { inEd = true; try { panel(...k); } finally { inEd = false; } }, art: (k, t) => picture(t ? k + ":" + t : k), after: o => { picked = o; altering = false; showBuilding(o); paint(); } });
 
 async function boot() {
   await Promise.all([world.load(), loadModels(p => { $("#prog u").style.width = `${Math.round(p * 100)}%`; $("#doing").textContent = ["Staking out the meadow", "Felling timber for the frames", "Burning the first bricks", "Thatching the roofs", "Hanging the signs", "Calling in the townsfolk", "Opening the gate"][Math.min(6, Math.floor(p * 7))]; })]);
-  for (const k in KINDS) if (k !== "road") ART[k] = world.portrait(shapesFor({ kind: k, i: 3, j: 1, level: 2, tier: KINDS[k].age, plan: k === "lot" ? emptyLot(1, 1) : undefined }, () => 0));
-  for (const t in HOUSES) ART["house:" + t] = world.portrait(shapesFor({ kind: "house", i: 3, j: 1, level: t === "house" ? 2 : 3, tier: 1, plan: sample("house", t) }, () => 0)); applySettings();
-  backdrop(); Object.assign(world.view, world.want);
-  makeBar(); makeTime(); menu(); requestAnimationFrame(loop);
+  applySettings();
+  const tA = performance.now(); backdrop(); Object.assign(world.view, world.want); window.__bootT = [Math.round(tA), Math.round(performance.now())];
+  makeBar(); makeTime(); menu(); requestAnimationFrame(loop); warmArt(); window.__bootMs = Math.round(performance.now());
 }
 // the front of the house
 function menu() {

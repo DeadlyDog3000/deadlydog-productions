@@ -12,7 +12,7 @@ export const ACTS = ["Talk", "Chop", "Hammer", "Saw", "Dig", "Reap", "Sow", "Run
 export const act = (name, t) => { const k = ACTS.indexOf(name), l = LEN[name] || 1.5; return -(2 + k) - ((t / l) % 1 + 1) % 1 * 0.999; };                      // ten of the stride, and one standing still
 
 // parts: 1 coat or bodice, 2 breeches or skirt, 3 hair; everything else keeps its own colour
-const GLB = {};           // one parse of each model, however many figures are cut from it
+const GLB = {}, POSED = {};           // (and one skinning of each pose of it: the same townsman is cut a dozen ways, and working out where every point of him is in 131 poses was most of the wait at the end of loading)           // one parse of each model, however many figures are cut from it
 async function figure(url, { cell = 0.03, part = () => 0, skip = () => false, tint = (n, c) => c, hat = null, bare = false, walk = "Walk", rest = "Idle", height = 0, only = null, acts = [] } = {}) {
   const gltf = await (GLB[url] ||= loader.loadAsync(url)), mix = new THREE.AnimationMixer(gltf.scene), clip = n => gltf.animations.find(a => a.name === n), meshes = []; gltf.scene.traverse(o => { if (o.isMesh && !skip(o.material.name.toLowerCase(), o.name.toLowerCase())) meshes.push(o); });
   const cells = new Map(), tri = [], cols = [], parts = [], members = []; let hatSrc = [];
@@ -21,8 +21,10 @@ async function figure(url, { cell = 0.03, part = () => 0, skip = () => false, ti
   // every layer of clothing kept clear of the one beneath, or thinning lets the under one show through as holes
   const both = k => meshes.some(m => m.name.toLowerCase().endsWith("_" + k)) && meshes.some(m => /_body/.test(m.name.toLowerCase()) && m.material.name.toLowerCase().endsWith("_" + k));
   const OFF = meshes.map(m => { const n = m.material.name.toLowerCase(), body = /_body/.test(m.name.toLowerCase()); return /hat/.test(n) ? 0.016 : /apron/.test(n) ? 0.02 : /linen/.test(n) ? 0.013 : /hair/.test(n) ? -0.012 : body && /skirt/.test(n) && both("skirt") ? -0.035 : body && /coat/.test(n) && both("coat") ? -0.012 : !body && /coat/.test(n) ? 0.005 : /skin/.test(n) ? -0.004 : 0; });
-  const posed = () => meshes.map((m, mi) => { const c = m.geometry.attributes.position.count, a = new Float32Array(c * 3); for (let i = 0; i < c; i++) { at(m, i, v); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; } const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.BufferAttribute(a, 3)); t.setIndex(m.geometry.index); t.computeVertexNormals(); const b = t.attributes.normal.array, o = OFF[mi]; if (o) for (let i = 0; i < a.length; i++) a[i] += b[i] * o; return [a, b]; });
-  const SN0 = posed();
+  const PC = POSED[url] ||= new Map(), have = key => meshes.every(m => PC.has(key + m.uuid));
+  const posed = (key, set) => { if (!have(key)) set(); return meshes.map((m, mi) => { let e = PC.get(key + m.uuid); if (!e) { const c = m.geometry.attributes.position.count, a = new Float32Array(c * 3); for (let i = 0; i < c; i++) { at(m, i, v); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; } const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.BufferAttribute(a, 3)); t.setIndex(m.geometry.index); t.computeVertexNormals(); PC.set(key + m.uuid, e = [a, t.attributes.normal.array]); }
+    const o = OFF[mi]; if (!o) return e; const a = new Float32Array(e[0]), b = e[1]; for (let i = 0; i < a.length; i++) a[i] += b[i] * o; return [a, b]; }); };
+  const SN0 = posed(rest + "@0|", () => pose(rest, 0));
   meshes.forEach((m, mi) => {
     const g = m.geometry, n = m.material.name.toLowerCase(), q = part(n), C = g.attributes.color, uv = g.attributes[m.material.map?.channel ? "uv" + m.material.map.channel : "uv"], ids = []; let px = null, iw = 0, ih = 0;
     if (m.material.map) { const im = m.material.map.image, cv = document.createElement("canvas"); iw = cv.width = Math.min(512, im.width); ih = cv.height = Math.min(512, im.height); const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, iw, ih); px = x.getImageData(0, 0, iw, ih).data; }
@@ -37,8 +39,9 @@ async function figure(url, { cell = 0.03, part = () => 0, skip = () => false, ti
   for (const a of acts) LEN[a] = clip(a).duration;
   const nv = members.length, rows = FRAMES + 1 + acts.length * AF, P = new Float32Array(nv * rows * 4), Q = new Float32Array(nv * rows * 4), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idxA = new THREE.BufferAttribute(new Uint32Array(tri), 1); let lift = 0, tall = 0;
   for (let f = 0; f < rows; f++) {
-    f < FRAMES ? pose(walk, f / FRAMES) : f === FRAMES ? pose(rest, 0.3) : pose(acts[Math.floor((f - FRAMES - 1) / AF)], ((f - FRAMES - 1) % AF) / AF); const A = new Float32Array(nv * 3), hc = new V(); if (hat) { for (const [mi, i] of hatSrc) hc.add(at(meshes[mi], i, v)); hc.divideScalar(hatSrc.length || 1); }
-    const SN = posed(), TN = new Float32Array(nv * 3);
+    const setPose = () => f < FRAMES ? pose(walk, f / FRAMES) : f === FRAMES ? pose(rest, 0.3) : pose(acts[Math.floor((f - FRAMES - 1) / AF)], ((f - FRAMES - 1) % AF) / AF), key = (f < FRAMES ? walk + "#" + f : f === FRAMES ? rest + "@.3" : acts[Math.floor((f - FRAMES - 1) / AF)] + "#" + ((f - FRAMES - 1) % AF)) + "|";
+    const SN = posed(key, setPose), A = new Float32Array(nv * 3), hc = new V(); if (hat) { for (const [mi, i] of hatSrc) { const a = SN[mi][0]; hc.x += a[i * 3]; hc.y += a[i * 3 + 1]; hc.z += a[i * 3 + 2]; } hc.divideScalar(hatSrc.length || 1); }
+    const TN = new Float32Array(nv * 3);
     for (let i = 0; i < nv; i++) { if (members[i]) { let x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0, fx = 0, fy = 0, fz = 0; for (const [mi, k] of members[i]) { const [a, b] = SN[mi], o = k * 3; x += a[o]; y += a[o + 1]; z += a[o + 2]; if (!fx && !fy && !fz) { fx = b[o]; fy = b[o + 1]; fz = b[o + 2]; } const s = b[o] * fx + b[o + 1] * fy + b[o + 2] * fz < 0 ? -1 : 1; nx += b[o] * s; ny += b[o + 1] * s; nz += b[o + 2] * s; } const nl = Math.hypot(nx, ny, nz) || 1; TN[i * 3] = nx / nl; TN[i * 3 + 1] = ny / nl; TN[i * 3 + 2] = nz / nl; const n = members[i].length; A[i * 3] = x / n; A[i * 3 + 1] = y / n; A[i * 3 + 2] = z / n; } else { const h = hatG.attributes.position, k = i - nv0; A[i * 3] = h.getX(k) + hc.x; A[i * 3 + 1] = h.getY(k) + hc.y; A[i * 3 + 2] = h.getZ(k) + hc.z; } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(A, 3)); g.setIndex(idxA); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < nv0; i++) for (let k = 0; k < 3; k++) N.array[i * 3 + k] = TN[i * 3 + k]; if (f === FRAMES) { g.computeBoundingBox(); tall = g.boundingBox.max.y; lift = g.boundingBox.min.y; }
     for (let i = 0; i < nv; i++) { const o = (f * nv + i) * 4; for (let k = 0; k < 3; k++) { P[o + k] = A[i * 3 + k]; Q[o + k] = N.array[i * 3 + k]; } } if (f === FRAMES) { pos.set(A); nor.set(N.array); }
@@ -77,6 +80,19 @@ const cocked = () => {
   b.add(g.toNonIndexed(), c, S.plain); b.add(new THREE.SphereGeometry(0.104, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.72, 1), c, S.plain, 0, -0.012, 0); return b.done();
 };
 export const F = {};
+// The cut figures are kept in the browser's own store, so only the first start after an update has to make them.
+const KEPT = "figures 2|" + FRAMES + "|" + AF + "|" + ACTS.join(), store = () => new Promise((ok, no) => { const r = indexedDB.open("1683-figures", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
+async function recall() {
+  try { const db = await store(), all = await new Promise((ok, no) => { const t = db.transaction("f").objectStore("f"), out = {}; const c = t.openCursor(); c.onsuccess = () => { const q = c.result; if (q) { out[q.key] = q.value; q.continue(); } else ok(out); }; c.onerror = () => no(c.error); }); db.close();
+    if (all["?"]?.key !== KEPT || !all["?"].names.every(n => all[n])) return false; Object.assign(LEN, all["?"].LEN); Object.assign(HIT, all["?"].HIT); Object.assign(HAND, all["?"].HAND);
+    for (const n of all["?"].names) { const r = all[n], geo = new THREE.BufferGeometry(); for (const [k, a, sz] of r.attrs) geo.setAttribute(k, new THREE.BufferAttribute(a, sz)); geo.setIndex(new THREE.BufferAttribute(r.index, 1)); geo.computeBoundingSphere(); const pic = a => { const t = new THREE.DataTexture(a, r.w, r.h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }; F[n] = { geo, pos: pic(r.P), nor: pic(r.Q), tris: r.tris }; }
+    return true; } catch { return false; }
+}
+async function keep() {
+  try { const db = await store(), t = db.transaction("f", "readwrite"), st = t.objectStore("f"); st.clear(); const names = Object.keys(F);
+    for (const n of names) { const f = F[n], g = f.geo; st.put({ attrs: Object.entries(g.attributes).map(([k, a]) => [k, a.array, a.itemSize]), index: g.index.array, P: f.pos.image.data, Q: f.nor.image.data, w: f.pos.image.width, h: f.pos.image.height, tris: f.tris }, n); }
+    st.put({ key: KEPT, names, LEN: { ...LEN }, HIT: { ...HIT }, HAND: { ...HAND } }, "?"); t.oncomplete = () => db.close(); } catch {}
+}
 export async function loadFigures() {
   const gone = n => /eyes|iris|handgrip|metal|tash/.test(n), man = n => /coat/.test(n) ? 1 : /legs|vest/.test(n) ? 2 : 0, late = n => /coat/.test(n) ? 1 : /legs|stockings/.test(n) ? 2 : 0, woman = n => /coat/.test(n) ? 1 : /skirt/.test(n) ? 2 : 0;
   const jobs = {
@@ -85,9 +101,12 @@ export async function loadFigures() {
     gent: ["townsman", { part: late, skip: n => gone(n), hat: topHat, acts: ACTS }], lady: ["townswoman", { part: woman, skip: n => gone(n) || /apron/.test(n), tint: (n, c) => /hat/.test(n) ? c.multiply(new THREE.Color(0.28, 0.2, 0.17)) : c, acts: ACTS }],
     horse: ["horse", { cell: 0.055, height: 2.15 }], hare: ["hare", { cell: 0.016, height: 0.34, walk: "Running", rest: "Sitting.000" }], fox: ["fox", { cell: 0.022, height: 0.5 }], dog: ["dog", { cell: 0.03, height: 0.74, tint: (n, c) => c.lerp(new THREE.Color(0.4, 0.29, 0.18), 0.5) }], deer: ["deer", { cell: 0.05, height: 1.75, rest: "Eat.001", tint: (n, c) => c.lerp(new THREE.Color(0.36, 0.25, 0.16), 0.7) }],
   };
+  if (await recall()) return;
   await Promise.all(Object.entries(jobs).map(async ([k, [f, o]]) => { F[k] = await figure(`models/${f}.glb`, { cell: 0.026, ...o }); }));
   // the same people cut much coarser, for the far end of the street
   for (const k of ["man", "burgher", "woman", "hand", "gent", "lady"]) { const [f, o] = jobs[k]; F[k + "_far"] = await figure(`models/${f}.glb`, { ...o, cell: 0.075 }); F[k + "_wee"] = await figure(`models/${f}.glb`, { ...o, cell: 0.15 }); }
+  for (const k in POSED) delete POSED[k];
+  keep();
 }
 // a closed coach, the horses' place left open before it. Wheels turn in the shader (surfaces 24 and 25).
 export function carriage(late) {

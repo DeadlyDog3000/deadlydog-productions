@@ -1,5 +1,10 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.21", "A quicker gate", [
+    "The long wait at the end of loading is much shorter. The first start after an update takes less than half the time it did, and every start after that skips the wait altogether.",
+    "The loading screen has proper trees: a poplar and a broad-crowned tree in place of the two ovals.",
+    "Town walls no longer stand on a slab of paving that showed at their feet on sloping ground.",
+  ]],
   ["Version 0.20", "Powder", [
     "Explosions are done over. A white flash for an instant, a ragged ball of fire that reddens and is gone into its own smoke, sparks, beams and tiles and brick thrown out and tumbling, dust driven along the ground, and a column of smoke that keeps boiling up for some seconds. The ground jolts once and settles.",
     "Open a building that is still going up and the drawing board shows the whole plan as it will be, with the scaffold faded to a ghost and the men stood down until you close it.",
