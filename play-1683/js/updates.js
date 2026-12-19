@@ -5,6 +5,7 @@ export const UPDATES = [
     "Open a building that is still going up and the drawing board shows the whole plan as it will be, with the scaffold faded to a ghost and the men stood down until you close it.",
     "Sending a house to a workplace in the overview now sends only the people in it who are out of work. If nobody there is idle, it sends them all, as before.",
     "A People list on every house: pick, person by person, where each one works. On a workplace the same list lets you send anyone home to look elsewhere. Your choices are kept in the save.",
+    "Fixed: laying a street beside a town wall turned the wall's pieces to face it, so the wall came apart into separate towers.",
     "Fixed: pulling down something that was burning left the fire standing on bare ground. Fires could also jump to the wrong heap when another one went out.",
   ]],
   ["Version 0.19", "More voices", [

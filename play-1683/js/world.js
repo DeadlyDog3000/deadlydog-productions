@@ -330,7 +330,7 @@ export class World {
     const add = (name, m, o) => { if (!lists.has(name)) lists.set(name, []); lists.get(name).push([m, o]); };
     this.baseY = this.baseY || new Map();
     for (const o of s.b) {
-      const cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, a = o.rot * Math.PI / 2 + (o.skew || 0); let y = -1e9;
+      const cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, a = o.kind === "wall" ? 0 : o.rot * Math.PI / 2 + (o.skew || 0); let y = -1e9;
       if (o.kind === "farm") y = L.height(cx - 5, cz - 7); else if (o.kind === "quay" || o.kind === "fishport") y = 0.35; else { for (const [u, v] of [[0, 0], [-1, -1], [1, 1], [-1, 1], [1, -1]]) y = Math.max(y, L.height(cx + u * o.w * 3, cz + v * o.d * 3)); y -= 0.12; if ((o.draft || o.plan)?.g) { for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) y = Math.max(y, L.height(cx + u * o.w * 1.95, cz + v * o.d * 1.95)); y += 0.03; } }
       o.y = y; o.cx = cx; o.cz = cz;
       o.top = null; o.pn = null; for (const [name, dx, dz, t] of shapesFor(o, hash)) { o.pn ||= name;

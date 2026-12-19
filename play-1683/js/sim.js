@@ -274,7 +274,7 @@ export class Sim {
   sides(i, j, w, d) { const n = [0, 0, 0, 0]; for (let a = 0; a < w; a++) { n[0] += this.onStreet(i + a, j + d); n[2] += this.onStreet(i + a, j - 1); } for (let a = 0; a < d; a++) { n[1] += this.onStreet(i + w, j + a); n[3] += this.onStreet(i - 1, j + a); } return n; }
   // when the streets change, whatever has its back to them turns to face them
   conform() {
-    const out = []; for (const o of this.b) { if (KINDS[o.kind].north || KINDS[o.kind].shore || o.kind === "farm") continue; const n = this.sides(o.i, o.j, o.w, o.d); if (n[o.rot]) continue; let best = -1; for (let q = 0; q < 4; q++) if (n[q] && (o.w === o.d || (q - o.rot) % 2 === 0) && (best < 0 || n[q] > n[best])) best = q; if (best >= 0) { o.rot = best; out.push(o); } }
+    const out = []; for (const o of this.b) { if (KINDS[o.kind].north || KINDS[o.kind].shore || o.kind === "farm" || o.kind === "wall") continue; const n = this.sides(o.i, o.j, o.w, o.d); if (n[o.rot]) continue; let best = -1; for (let q = 0; q < 4; q++) if (n[q] && (o.w === o.d || (q - o.rot) % 2 === 0) && (best < 0 || n[q] > n[best])) best = q; if (best >= 0) { o.rot = best; out.push(o); } }
     if (out.length) this.dirty = true; return out;
   }
   clear(i, j, quiet = false) {
