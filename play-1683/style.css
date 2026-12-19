@@ -125,3 +125,8 @@ body.loading #cover { background: radial-gradient(120% 90% at 50% 78%, #3a4a3e, 
 .found input,.found select{font:17px var(--name);color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;width:250px;padding:3px 0 5px}.found input:focus,.found select:focus{outline:none;border-bottom-color:var(--ink)}.found .seg{flex-wrap:wrap;justify-content:flex-end}
 .city{text-align:left;border-top:1px solid var(--line);padding:16px 0 18px}.city h3{font:24px var(--name);margin:0 0 6px}.city p{margin:0 0 12px;font-size:14.5px;line-height:1.5}
 #when{flex:none}#when b{white-space:nowrap}
+
+.jobs { display: grid; gap: 4px; margin-top: 6px; }
+.jobs > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.jobs select { flex: 0 1 58%; min-width: 0; font: inherit; font-size: 12px; color: inherit; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); border-radius: 4px; padding: 3px 4px; }
+.jobs select option { color: #1d1a16; }

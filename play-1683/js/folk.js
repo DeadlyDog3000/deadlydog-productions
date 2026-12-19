@@ -24,10 +24,10 @@ const facing = o => o.skew ? [Math.sin(o.rot * Math.PI / 2 + o.skew), Math.cos(o
 export class Folk {
   constructor(sim, saved) {
     this.sim = sim; this.all = []; this.by = new Map(); this.next = 1; this.trips = []; this.todo = []; this.k = 0; this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; this.roads = 0; this.fields = new Map(); this.near = new Map(); this.max = 420; this.day = 0; this.parked = [];
-    if (saved) { for (const [id, n, s, x, b, h, j, m, pa, ma, a, r] of saved.p) this.join({ id, n, s, x, b, h, j, m, pa, ma, a, r: r || undefined }); this.next = saved.next; this.year = saved.year || this.year; }
+    if (saved) { for (const [id, n, s, x, b, h, j, m, pa, ma, a, r, to] of saved.p) this.join({ id, n, s, x, b, h, j, m, pa, ma, a, r: r || undefined, to: to || undefined }); this.next = saved.next; this.year = saved.year || this.year; }
     this.settle(); this.morning();
   }
-  save() { return { next: this.next, year: this.year, p: this.all.map(p => [p.id, p.n, p.s, p.x, +p.b.toFixed(2), p.h, p.j, p.m, p.pa, p.ma, p.a, p.r || 0]) }; }
+  save() { return { next: this.next, year: this.year, p: this.all.map(p => [p.id, p.n, p.s, p.x, +p.b.toFixed(2), p.h, p.j, p.m, p.pa, p.ma, p.a, p.r || 0, p.to || 0]) }; }
   join(p) { p.at = p.h; p.v = (p.id * 0.618034) % 1; this.all.push(p); this.by.set(p.id, p); return p; }
   get now() { return this.sim.year + part(this.sim.season) / TURNS; }
   age(p) { return Math.floor(this.now - p.b); }
@@ -82,17 +82,17 @@ export class Folk {
     for (const p of this.all) if (p.h && room.get(p.h) < 0 && !p.m && now - p.b > 18) { room.set(p.h, room.get(p.h) + 1); p.h = 0; }       // (grown children make room first)
     for (const p of this.all) if (!p.h) { const kin = this.by.get(p.m) || this.by.get(p.ma) || this.by.get(p.pa); let to = kin?.h && room.get(kin.h) > -2 ? kin.h : 0; if (!to) { let best = -1e9; for (const [id, n] of room) { const v = n > 0 ? n * drawOf(at.get(id), s) : n; if (v > best) { best = v; to = id; } } } p.h = to; if (to) room.set(to, room.get(to) - 1); if (!p.trip && !at.has(p.at)) p.at = p.h; }
     const jobs = new Map(); for (const o of s.b) { const n = jobsOf(o); if (n) jobs.set(o.id, n); }
-    const can = p => now - p.b >= 14 && now - p.b < 66; for (const p of this.all) if (p.j) { const n = jobs.get(p.j); if (!n || !can(p)) p.j = 0; else jobs.set(p.j, n - 1); }
+    const can = p => now - p.b >= 14 && now - p.b < 66; for (const p of this.all) if (p.to && !jobs.has(p.to)) delete p.to; for (const p of this.all) if (p.j) { const n = jobs.get(p.j); if (!n || !can(p)) p.j = 0; else jobs.set(p.j, n - 1); }
     const open = [...jobs].filter(([, n]) => n > 0).map(([id, n]) => ({ o: at.get(id), n })); let hands = Math.round(this.all.length * 0.58) - this.all.filter(p => p.j).length;
-    for (const p of this.all) { if (hands <= 0 || !open.length) break; if (p.j || !can(p)) continue; const h = at.get(p.h); if (!h) continue; let b = h.sends ? open.find(v => v.o?.id === h.sends && v.n > 0) || null : null, bd = 1e9; if (!b) for (const v of open) { const d = Math.hypot(v.o.i - h.i, v.o.j - h.j); if (v.n > 0 && d < bd) { bd = d; b = v; } } if (!b) break; b.n--; p.j = b.o.id; hands--; }
+    for (const p of this.all) { if (hands <= 0 || !open.length) break; if (p.j || !can(p)) continue; const h = at.get(p.h); if (!h) continue; const sent = p.to || h.sends; let b = sent ? open.find(v => v.o?.id === sent && v.n > 0) || null : null, bd = 1e9; if (!b) for (const v of open) { const d = Math.hypot(v.o.i - h.i, v.o.j - h.j); if (v.n > 0 && d < bd) { bd = d; b = v; } } if (!b) break; b.n--; p.j = b.o.id; hands--; }
     // everybody works as near home as they can: a nearer place with room takes them, and two who would each be nearer in the other's place change over (a house the player has tied stays as it was sent)
     { const dist = (h, w) => Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), works = [...jobs.keys()].map(id => at.get(id)), room2 = new Map(open.map(v => [v.o.id, v.n])), by = new Map(), near = new Map();
       for (const p of this.all) if (p.j) (by.get(p.j) || by.set(p.j, []).get(p.j)).push(p);
       const nearOf = h => { let l = near.get(h.id); if (!l) near.set(h.id, l = works.map(w => [dist(h, w), w]).sort((a, b) => a[0] - b[0]).slice(0, 5)); return l; };
-      for (const p of this.all) { if (!p.j) continue; const h = at.get(p.h), w = at.get(p.j); if (!h || !w || h.sends) continue; const d0 = dist(h, w); if (d0 < 2.5) continue;
+      for (const p of this.all) { if (!p.j) continue; const h = at.get(p.h), w = at.get(p.j); if (!h || !w || h.sends || p.to) continue; const d0 = dist(h, w); if (d0 < 2.5) continue;
         for (const [d1, w1] of nearOf(h)) { if (d1 >= d0 - 1 || w1 === w) continue;
           if ((room2.get(w1.id) || 0) > 0) { room2.set(w1.id, room2.get(w1.id) - 1); room2.set(w.id, (room2.get(w.id) || 0) + 1); const l = by.get(w.id); l.splice(l.indexOf(p), 1); (by.get(w1.id) || by.set(w1.id, []).get(w1.id)).push(p); p.j = w1.id; break; }
-          const l1 = by.get(w1.id) || []; let q = null, gain = 1; for (const c of l1) { const hc = at.get(c.h); if (!hc || hc.sends) continue; const g = d0 + dist(hc, w1) - d1 - dist(hc, w); if (g > gain) { gain = g; q = c; } }
+          const l1 = by.get(w1.id) || []; let q = null, gain = 1; for (const c of l1) { const hc = at.get(c.h); if (!hc || hc.sends || c.to) continue; const g = d0 + dist(hc, w1) - d1 - dist(hc, w); if (g > gain) { gain = g; q = c; } }
           if (q) { const l = by.get(w.id); l[l.indexOf(p)] = q; l1[l1.indexOf(q)] = p; q.j = w.id; p.j = w1.id; break; } } } }
     const far = new Map(); for (const p of this.all) { const h = at.get(p.h), w = at.get(p.j); if (!h || !w) continue; const d = Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), e = far.get(p.h) || far.set(p.h, [0, 0]).get(p.h); p.far = d; e[0] += d; e[1]++; } for (const o of house) { const e = far.get(o.id); if (e) o.far = e[0] / e[1]; else delete o.far; }
     this.homes = new Map(); for (const p of this.all) if (p.h) { if (!this.homes.has(p.h)) this.homes.set(p.h, []); this.homes.get(p.h).push(p); }
@@ -102,11 +102,16 @@ export class Folk {
   }
   // the player ties a house to a place of work: its hands go there, and whoever held those places from elsewhere looks again
   assign(h, w) {
-    const now = this.now, can = p => now - p.b >= 14 && now - p.b < 66 && !(p.x && p.m && this.sim.age < 3 && !p.j); h.sends = w.id;
-    let free = jobsOf(w) - this.all.filter(p => p.j === w.id).length, n = 0; const others = this.all.filter(p => p.j === w.id && p.h !== h.id && this.at.get(p.h)?.sends !== w.id);
-    for (const p of this.all) { if (p.h !== h.id || !can(p)) continue; if (p.j === w.id) { n++; continue; } if (free <= 0) { const q = others.pop(); if (!q) break; q.j = 0; free++; } p.j = w.id; free--; n++; }
+    const mine = this.all.filter(p => p.h === h.id && this.able(p)), idle = mine.filter(p => !p.j && !p.to), go = idle.length ? idle : mine.filter(p => !p.to || p.to === w.id); if (!idle.length) h.sends = w.id;
+    let n = 0; for (const p of go) if (this.seat(p, w)) { n++; if (idle.length) p.to = w.id; }
     this.settle(); return n;
   }
+  // of an age to work, and free to
+  able(p) { const now = this.now; return now - p.b >= 14 && now - p.b < 66 && !(p.x && p.m && this.sim.age < 3 && !p.j); }
+  // one person into one place: if it is full, somebody nobody chose for it gives theirs up
+  seat(p, w) { if (p.j === w.id) return true; const held = this.all.filter(q => q.j === w.id); if (held.length >= jobsOf(w)) { const q = held.filter(q => q.to !== w.id && this.at.get(q.h)?.sends !== w.id).pop() || held.filter(q => q.to !== w.id).pop(); if (!q) return false; q.j = 0; } p.j = w.id; return true; }
+  // the player names where one person works (or, with nothing, leaves them to find the nearest work again)
+  place(p, w) { if (!w) { delete p.to; this.settle(); return true; } if (!this.able(p)) return false; const was = p.to; p.to = w.id; if (!this.seat(p, w)) { if (was) p.to = was; else delete p.to; return false; } this.settle(); return true; }
   // grown, able, wanting work and without it
   jobless() { let n = 0; for (const p of this.all) { if (p.j) continue; const a = this.age(p); if (a >= 16 && a < 62 && !(p.x && p.m && this.sim.age < 3)) n++; } return n; }
   trade(p) { const o = this.at.get(p.j); if (o) return TRADE[o.kind]?.[p.x] || "labourer"; const a = this.age(p); return a < 1 ? "a baby" : a < 14 ? "a child" : a >= 66 ? "past working" : p.x && p.m ? "keeps house" : "out of work"; }

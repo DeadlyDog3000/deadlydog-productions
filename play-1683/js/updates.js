@@ -1,5 +1,12 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.20", "Powder", [
+    "Explosions are done over. A white flash for an instant, a ragged ball of fire that reddens and is gone into its own smoke, sparks, beams and tiles and brick thrown out and tumbling, dust driven along the ground, and a column of smoke that keeps boiling up for some seconds. The ground jolts once and settles.",
+    "Open a building that is still going up and the drawing board shows the whole plan as it will be, with the scaffold faded to a ghost and the men stood down until you close it.",
+    "Sending a house to a workplace in the overview now sends only the people in it who are out of work. If nobody there is idle, it sends them all, as before.",
+    "A People list on every house: pick, person by person, where each one works. On a workplace the same list lets you send anyone home to look elsewhere. Your choices are kept in the save.",
+    "Fixed: pulling down something that was burning left the fire standing on bare ground. Fires could also jump to the wrong heap when another one went out.",
+  ]],
   ["Version 0.19", "More voices", [
     "The street has far more voices. Thirty-six new recordings: men and women greeting, grumbling, haggling, gossiping and calling across the street, pairs and small groups talking, more laughter, more children at play and more market cries.",
     "Fixed: choosing the entrance on the drawing board did nothing you could see. The door now moves where you click.",
