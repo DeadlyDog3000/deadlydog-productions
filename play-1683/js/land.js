@@ -40,6 +40,9 @@ const fbm = (x, y, s) => vnoise(x, y, s) * 0.55 + vnoise(x * 2.1, y * 2.1, s + 7
 export const PLACES = {
   london: { seed: 1666, P: { w: 1.4, hill: 2.2, hs: 170, wood: 0.68, far: 26, cx: 20, cz: -70, cr: 1.6, lakes: [] } },
   newyork: { seed: 1664, P: { w: 1, hill: 3, hs: 140, wood: 0.5, far: 20, cx: 0, cz: 70, cr: 0.8, lakes: [[38, -236, 23]] } },
+  paris: { seed: 1682, P: { w: 1.7, hill: 2.6, hs: 170, wood: 0.67, far: 24, cx: 20, cz: 10, cr: 1.8, lakes: [] } },
+  vienna: { seed: 1529, P: { w: 1.05, hill: 3.4, hs: 150, wood: 0.62, far: 46, cx: -30, cz: 40, cr: 1.7, lakes: [] } },
+  amsterdam: { seed: 1613, P: { w: 1, hill: 0.9, hs: 200, wood: 0.72, far: 6, cx: 0, cz: -90, cr: 1.9, lakes: [] } },
 };
 export class Land {
   // v 1 is the first valley, which towns founded before version 0.15 stand in. From v 2 on every seed is its own country:
@@ -68,6 +71,9 @@ export class Land {
   }
   river(x) { const P = this.P;
     if (this.place === "london") return 82 + 150 * (1 - smooth(-370, -120, x)) + 12 * Math.sin(x * 0.011 + 1) + 46 * smooth(120, 370, x);      // up from Lambeth, round the bend at Westminster, east past the Tower
+    if (this.place === "paris") return 8 + 0.0009 * x * x;                 // the Seine: in from the south-east, north through the middle of the city, out to the south-west
+    if (this.place === "vienna") return -215 + 0.28 * (x + 352);         // the arm of the Danube that runs under the north-east wall
+    if (this.place === "amsterdam") return -300;                          // the IJ, along the city's north front
     if (this.place === "newyork") return 308 - 420 * Math.pow(Math.abs(x) / 274, 3.2);       // the fairway round the Battery: the Hudson to the west, the East River to the east
     return P.z0 + P.a1 * Math.sin(x * P.f1 + this.ph) + P.a2 * Math.sin(x * P.f2 + this.ph * 2); }
   // how far from the middle of the nearest water, measured as the first river measured it: under 22 is water, 22 to 52 the bank
@@ -75,7 +81,12 @@ export class Land {
   // the main water's reach, on the same measure: a river's band, or at New York the sea all round the island's tip
   flow(x, z) { const P = this.P; if (!this.place) return Math.abs(z - this.river(x)) / P.w;
     if (this.place === "newyork") { const a = Math.abs(x) / 228, sl = 5.9 * Math.pow(a, 2.2); return Math.max(0, 22 + (262 - 420 * Math.pow(a, 3.2) - z) / Math.sqrt(1 + sl * sl) + (fbm(x / 34, z / 34, 77) - 0.5) * 12); }
-    const sl = (this.river(x + 2) - this.river(x - 2)) / 4; return Math.abs(z - this.river(x)) / Math.sqrt(1 + sl * sl) / P.w; }
+    if (this.place === "amsterdam") { const cz = -215, r = Math.hypot(x, z - cz); let d = 22 + (z - cz);                         // the IJ; the Damrak into the Dam; three canals in half rings round it; the Amstel coming up from the south
+      if (z > cz - 4) { for (const q of [92, 132, 172]) d = Math.min(d, 22 + Math.abs(r - q) - 7.5); if (z < -148) d = Math.min(d, 22 + Math.abs(x) - 8); if (r > 92) d = Math.min(d, 22 + Math.abs(x - 62 - (z + 80) * 0.22) - 9 + Math.max(0, -40 - z)); }
+      return Math.max(0, d); }
+    const sl = (this.river(x + 2) - this.river(x - 2)) / 4; let d = Math.abs(z - this.river(x)) / Math.sqrt(1 + sl * sl) / P.w;
+    if (this.place === "paris") for (const [cx, a, b] of [[40, 64, 15], [136, 34, 12]]) { const e = Math.hypot((x - cx) / a, (z - this.river(cx)) / b); if (e < 1) d = Math.max(d, 22 + (1 - e) * 60); }      // the Île de la Cité and the Île Saint-Louis
+    return d; }
   closed(x, z) { const P = this.P; let l = 1e9; for (const [lx, lz, q] of P.lakes) l = Math.min(l, Math.max(0, Math.hypot(x - lx, z - lz) + (fbm(x / 26, z / 26, this.seed + 21) - 0.5) * 14 - q + 22)); return l < this.flow(x, z); }
   wet(x, z) { const P = this.P; let d = this.flow(x, z); for (const [lx, lz, q] of P.lakes) d = Math.min(d, Math.max(0, Math.hypot(x - lx, z - lz) + (fbm(x / 26, z / 26, this.seed + 21) - 0.5) * 14 - q + 22)); return d; }
   // trees on a tile, 0..4: thick at the land's edges, with a clearing for the town

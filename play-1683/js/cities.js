@@ -1,5 +1,5 @@
-// The ready-built cities: London and New York as they stood in 1683, laid out from the old surveys
-// (Morgan's London of 1682; the Castello plan and the Miller plan for New York) on the real lie of their water.
+// The ready-built cities as they stood in 1683, laid out from the old surveys (Morgan's London of 1682; the Castello plan and the
+// Miller plan for New York; Bullet and Blondel's Paris of 1676; Suttinger's Vienna of the siege; de Wit's Amsterdam) on the real lie of their water.
 import { N, idx, inside, rng } from "./land.js";
 import { ready } from "./plan.js";
 
@@ -86,6 +86,94 @@ export const CITIES = {
       T.near("woodcutter", 41, 22, 5); T.near("woodcutter", 45, 12, 5);
       T.homes((i, j) => j > wallJ, (i, j) => R() < 0.9 ? { k: i > 47 && R() < 0.35 ? "shop" : "house", floors: R() < 0.55 ? 2 : 3, roof: R() < 0.8 ? "front" : "side", level: R() < 0.5 ? 1 : 2 } : null);
       T.homes((i, j) => j < wallJ && j > 22, () => R() < 0.3 ? { k: "cottage", shape: "block", floors: 1, roof: "side" } : null);
+    } },
+  paris: { name: "Paris", nation: "france", place: "paris", troops: 50, view: { x: 30, z: 0, dist: 220, pitch: 0.62, yaw: 0.3 }, gold: 26000, food: 4200, wood: 900, goods: 600,
+    text: "The largest city in Christendom after London: Notre-Dame on its island, the Louvre and the Halles on the right bank, the schools on the left, and the bridges between them.",
+    build(T, sim) {
+      const R = T.R, nb = i => T.bank(i, 20) - 1, sb = i => T.bank(i, 80, -1) + 1, W = 24, E = 68, Nn = 25, Ss = 68;       // the last dry row on each bank; the old walls
+      const along = (f, a, b) => { let pj = f(a); for (let i = a; i <= b; i++) { const j = f(i); T.street([i, pj], [i, j]); pj = j; } };
+      along(i => nb(i) - 2, W + 1, E - 1); along(i => sb(i) + 2, W + 1, E - 1);                                           // the quays
+      for (const j of [28, 31, 34, 37]) T.street([W + 1, j], [E - 1, j]);                                                 // Saint-Honoré and Saint-Antoine and the streets behind them
+      for (const i of [28, 33, 38, 42, 47, 51, 56, 60, 64]) T.street([i, 28], [i, nb(i) - 2]);
+      for (const j of [56, 59, 62, 65]) T.street([W + 1, j], [E - 1, j]);
+      for (const i of [28, 33, 38, 42, 47, 51, 56, 60, 64]) if (sb(i) + 2 < 65) T.street([i, sb(i) + 2], [i, 65]);
+      for (const i of [42, 47, 51]) T.street([i, nb(i) - 2], [i, sb(i) + 2]);                                               // the Pont Neuf; the Pont au Change and the Pont Saint-Michel; the Pont Notre-Dame and the Petit Pont
+      T.street([60, nb(60) - 2], [60, sb(60) + 2]);                                                                       // the Pont Marie and the Pont de la Tournelle, over the Île Saint-Louis
+      { const j0 = Math.round((nb(48) + sb(48)) / 2); for (let i = 40; i <= 57; i++) if (T.land(i, j0)) T.road(i, j0); for (let i = 58; i <= 64; i++) if (T.land(i, j0 + 2)) T.road(i, j0 + 2); }       // the streets of the islands
+      T.street([47, 28], [47, 8]); T.street([51, 28], [51, 10]); T.street([38, 28], [38, 14]); T.street([E - 1, 34], [82, 34]); T.street([W + 1, 31], [8, 31]); T.street([47, 65], [47, 80]); T.street([33, 65], [33, 76]);      // Saint-Denis, Saint-Martin, Montmartre, Saint-Antoine, Saint-Honoré, Saint-Jacques
+      T.wall([W, nb(W)], [W, Nn], [E, Nn], [E, nb(E)]); T.wall([W, sb(W)], [W, Ss], [E, Ss], [E, sb(E)]);
+      T.near("church", 54, Math.round((nb(54) + sb(54)) / 2), 2); T.near("townhall", 54, nb(54) - 3, 2); T.near("market", 44, 32, 2); T.near("market", 58, 35, 2); T.near("market", 45, 60, 2);
+      T.near("barracks", 66, 35, 3); T.near("monument", 30, nb(30) - 3, 3); T.near("monument", 45, Math.round((nb(45) + sb(45)) / 2), 2); T.near("garden", 27, 33, 3); T.near("garden", 40, 63, 3);
+      for (const [i, j] of [[40, 30], [49, 35], [57, 30], [62, 36], [35, 36], [44, 58], [50, 62], [36, 60], [58, 58], [48, 14], [76, 35], [14, 30], [61, 46]]) T.near("church", i, j, 3);
+      for (let i = 30; i < 66; i += 6) { T.near("quay", i, nb(i) - 1, 2); } for (const i of [36, 58]) T.near("quay", i, sb(i), 2); T.near("fishport", 26, sb(26), 3); T.near("fishport", 66, nb(66), 3);
+      for (const [i, j] of [[43, 35], [53, 30], [61, 32], [34, 30], [49, 58], [41, 62], [57, 62], [47, 20]]) T.near("inn", i, j, 3);
+      for (const [i, j] of [[30, 36], [39, 33], [55, 36], [63, 29], [66, 31], [30, 58], [37, 64], [54, 60], [62, 63], [66, 58], [48, 11], [52, 16], [78, 33], [12, 32]]) T.near("workshop", i, j, 3);
+      for (const [i, j] of [[46, 30], [58, 37], [52, 58]]) T.near("granary", i, j, 3);
+      for (const [i, j] of [[41, 36], [60, 30], [50, 31], [46, 63], [34, 58], [62, 60]]) T.near("watch", i, j, 3); T.near("firehouse", 48, 34, 3); T.near("school", 48, 61, 3); T.near("school", 52, 64, 3); T.near("infirmary", 52, Math.round((nb(52) + sb(52)) / 2) + 1, 2);
+      for (const [i, j] of [[27, 29], [65, 28], [29, 64], [63, 65]]) T.near("stables", i, j, 3);
+      for (const [i, j] of [[36, 12], [44, 6], [54, 8]]) T.near("mill", i, j, 4);
+      for (const [i, j] of [[34, 16], [42, 12], [50, 6], [56, 14], [62, 18], [28, 20], [44, 74], [52, 76], [36, 74], [60, 74], [74, 28], [10, 26]]) T.near("farm", i, j, 3);
+      const inRight = (i, j) => i > W && i < E && j > Nn && j <= nb(i), inLeft = (i, j) => i > W && i < E && j < Ss && j >= sb(i), isle = (i, j) => j > nb(i) && j < sb(i);
+      T.homes(inRight, (i, j) => ({ k: j === 30 || j === 32 || j === 33 || R() < 0.3 ? "shop" : R() < 0.14 ? "lodging" : "house", floors: R() < 0.2 ? 3 : R() < 0.8 ? 4 : 5, roof: R() < 0.35 ? "front" : "side", level: R() < 0.55 ? 2 : 3 }));
+      T.homes(isle, () => ({ k: R() < 0.35 ? "shop" : "house", floors: R() < 0.5 ? 4 : 5, roof: "side", level: 2 }));
+      T.homes(inLeft, () => ({ k: R() < 0.22 ? "shop" : R() < 0.25 ? "lodging" : "house", floors: R() < 0.4 ? 3 : 4, roof: R() < 0.3 ? "front" : "side", level: R() < 0.6 ? 2 : 3 }));
+      T.homes((i, j) => (j <= Nn && j > 6) || j >= Ss || i <= W || i >= E, () => R() < 0.55 ? { k: R() < 0.5 ? "cottage" : "house", shape: "block", floors: 1 + (R() < 0.5), roof: "side" } : null);       // the faubourgs
+    } },
+  vienna: { name: "Vienna", nation: "austria", place: "vienna", troops: 80, view: { x: -30, z: 40, dist: 200, pitch: 0.62, yaw: 0.5 }, gold: 16000, food: 3000, wood: 800, goods: 400,
+    text: "The year of the siege. The city sits tight inside its bastioned wall under the arm of the Danube, St Stephen's in the middle of it, with open ground all round where the suburbs were cleared for the guns.",
+    build(T, sim) {
+      const R = T.R, W = 27, E = 53, Nn = 37, Ss = 62, c = 0, ci = 40, cj = 49;
+      const ring = [[W + c, Nn], [E - c, Nn], [E, Nn + c], [E, Ss - c], [E - c, Ss], [W + c, Ss], [W, Ss - c], [W, Nn + c], [W + c, Nn]];
+      for (const j of [42, 45, 49, 52, 56]) T.street([W + 2, j], [E - 2, j]);
+      for (const i of [33, 36, 40, 44, 47]) T.street([i, Nn + 2], [i, Ss - 2]);
+      T.street([W + 2, Nn + 3], [W + 2, Ss - 3]); T.street([E - 2, Nn + 3], [E - 2, Ss - 3]); T.street([W + 3, Nn + 2], [E - 3, Nn + 2]); T.street([W + 3, Ss - 2], [E - 3, Ss - 2]);
+      T.street([40, Ss - 2], [40, 84]); T.street([W + 2, 52], [6, 52]); T.street([E - 2, 46], [70, 46], [70, 60], [84, 60]); T.street([33, Nn + 2], [33, 30], [22, 30], [22, 14]);       // the Carinthian gate and the road south; the Burgtor and the road west; the Stubentor; the Schottentor
+      { const b = T.bank(47, Nn, -1); T.street([47, Nn + 2], [47, Math.max(2, T.bank(47, b, -1) - 9)]); const n = T.bank(47, 0) - 3; T.street([40, n], [56, n]); T.street([52, n], [52, Math.max(2, n - 8)]); }       // the Red Tower gate, the bridge and the Leopoldstadt beyond
+      T.wall(...ring);
+      for (const [i, j] of [[W, Nn], [E, Nn], [E, Ss], [W, Ss]]) { T.wall([i - 1, j - 1], [i + 1, j - 1]); T.wall([i - 1, j + 1], [i + 1, j + 1]); T.wall([i - 1, j], [i - 1, j]); T.wall([i + 1, j], [i + 1, j]); }       // the corner bastions
+      for (const [i, j, h] of [[E + 1, 44, 0], [E + 1, 55, 0], [W - 1, 44, 0], [W - 1, 57, 0], [36, Nn - 1, 1], [44, Ss + 1, 1], [34, Ss + 1, 1]]) h ? T.wall([i - 1, j], [i + 1, j]) : T.wall([i, j - 1], [i, j + 1]);       // and the ravelins between them       // the bastions
+      T.near("church", 41, 48, 2); T.near("townhall", 32, 53, 2); T.near("market", 37, 47, 2); T.near("market", 45, 44, 2); T.near("market", 36, 41, 2); T.near("barracks", 34, 39, 3); T.near("barracks", 49, 57, 3); T.near("monument", 38, 48, 2); T.near("garden", 30, 56, 3);
+      for (const [i, j] of [[31, 44], [46, 51], [35, 56], [48, 41], [42, 57], [22, 28], [50, T.bank(50, 0) - 5], [40, 70]]) T.near("church", i, j, 3);
+      for (const i of [44, 50]) T.near("quay", i, T.bank(i, Nn, -1) + 1, 3); T.near("fishport", 56, T.bank(56, 0) - 1, 3);
+      for (const [i, j] of [[38, 45], [43, 51], [34, 50], [48, 47], [45, 56], [31, 41]]) T.near("inn", i, j, 3);
+      for (const [i, j] of [[29, 47], [37, 57], [46, 41], [50, 53], [43, 40], [32, 58], [54, T.bank(54, 0) - 4], [42, 72], [38, 76], [12, 51], [74, 59]]) T.near("workshop", i, j, 3);
+      for (const [i, j] of [[35, 44], [47, 54]]) T.near("granary", i, j, 3);
+      for (const [i, j] of [[39, 42], [44, 49], [33, 47], [48, 59], [29, 40]]) T.near("watch", i, j, 3); T.near("firehouse", 42, 45, 3); T.near("school", 46, 47, 3); T.near("infirmary", 30, 50, 3);
+      for (const [i, j] of [[29, 59], [50, 39], [42, 68]]) T.near("stables", i, j, 3);
+      T.near("mill", 60, T.bank(60, 80, -1) + 2, 4); T.near("mill", 20, 26, 4);
+      for (const [i, j] of [[10, 48], [14, 56], [8, 58], [36, 78], [46, 78], [44, 70], [76, 56], [80, 64], [72, 66], [18, 20], [26, 16], [60, 70], [20, 70]]) T.near("farm", i, j, 3); T.near("woodcutter", 6, 44, 5); T.near("woodcutter", 16, 40, 5);
+      const inside2 = (i, j) => { const dx = Math.min(i - W, E - i), dz = Math.min(j - Nn, Ss - j); return dx > 0 && dz > 0 && dx + dz > c; };
+      T.homes(inside2, (i, j) => ({ k: j === 48 || j === 50 || R() < 0.28 ? "shop" : R() < 0.15 ? "lodging" : "house", floors: R() < 0.25 ? 3 : R() < 0.8 ? 4 : 5, roof: R() < 0.3 ? "front" : "side", level: R() < 0.5 ? 2 : 3 }));
+      T.homes((i, j) => !inside2(i, j) && (i < W - 6 || i > E + 6 || j < Nn - 6 || j > Ss + 6), () => R() < 0.5 ? { k: R() < 0.55 ? "cottage" : "house", shape: "block", floors: 1 + (R() < 0.4), roof: "side" } : null);       // the suburbs, back from the glacis
+    } },
+  amsterdam: { name: "Amsterdam", nation: "dutch", place: "amsterdam", troops: 30, view: { x: 0, z: -110, dist: 220, pitch: 0.66, yaw: 0 }, gold: 30000, food: 3600, wood: 700, goods: 900,
+    text: "The richest town in the world, built on piles: the Dam and its new town hall, the harbour on the IJ thick with masts, and three great canals in half rings with the merchants' tall gables along them.",
+    build(T, sim) {
+      const R = T.R, ci = 43.5, cj = 16.6, pt = (r, a) => [Math.round(ci + r * Math.cos(a) - 0.5), Math.round(cj + r * Math.sin(a) - 0.5)], PI = Math.PI;
+      const line = (p, q) => { let [i, j] = p; const [a, b] = q; let e = 0; const di = Math.abs(a - i), dj = Math.abs(b - j); for (;;) { if (j >= 19) T.road(i, j); if (i === a && j === b) break; if (e * 2 < di - dj + 1 && i !== a || j === b) { i += Math.sign(a - i); e += dj; } else { j += Math.sign(b - j); e -= di; } } };       // a street that runs at a slant, a step at a time
+      const arc = r => { const n = Math.ceil(r * Math.PI / 1.5); let p = pt(r, 0); for (let k = 1; k <= n; k++) { const q = pt(r, Math.PI * k / n); line(p, q); p = q; } };
+      T.street([17, 19], [70, 19]);                                                                                       // the harbour front
+      for (const r of [6.5, 14, 19, 24.3]) arc(r);                                                                     // round the Dam, and one street between each pair of canals and outside the last
+      for (const a of [0.42, 0.8, 1.18, PI / 2, PI - 1.18, PI - 0.8, PI - 0.42]) line(pt(6.5, a), pt(24.3, a));              // out over the bridges
+      T.street([41, 19], [41, 25]); T.street([46, 19], [46, 25]);                                                         // the Nieuwendijk and the Warmoesstraat either side of the Damrak
+      T.street(pt(24.3, PI / 2), [43, 62]); T.street(pt(24.3, 0.42), [78, 30]); T.street(pt(24.3, PI - 0.42), [8, 30]);
+      { let p = null; for (let k = 0; k <= 40; k++) { const q = pt(26.6, 0.03 + (PI - 0.06) * k / 40); if (p) T.wall(p, q); p = q; } }
+      T.near("townhall", 42, 23, 4); T.near("church", 39, 22, 4); T.near("market", 47, 22, 4); T.near("church", 49, 21, 4); T.near("market", 44, 27, 4); T.near("market", 36, 27, 4); T.near("barracks", 62, 21, 4);
+      for (const [r, a] of [[11.6, 0.5], [16.4, 1.1], [21.6, 0.3], [11.6, 2.5], [16.4, 2.0], [21.6, 2.8], [21.6, 1.57]]) { const q = pt(r, a); T.near("church", q[0], q[1], 3); }
+      for (let i = 19; i < 70; i += 4) if (i < 41 || i > 46) T.near("quay", i, 17, 1); T.near("fishport", 14, 17, 3); T.near("fishport", 73, 17, 3);
+      for (const [r, a] of [[5, 0.6], [5, 2.5], [8, 1.2], [8, 2.0], [12, 0.2], [12, 2.9], [16.5, 0.7], [16.5, 2.4], [21.5, 1.3]]) { const q = pt(r, a); T.near("inn", q[0], q[1], 3); }
+      for (const [r, a] of [[5, 1.5], [8, 0.4], [8, 2.7], [11.5, 1.0], [11.5, 2.1], [16.5, 0.3], [16.5, 1.57], [16.5, 2.8], [21.5, 0.7], [21.5, 1.9], [21.5, 2.5], [25, 1.0], [25, 2.2], [14, 0.05], [14, 3.1]]) { const q = pt(r, a); T.near("workshop", q[0], q[1], 3); }
+      for (const [r, a] of [[7, 0.15], [7, 3.0], [12, 1.57], [20, 0.1], [20, 3.05]]) { const q = pt(r, a); T.near("granary", q[0], q[1], 3); }
+      for (const [r, a] of [[4, 1.0], [8, 1.6], [12, 0.7], [12, 2.4], [16.5, 1.3], [21.5, 0.5], [21.5, 2.2]]) { const q = pt(r, a); T.near("watch", q[0], q[1], 3); }
+      { const q = pt(8, 0.9); T.near("firehouse", q[0], q[1], 3); const q2 = pt(12, 1.9); T.near("school", q2[0], q2[1], 3); const q3 = pt(16.5, 1.8); T.near("infirmary", q3[0], q3[1], 3); const q4 = pt(21.5, 1.0); T.near("garden", q4[0], q4[1], 3); }
+      for (const [r, a] of [[25, 0.4], [25, 2.7], [25, 1.57]]) { const q = pt(r, a); T.near("stables", q[0], q[1], 3); }
+      for (const [r, a] of [[29, 0.3], [29, 0.9], [29, 1.4], [29, 1.9], [29, 2.5], [29, 2.9]]) { const q = pt(r, a); T.near("mill", q[0], q[1], 3); }                 // the windmills on the bastions
+      for (const [i, j] of [[43, 56], [47, 60], [38, 60], [74, 42], [80, 38], [10, 42], [6, 36], [30, 54], [58, 56], [66, 50], [20, 50]]) T.near("farm", i, j, 3);
+      const rad = (i, j) => Math.hypot(i + 0.5 - ci, j + 0.5 - cj);
+      T.homes((i, j) => rad(i, j) < 10, () => ({ k: R() < 0.45 ? "shop" : R() < 0.15 ? "lodging" : "house", floors: R() < 0.3 ? 3 : R() < 0.85 ? 4 : 5, roof: "front", level: R() < 0.5 ? 2 : 3 }));
+      T.homes((i, j) => rad(i, j) >= 10 && rad(i, j) < 20, () => ({ k: R() < 0.2 ? "shop" : R() < 0.25 ? "villa" : "house", floors: R() < 0.6 ? 4 : 5, roof: "front", level: 3 }));             // the canal houses
+      T.homes((i, j) => rad(i, j) >= 20 && rad(i, j) < 26, () => R() < 0.9 ? { k: R() < 0.25 ? "shop" : R() < 0.3 ? "lodging" : "house", floors: R() < 0.5 ? 2 : 3, roof: "front", level: 2 } : null);       // the Jordaan and the outer quarters
+      T.homes((i, j) => rad(i, j) >= 27, () => R() < 0.4 ? { k: "cottage", shape: "block", floors: 1, roof: "side" } : null);
     } },
 };
 
