@@ -42,7 +42,7 @@ function menu() {
 }
 // a new town: its name, the crown it answers to, and the ground it stands on
 const TOWN_NAMES = ["Altenwerder", "Marschhafen", "Lindenbruck", "Sankt Jakob", "Hohenfurt", "Weidenau", "Kronstade", "Elbmark", "Neuhaven", "Steinbeck", "Rosenau", "Bergholm", "Eschenfeld", "Westerkoog"];
-const GROUNDS = [[null, "Open country"], ["london", "The Thames at London"], ["newyork", "Manhattan"]];
+const GROUNDS = [[null, "Open country"], ["london", "The Thames at London"], ["newyork", "Manhattan"], ["paris", "The Seine at Paris"], ["vienna", "The Danube at Vienna"], ["amsterdam", "The IJ at Amsterdam"]];
 function founding() {
   let place = null; const name = el("input", { value: TOWN_NAMES[Math.floor(Math.random() * TOWN_NAMES.length)], maxLength: 26, spellcheck: false }), nat = el("select", {}, ...NATIONS.map(n => el("option", { value: n[0], textContent: n[1] }))), seg = el("div", { className: "seg" });
   const draw = () => { seg.textContent = ""; for (const [k, t] of GROUNDS) seg.append(el("button", { textContent: t, className: k === place ? "on" : "", onclick: () => { snd.play("quill", 0.3); place = k; draw(); } })); }; draw();
