@@ -30,7 +30,7 @@
 - **Sounds** (`art/sfx/hoof_*, snort_*, doorOpen_*, stStone_*, stDirt_*, knock_*, goat_*`): from Reckoning's foley, DeadlyDog Productions' own (recorded, or made with ElevenLabs' sound generation).
 - **Red deer** (`models/deer.glb`): by Čestmír Dammer for Kelgar, CC0, https://opengameart.org/users/cdmir, as prepared for Reckoning.
 - **Button clicks** (`js/clicks.js`): made in code for Peacekeeper, DeadlyDog Productions' own.
-- **Talk and laughter** (`art/sfx/talkM_*, talkF_*, talkX_*, laugh_*`): made for this game with ElevenLabs' sound generation, DeadlyDog Productions' own. Indistinct speech, no words.
+- **Talk and laughter** (`art/sfx/talkM_*, talkF_*, talkX_*, laugh_*, kids_*, hawker_*, cough_*, sneeze_*, whistle_*, hum_*, baby_*`): made for this game with ElevenLabs' sound generation, DeadlyDog Productions' own. Indistinct speech, no words.
 - **Hare** (`models/hare.glb`): by Čestmír Dammer for Kelgar, CC0, https://opengameart.org/users/cdmir, as prepared for Reckoning.
 - **Dog** (`models/dog.glb`): the grey wolf from Reckoning, "Wolf (Demo Free Download)" by WildMesh 3D, CC BY 4.0, https://sketchfab.com/3d-models/wolf-demo-free-download-9c3b7bd670484193a744e0d23002d9e1. Thinned, its walk made for Reckoning; browned here to stand for a town dog.
 - **Red fox** (`models/fox.glb`): "Fox" by Alexei Ostapenko, CC BY 4.0, https://sketchfab.com/3d-models/fox-4e37c303f8a241aaa2511bd9f3019273. Thinned; its walk made for Reckoning.

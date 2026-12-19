@@ -1,5 +1,10 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.19", "More voices", [
+    "The street has far more voices. Thirty-six new recordings: men and women greeting, grumbling, haggling, gossiping and calling across the street, pairs and small groups talking, more laughter, more children at play and more market cries.",
+    "Fixed: choosing the entrance on the drawing board did nothing you could see. The door now moves where you click.",
+    "And the smaller noises people make: a cough, a sneeze, somebody whistling or humming as they go by, a baby crying behind a wall at night.",
+  ]],
   ["Version 0.18", "Builders", [
     "Building takes time. A new building is a site first: the ground staked out and the trenches dug, then the walls going up inside a scaffold with the bare frame and rafters standing above them, then the roof, then a green bough on the ridge when the last tile is on. A cottage takes a day of daylight, a big house two or three, a church or a town hall longer. Nothing lives or works in it until it is done.",
     "You can watch the men at it: digging, hammering along the scaffold a bay at a time, sawing at the trestles, walking timber from the stack to the hoist and hauling it up to the man at the top. Every hammer blow, saw stroke and spade is heard as it lands, louder the nearer you are.",
