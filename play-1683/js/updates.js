@@ -15,6 +15,7 @@ export const UPDATES = [
     "A street no longer looks like one house built over and over: each crown's builders choose among several wall colours and roofs, keep their own gables, dormers and shutters, and in England, France and Austria some still build in timber.",
     "Defence is a kind of building now, under Build, with the barracks, the wall and the soldiers. A wall is drawn like a street: drag and a line shows where it will stand and what it costs, let go and it is built, anywhere on dry ground, street or no street.",
     "Three more cities to govern, and to found a town of your own on: Paris, with Notre-Dame on its island and the bridges across the Seine; Vienna in the year of the siege, tight inside its bastioned wall under the arm of the Danube; and Amsterdam, with the harbour on the IJ and three canals in half rings round the Dam.",
+    "Rain puts fires out. On a wet day a burning building is far likelier to go out and far less likely to catch its neighbours; snow on the roofs helps a little.",
     "Upkeep falls due every third day instead of every day, so debt builds a good deal more slowly.",
     "Difficulty. Founding a town or taking a city asks how hard: gentle, fair or harsh. It sets the starting purse, the upkeep, the crown's dues and how often raiders come.",
     "Faster. Everything fixed to a wall (window frames, glass, timbers, sills) is drawn with only the faces that can be seen. A drawn house is about half the work it was, and a large town runs about twice as fast.",

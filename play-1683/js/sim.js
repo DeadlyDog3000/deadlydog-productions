@@ -294,16 +294,18 @@ export class Sim {
   // fire: a building that has caught burns for up to three days. Each day it may catch what stands against it, and each day the engine or the bucket line may put it out;
   // left alone it burns to the ground. A blaze tires: after its first days nothing new catches, so every fire goes out in time.
   ignite(o) { if (!o || o.fire || o.draft || KINDS[o.kind].prop || o.kind === "lot") return false; o.fire = 1; this.blaze ||= { t: 0, lost: 0, saved: 0, dead: 0 }; this.on("alight", o); this.dirty = true; return true; }
+  // how hard it rains today, 0 to 1 (the same reckoning the sky is drawn from), and a little for snow lying on the roofs
+  rain() { const S = this.season, key = this.year * 7 + S, h = hash(key, 77, this.land.seed); if (S === WINTER) return h < 0.6 ? 0.2 : 0; return this.year > 1683 && h < [0.3, 0.32, 0.2, 0.16, 0.24, 0.36][S] ? 0.35 + hash(key, 80, this.land.seed) * 0.65 : 0; }
   burnOn(R) {
-    const B = this.blaze; if (!B) return; B.t++;
+    const B = this.blaze; if (!B) return; B.t++; const wet = this.rain(); if (wet > 0.3) B.rain = 1;
     for (const o of this.b.filter(o => o.fire)) {
-      if (R() < (o.serv?.firehouse ? 0.62 : this.has("firehouse") ? 0.32 : 0.22)) { o.fire = 0; o.shaken = Math.max(o.shaken || 0, 14); B.saved++; this.gold -= 20; this.book("events", -20); this.on("doused", o); continue; }
+      if (R() < Math.min(0.97, (o.serv?.firehouse ? 0.62 : this.has("firehouse") ? 0.32 : 0.22) + wet * 0.6)) { o.fire = 0; o.shaken = Math.max(o.shaken || 0, 14); B.saved++; this.gold -= 20; this.book("events", -20); this.on("doused", o); continue; }
       if (o.fire >= 3) { B.lost++; if (o.kind === "house" && this.cap) { const dead = Math.min(this.pop, Math.round(capOf(o) * Math.min(1, this.pop / this.cap) * (0.03 + R() * 0.1))); if (dead) { this.pop -= dead; B.dead = (B.dead || 0) + dead; this.moodShock -= Math.min(4, dead * 0.25); } } this.on("fire", o); this.clear(o.i, o.j, true); this.moodShock -= 0.8; continue; }
-      o.fire++; const tire = Math.max(0, 1 - (B.t - 1) / 5); if (!tire) continue;
+      o.fire++; const tire = Math.max(0, 1 - (B.t - 1) / 5) * (1 - wet * 0.85); if (!tire) continue;
       for (const n of this.b) { if (n.fire || n.draft || KINDS[n.kind].prop || n.kind === "lot") continue; const gap = Math.max(n.i - (o.i + o.w), o.i - (n.i + n.w), n.j - (o.j + o.d), o.j - (n.j + n.d), 0); if (gap > 1) continue;
         if (R() < (gap ? 0.07 : 0.2) * tire * (n.tier <= 1 ? 1.3 : n.tier === 2 ? 1 : 0.6) * (n.serv?.firehouse ? 0.35 : 1)) this.ignite(n); }
     }
-    if (!this.b.some(o => o.fire)) { this.say("The fire is out", B.lost ? `${B.lost === 1 ? "One building" : B.lost + " buildings"} burned to the ground${B.saved ? `, and ${B.saved} ${B.saved === 1 ? "was" : "were"} saved` : ""}.${B.dead ? ` ${B.dead === 1 ? "One person" : B.dead + " people"} died in it.` : " Everyone got out."}` : "Nothing was lost but a roof or two.", B.lost ? "bad" : ""); this.blaze = null; }
+    if (!this.b.some(o => o.fire)) { this.say("The fire is out", B.lost ? `${B.lost === 1 ? "One building" : B.lost + " buildings"} burned to the ground${B.saved ? `, and ${B.saved} ${B.saved === 1 ? "was" : "were"} saved` : ""}.${B.rain ? " The rain did as much as the buckets." : ""}${B.dead ? ` ${B.dead === 1 ? "One person" : B.dead + " people"} died in it.` : " Everyone got out."}` : B.rain ? "The rain put it out before it took hold. Nothing was lost but a roof or two." : "Nothing was lost but a roof or two.", B.lost ? "bad" : ""); this.blaze = null; }
     this.dirty = true;
   }
   shock(o, big) {
