@@ -1,0 +1,184 @@
+// The people of the town, every one of them: a name, an age, a home, a trade, a family, and something to do today.
+// The books (sim.js) say how many there are; this says who they are. Nothing here draws.
+import { N, TILE, HALF, idx, inside, tx } from "./land.js";
+import { KINDS, TURNS, capOf, jobsOf, drawOf } from "./sim.js";
+import { typeOf, doorOf } from "./plan.js";
+// what a day's work brings home, against a farmhand's
+const WAGE = { watch: 1.3, firehouse: 1.3, stables: 1.2, granary: 1.1, school: 1.8, inn: 1.5, mill: 1.4, farm: 1, woodcutter: 1, factory: 0.95, brickworks: 1, gasworks: 1.2, garden: 1, quay: 1.2, station: 1.5, church: 1.3, workshop: 1.7, market: 1.6, house: 1.9, infirmary: 2, townhall: 2.4 };
+export const INCOME = ["poor", "getting by", "comfortable", "rich"];
+
+const MEN = "Johann Hans Peter Jakob Matthias Georg Heinrich Caspar Andreas Martin Christian Lorenz Paul Anton Franz Joachim Conrad Nikolaus Friedrich Ludwig Daniel Tobias Simon Wilhelm".split(" ");
+const WOMEN = "Anna Maria Catharina Margaretha Elisabeth Dorothea Barbara Christina Magdalena Ursula Sophia Regina Agnes Gertrud Charlotte Johanna Susanna Helena Clara Friederike Martha Rosina Eva Luise".split(" ");
+const NAMES = "Behrens Krüger Lindner Vogt Hartmann Brandt Schröder Reimers Kessler Lorentz Albrecht Möller Fiedler Petersen Ritter Jansen Busch Engel Winkler Thiele Seidel Pohl Böhme Arndt Koch Steffens Harms Falk Ebert Roth Wulff Ahrens Zander Maurer Kramer Stein Hagen Grote Dietz Rademacher Sommer Nagel Friese Haupt Lange Wegener Töpfer Claussen".split(" ");
+const TRADE = { watch: ["watchman", "lock-up keeper"], firehouse: ["engine man", "engine house keeper"], stables: ["ostler", "stable maid"], granary: ["granary keeper", "granary keeper"], school: ["schoolmaster", "schoolmistress"], inn: ["tapster", "serving maid"], mill: ["miller", "miller's maid"], farm: ["farmhand", "dairymaid"], woodcutter: ["woodcutter", "woodcutter"], market: ["stallkeeper", "stallkeeper"], workshop: ["smith", "weaver"], church: ["sexton", "almswoman"], quay: ["porter", "net-mender"], townhall: ["clerk", "housekeeper"], brickworks: ["brickmaker", "brickmaker"], infirmary: ["surgeon's man", "nurse"], garden: ["gardener", "gardener"], factory: ["mill hand", "mill hand"], gasworks: ["stoker", "stoker"], station: ["railway porter", "ticket clerk"], house: ["shopkeeper", "shopkeeper"] };
+const ERRAND = { monument: ["to see the monument", "by the monument", 0.5], school: ["to school", "at school", 0], inn: ["to the inn", "at the inn", 0.5], market: ["to the market", "at the market", 4], well: ["to fetch water", "at the well", 2], church: ["to church", "at church", 2], garden: ["to the gardens", "in the gardens", 3], infirmary: ["to the infirmary", "at the infirmary", 0.4], house: ["to visit friends", "visiting friends", 1.4], shop: ["to the shop for the dinner", "in the shop, buying", 3.2], stables: ["to the stables to hire a carriage", "at the stables", 0] };
+const ek = o => o.kind === "house" && o.plan?.k === "shop" ? "shop" : o.kind;         // (a shop house is a shop to everybody who doesn't live in it)
+const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], pick = a => a[Math.floor(Math.random() * a.length)], R = Math.random;
+export const BOARD = 1.8;                                     // seconds to climb up or down
+const TRAITS = ["cheerful", "dour", "pious", "thrifty", "a great talker", "quick to anger", "bookish", "open-handed", "shy", "proud", "a dreamer", "fond of a drink", "hard-working", "idle when not watched", "kind", "sharp at a bargain", "nervous", "stubborn", "merry", "full of old stories"];
+const ROLES = { mayor: "Mayor of the town", poet: "The town's ballad-maker", preacher: "Preaches at the market cross", quack: "Sells a cordial against every ill", miser: "Said to be rich, and never spends a farthing", thief: "Said to live by thieving" };
+export const WALK = 6.4, DRIVE = 16, FAR = 12;                // metres a second at ordinary speed; tiles beyond which people ride
+const OUTDOORS = { monument: 1, inn: 1, market: 1, well: 1, garden: 1 };         // where you can see them once they're there
+
+const facing = o => o.skew ? [Math.sin(o.rot * Math.PI / 2 + o.skew), Math.cos(o.rot * Math.PI / 2 + o.skew)] : D4[o.rot];      // which way its door looks
+export class Folk {
+  constructor(sim, saved) {
+    this.sim = sim; this.all = []; this.by = new Map(); this.next = 1; this.trips = []; this.todo = []; this.k = 0; this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; this.roads = 0; this.fields = new Map(); this.near = new Map(); this.max = 420; this.day = 0; this.parked = [];
+    if (saved) { for (const [id, n, s, x, b, h, j, m, pa, ma, a, r] of saved.p) this.join({ id, n, s, x, b, h, j, m, pa, ma, a, r: r || undefined }); this.next = saved.next; this.year = saved.year || this.year; }
+    this.settle(); this.morning();
+  }
+  save() { return { next: this.next, year: this.year, p: this.all.map(p => [p.id, p.n, p.s, p.x, +p.b.toFixed(2), p.h, p.j, p.m, p.pa, p.ma, p.a, p.r || 0]) }; }
+  join(p) { p.at = p.h; p.v = (p.id * 0.618034) % 1; this.all.push(p); this.by.set(p.id, p); return p; }
+  get now() { return this.sim.year + this.sim.season / TURNS; }
+  age(p) { return Math.floor(this.now - p.b); }
+  person(o) { const p = { id: this.next++, x: 0, b: 0, h: 0, j: 0, m: 0, pa: 0, ma: 0, a: 0, ...o }; p.n = pick(p.x ? WOMEN : MEN); p.s ||= pick(NAMES); return this.join(p); }
+  drop(p, dead) { p.gone = 1; const w = this.by.get(p.m); if (w) w.m = 0; this.by.delete(p.id); if (p.trip) p.trip.done = 1; }
+
+  // ---- a turn: people are born, marry, age, die, arrive and leave, and the count comes out as the books have it
+  turn() {
+    const s = this.sim, now = this.now, n0 = this.all.length, yr = 1 / TURNS, old = p => now - p.b, Y = this.year; if (s.season === 0) this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; const T = this.year;
+    const want = Math.round(s.pop), ease = [0, 1, 0.9, 0.8, 0.65][s.age], risk = a => (a < 1 ? 0.14 : a < 14 ? 0.012 : a < 50 ? 0.008 : a < 60 ? 0.025 : a < 70 ? 0.07 : a < 80 ? 0.16 : 0.35) * ease * yr;
+    for (const p of this.all) if (R() < risk(old(p))) { this.drop(p); T.died++; }
+    this.all = this.all.filter(p => !p.gone);
+    // sweethearts
+    const free = [[], []]; for (const p of this.all) if (!p.m && old(p) > 19 && old(p) < 45) free[p.x].push(p);
+    for (const w of free[1]) if (R() < 0.05) { const h = free[0].find(q => !q.m && q.s !== w.s && Math.abs(q.b - w.b) < 12); if (h) { h.m = w.id; w.m = h.id; w.s = h.s; w.h = h.h; T.wed++; } }
+    let short = want - this.all.length;
+    if (short > 0) for (const w of this.all.slice()) { if (short <= 0) break; if (!w.x || !w.m || old(w) < 19 || old(w) > 42 || R() > 0.26 * yr * 2.2) continue; const h = this.by.get(w.m); this.person({ x: R() < 0.5 ? 1 : 0, s: w.s, b: now, h: w.h, pa: h?.id || 0, ma: w.id }); T.born++; short--; }
+    while (short > 0) {                                     // newcomers, a family at a time
+      const b = now - 20 - R() * 16, s1 = pick(NAMES), a = this.person({ b, s: s1, a: s.year }); short--; T.came++; if (short <= 0 || R() < 0.25) continue; const w = this.person({ x: 1, b: b + R() * 5, s: s1, a: s.year, m: a.id }); a.m = w.id; short--; T.came++;
+      for (let k = Math.floor(R() * 3); k-- && short > 0; short--, T.came++) this.person({ x: R() < 0.5 ? 1 : 0, b: now - R() * Math.min(13, now - w.b - 18 || 1), s: s1, a: s.year, pa: a.id, ma: w.id });
+    }
+    if (short < 0) for (const p of this.all.slice().sort(() => R() - 0.5)) { if (short >= 0) break; const sick = want < n0 * 0.95 && R() < 0.5; this.drop(p); short++; T[sick ? "died" : "left"]++; }
+    this.all = this.all.filter(p => !p.gone); this.settle(); this.notables();
+  }
+  // what somebody is like, for life
+  trait(p) { return TRAITS[Math.floor(((p.id * 0.7071 + 0.31) % 1) * TRAITS.length)]; }
+  role(p) { return p.r ? (p.r === "sage" ? (this.sim.year < 1750 ? "The town's alchemist" : this.sim.year < 1830 ? "A natural philosopher, of sorts" : "An inventor") : ROLES[p.r]) : ""; }
+  // the people a town talks about: there are more of them as it grows, and they make the news
+  notables() {
+    const s = this.sim, pop = this.all.length, who = r => this.all.find(p => p.r === r), nm = p => `${p.n} ${p.s}`, grown = p => this.age(p) >= 24 && this.age(p) < 68 && !p.r, home = p => this.at.get(p.h);
+    const name = (r, need, ok, t, say) => { if (pop < need || who(r)) return; const l = this.all.filter(p => grown(p) && ok(p)); if (!l.length) return; const p = pick(l); p.r = r; if (t) s.say(t(p), say(p), "", home(p)); };
+    name("mayor", 60, p => !p.x && (p.w ?? 1) >= 1, p => `${nm(p)} is mayor`, p => `The householders met and chose him: ${this.trait(p)}, and ${this.trade(p) === "out of work" ? "a man of leisure" : "a " + this.trade(p)} by trade.`);
+    name("poet", 100, () => true, p => "A ballad-maker in town", p => `${nm(p)} has taken to verses and sings them at the inn door. Some are about people here.`);
+    name("sage", 120, p => !p.x, p => s.year < 1750 ? "An alchemist among us" : "A man of science among us", p => `${nm(p)} has filled the back room with glass, coals and smells. The neighbours are not easy about it.`);
+    name("preacher", 150, () => true, p => "A preacher at the market cross", p => `${nm(p)} has had a calling and stands on a barrel to tell the town of it.`);
+    name("quack", 200, () => true, p => "A new doctor, so called", p => `${nm(p)} is selling a cordial against every ill known, at a thaler the bottle.`);
+    name("miser", 250, p => (p.w ?? 1) >= 2, null, null);
+    if (s.crime > 0.02) name("thief", 30, p => !p.j, null, null);
+    if (s.caught) { s.caught = 0; const p = who("thief"); if (p) { p.r = undefined; s.quiet = 45; s.say(`${nm(p)} taken for a thief`, `The watch had ${p.x ? "her" : "him"} by the collar with one leg over a sill. ${p.x ? "She" : "He"} is in the lock-up, and the nights should be quieter for a while.`, "", home(p)); } }
+    const sage = who("sage"), ev = R();
+    if (sage && ev < 0.004) { const o = home(sage); if (R() < 0.55 && o) { s.on("blast", o); s.clear(o.i, o.j, true); const dmg = s.shock(o, true); s.say("An explosion", `${nm(sage)} was at the furnace again. The roof came off the house and the windows went across the street.${dmg.lost ? ` The fire took ${dmg.lost === 1 ? "the house next door" : dmg.lost + " houses beside it"} as well.` : ""}${dmg.hit ? ` ${dmg.hit} ${dmg.hit === 1 ? "house" : "houses"} round about ${dmg.hit === 1 ? "is" : "are"} shaken and glassless, and the town is ${dmg.cost} thalers the poorer for the mending.` : ""} ${sage.x ? "She" : "He"} was found in the garden, black to the eyebrows and asking for ${sage.x ? "her" : "his"} notes.`, "bad", o); } else { const g = Math.round(60 + pop * 0.5); s.gold += g; s.book("events", g); s.say("A discovery", `${nm(sage)} has made something that works, to everyone's surprise, and sold the secret of it. ${g} thalers of that come to the town.`, "", o); } }
+    else if (who("preacher") && ev < 0.008) { const p = who("preacher"), good = R() < 0.5; s.moodShock += good ? 2 : -2; s.say(good ? "A sermon that did good" : "A sermon that frightened people", `${nm(p)} preached two hours at the market cross on ${good ? "charity, and the poor box was full by dark" : "the end of the world, which is to be on a Thursday"}.`, good ? "" : "bad", home(p)); }
+    else if (who("quack") && ev < 0.011) { const p = who("quack"), cared = s.has("infirmary"); s.moodShock -= cared ? 0.5 : 2; s.say("The cordial", `${nm(p)}'s cordial has laid a dozen people low. ${cared ? "The infirmary has them on their feet again." : "There is no infirmary to send them to."}`, "bad", home(p)); }
+    else if (who("poet") && ev < 0.016) { const p = who("poet"); s.moodShock += 1.5; s.say("A new ballad", `${nm(p)} has made a song about ${pick(["the mayor's wig", "the price of bread", "a pig loose in the church", "the miller's daughter", "the state of the streets"])}. The whole town is singing it.`, "", home(p)); }
+    else if (who("miser") && ev < 0.0175) { const p = who("miser"), g = Math.round(150 + pop * 0.8); p.r = undefined; s.gold += g; s.book("events", g); s.moodShock += 2; s.say("An unexpected gift", `${nm(p)}, who never gave a farthing to anybody, has given ${g} thalers for the poor of the town and will not say why.`, "", home(p)); }
+    else if (who("mayor") && ev < 0.02) { const p = who("mayor"); s.say("The mayor", `${nm(p)} ${pick(["walked the bounds of the town with the council and found two fences that had moved", "gave a dinner for the council that ran to eleven courses", "has had words with the miller about his weights", "opened the fair and spoke for an hour", "fell asleep in church and the whole town saw it"])}.`, "", home(p)); }
+  }
+  // a roof and a trade for everyone who can have one
+  settle() {
+    const s = this.sim, now = this.now, house = s.b.filter(o => o.kind === "house"), room = new Map(house.map(o => [o.id, capOf(o)])), at = new Map(s.b.map(o => [o.id, o])); this.at = at;
+    for (const p of this.all) { if (p.h && room.has(p.h)) { room.set(p.h, room.get(p.h) - 1); } else p.h = 0; }
+    for (const p of this.all) if (p.h && room.get(p.h) < 0 && !p.m && now - p.b > 18) { room.set(p.h, room.get(p.h) + 1); p.h = 0; }       // (grown children make room first)
+    for (const p of this.all) if (!p.h) { const kin = this.by.get(p.m) || this.by.get(p.ma) || this.by.get(p.pa); let to = kin?.h && room.get(kin.h) > -2 ? kin.h : 0; if (!to) { let best = -1e9; for (const [id, n] of room) { const v = n > 0 ? n * drawOf(at.get(id), s) : n; if (v > best) { best = v; to = id; } } } p.h = to; if (to) room.set(to, room.get(to) - 1); if (!p.trip && !at.has(p.at)) p.at = p.h; }
+    const jobs = new Map(); for (const o of s.b) { const n = jobsOf(o); if (n) jobs.set(o.id, n); }
+    const can = p => now - p.b >= 14 && now - p.b < 66; for (const p of this.all) if (p.j) { const n = jobs.get(p.j); if (!n || !can(p)) p.j = 0; else jobs.set(p.j, n - 1); }
+    const open = [...jobs].filter(([, n]) => n > 0).map(([id, n]) => ({ o: at.get(id), n })); let hands = Math.round(this.all.length * 0.58) - this.all.filter(p => p.j).length;
+    for (const p of this.all) { if (hands <= 0 || !open.length) break; if (p.j || !can(p)) continue; const h = at.get(p.h); if (!h) continue; let b = h.sends ? open.find(v => v.o?.id === h.sends && v.n > 0) || null : null, bd = 1e9; if (!b) for (const v of open) { const d = Math.hypot(v.o.i - h.i, v.o.j - h.j); if (v.n > 0 && d < bd) { bd = d; b = v; } } if (!b) break; b.n--; p.j = b.o.id; hands--; }
+    const far = new Map(); for (const p of this.all) { const h = at.get(p.h), w = at.get(p.j); if (!h || !w) continue; const d = Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), e = far.get(p.h) || far.set(p.h, [0, 0]).get(p.h); p.far = d; e[0] += d; e[1]++; } for (const o of house) { const e = far.get(o.id); if (e) o.far = e[0] / e[1]; else delete o.far; }
+    this.homes = new Map(); for (const p of this.all) if (p.h) { if (!this.homes.has(p.h)) this.homes.set(p.h, []); this.homes.get(p.h).push(p); }
+    for (const o of house) o.kids = (this.homes.get(o.id) || []).filter(p => now - p.b >= 5 && now - p.b < 14).length;
+    // what each household has to live on, and so how it lives
+    for (const o of house) { const l = this.homes.get(o.id); let inc; if (l) { const t = o.plan?.k, per = l.reduce((a, p) => a + (WAGE[at.get(p.j)?.kind] || 0), 0) / l.length * Math.max(0.6, Math.min(1.1, 0.55 + s.mood / 120)), inc0 = t === "villa" ? 3 : Math.min(t === "lodging" || t === "mud" ? 1 : 2, per < 0.3 ? 0 : per < 0.72 ? 1 : 2); inc = inc0; for (const p of l) p.w = inc; } if (o.inc !== inc) { o.inc = inc; s.dirty = true; } }
+  }
+  // the player ties a house to a place of work: its hands go there, and whoever held those places from elsewhere looks again
+  assign(h, w) {
+    const now = this.now, can = p => now - p.b >= 14 && now - p.b < 66 && !(p.x && p.m && this.sim.age < 3 && !p.j); h.sends = w.id;
+    let free = jobsOf(w) - this.all.filter(p => p.j === w.id).length, n = 0; const others = this.all.filter(p => p.j === w.id && p.h !== h.id && this.at.get(p.h)?.sends !== w.id);
+    for (const p of this.all) { if (p.h !== h.id || !can(p)) continue; if (p.j === w.id) { n++; continue; } if (free <= 0) { const q = others.pop(); if (!q) break; q.j = 0; free++; } p.j = w.id; free--; n++; }
+    this.settle(); return n;
+  }
+  // grown, able, wanting work and without it
+  jobless() { let n = 0; for (const p of this.all) { if (p.j) continue; const a = this.age(p); if (a >= 16 && a < 62 && !(p.x && p.m && this.sim.age < 3)) n++; } return n; }
+  trade(p) { const o = this.at.get(p.j); if (o) return TRADE[o.kind]?.[p.x] || "labourer"; const a = this.age(p); return a < 1 ? "a baby" : a < 14 ? "a child" : a >= 66 ? "past working" : p.x && p.m ? "keeps house" : "out of work"; }
+  // how somebody feels, and what about
+  feels(p) { const o = this.at.get(p.h), s = this.sim; if (!o) return ["miserable", "no home"]; let m = s.houseMood(o) + (p.j ? 4 : this.age(p) > 15 && this.age(p) < 62 && s.idle > 0.04 ? -14 : 0) + (s.mood - 50) * 0.5, why = ""; const far = p.j && p.far > 6 ? (p.far - 6) * 1.5 : 0; m -= far; const c = [[far, "a long way to work"], [(o.foul || 0) - (o.muck || 0), "smoke and noise by the door"], [o.muck || 0, "the farmyard next door"], [s.hungry ? 18 : 0, "no bread"], [!p.j && this.age(p) > 15 && this.age(p) < 62 && s.idle > 0.04 ? 14 : 0, "no work"]].sort((a, b) => b[0] - a[0])[0]; if (c[0] > 2) why = c[1]; return [m > 72 ? "happy" : m > 54 ? "content" : m > 38 ? "getting by" : m > 22 ? "unhappy" : "miserable", why]; }
+  doing(p) {
+    const what = k => { const o = this.at.get(k); return !o || o.id === p.h ? "at home" : o.id === p.j ? "at work" : ERRAND[ek(o)]?.[1] || "out"; };
+    const ch = this.chore?.get(p.id); if (ch && !p.trip) return ch; if (p.trip?.act && p.trip.still) return p.trip.act;
+    if (p.trip?.chat > 0) { const o = this.by.get(p.trip.with); return o ? `talking with ${o.n} ${o.s}` : "talking in the street"; } if (p.trip?.still) return ERRAND[ek(p.trip.to)]?.[1] || "out"; if (!p.trip) return what(p.at) === "at home" && (this.day > 0.8 || this.day < 0.03) ? "asleep" : what(p.at); const o = p.trip.to, how = p.trip.ride ? "riding" : "walking"; return o.id === p.h ? `${how} home` : o.id === p.j ? `${how} to work` : `${how} ${ERRAND[ek(o)]?.[0] || "out"}`;
+  }
+
+  // ---- the day: who goes where, and when
+  morning() {
+    const s = this.sim, winter = (s.season >= 5 || s.season === 0 ? 0.55 : 1) * (this.wet > 0.3 ? 0.5 : 1), L = this.todo = []; this.k = 0; this.day = 0; const places = {}; for (const o of s.b) if (ERRAND[ek(o)]) (places[ek(o)] ||= []).push(o);
+    const fair = this.fair = this.sim.season === 4 && this.sim.pop > 40 && this.sim.has("market");   // the harvest fair: half the town goes
+    const errand = p => { const h = this.at.get(p.h); if (!h) return null; const ks = Object.keys(places); const wt = k => ERRAND[k][2] * (fair && k === "market" ? 7 : 1); let w = ks.reduce((a, k) => a + wt(k), 0) * R(); for (const k of ks) if ((w -= wt(k)) <= 0) { const near = places[k].filter(o => o.id !== p.h).sort((a, b) => Math.hypot(a.i - h.i, a.j - h.j) - Math.hypot(b.i - h.i, b.j - h.j)); return near.length ? near[Math.floor(R() * R() * Math.min(near.length, 8))].id : null; } return null; };
+    for (const p of this.all) {
+      if (!p.h) continue; const a = this.age(p); if (a < 4) continue;
+      if (p.j) { if (R() < 0.03) continue; const t = 0.03 + R() * 0.11; L.push([t, p, p.j]); const off = 0.47 + R() * 0.1; let e = null; const h = places.inn && a > 16 && R() < (p.x ? 0.12 : 0.34) && this.at.get(p.h), inn = h && places.inn.reduce((m, o) => Math.hypot(o.i - h.i, o.j - h.j) < Math.hypot(m.i - h.i, m.j - h.j) ? o : m); if (inn && Math.hypot(inn.i - h.i, inn.j - h.j) < 16 && inn.id !== p.j) L.push([off, p, inn.id], [off + 0.13 + R() * 0.1, p, 0]); else if (R() < (fair ? 0.6 : 0.22 * winter) && (e = errand(p))) L.push([off, p, e], [off + 0.07 + R() * 0.05, p, 0]); else L.push([off, p, 0]); continue; }
+      if (a >= 6 && a < 14 && places.school && s.season !== 4 && R() < 0.9) { const h = this.at.get(p.h), sc = h && places.school.reduce((m, o) => Math.hypot(o.i - h.i, o.j - h.j) < Math.hypot(m.i - h.i, m.j - h.j) ? o : m); if (sc && Math.hypot(sc.i - h.i, sc.j - h.j) < 14) { L.push([0.05 + R() * 0.05, p, sc.id], [0.3 + R() * 0.035, p, 0]); if (R() < 0.35) { const e = errand(p), t = 0.42 + R() * 0.1; if (e) L.push([t, p, e], [t + 0.08, p, 0]); } continue; } }
+      if (R() < (fair ? 0.92 : (a < 14 ? 0.6 : a > 65 ? 0.35 : 0.65) * winter)) { const e = errand(p), t = 0.1 + R() * 0.36; if (e) L.push([t, p, e], [t + 0.09 + R() * 0.1, p, 0]); }
+    }
+    L.sort((a, b) => a[0] - b[0]);
+  }
+  step(dt, day, pace) {
+    if (day < this.day - 0.3) this.morning(); this.day = day; while (this.k < this.todo.length && this.todo[this.k][0] <= day) { const [, p, to] = this.todo[this.k++]; if (!p.gone) this.send(p, to || p.h); }
+    const T = this.trips, ahead = new Map(); for (const t of T) if (t.ride && t.leg === 1) { const k = Math.floor(t.x / 10) * 1000 + Math.floor(t.z / 10); ahead.has(k) ? ahead.get(k).push(t) : ahead.set(k, [t]); }
+    // a coach keeps behind the one in front
+    const held = t => { const X = Math.floor(t.x / 10), Z = Math.floor(t.z / 10), sx = Math.sin(t.a), sz = Math.cos(t.a); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (const o of ahead.get((X + a) * 1000 + Z + b) || []) { if (o === t) continue; const dx = o.x - t.x, dz = o.z - t.z, f = dx * sx + dz * sz; if (f >= 0 && f < 13 && Math.abs(dx * sz - dz * sx) < 1.6 && Math.sin(o.a) * sx + Math.cos(o.a) * sz > 0.5 && (f > 0.01 || T.indexOf(o) < T.indexOf(t))) return true; } return false; };
+    // neighbours who meet in the street stop for a word, face to face, then go their ways
+    const met = new Map(); for (const t of T) { if (t.ride || t.wait > 0 || t.chat > 0 || t.pause > 0 || t.cool > 0 || this.age(t.p) < 14) continue; const k = Math.floor(t.x / 4) * 1000 + Math.floor(t.z / 4), o = met.get(k); if (!o) { met.set(k, t); continue; } const dx = o.x - t.x, dz = o.z - t.z, l = Math.hypot(dx, dz); if (l < 0.9 || l > 3.6 || !(o.cool <= 0) && o.cool !== undefined || R() > 0.3) { t.cool = o.cool = 20; continue; } const n = 7 + R() * 12; t.chat = o.chat = n; t.a = Math.atan2(dx, dz); o.a = Math.atan2(-dx, -dz); t.with = o.p.id; o.with = t.p.id; }
+    for (const t of T) {
+      if (t.chat > 0) { t.chat -= dt * Math.min(pace, 3); if (t.chat <= 0) t.cool = 90; continue; } if (t.cool > 0) t.cool -= dt * pace;
+      if (t.wait > 0) { t.wait -= dt * pace; if (t.wait <= 0) t.done = 1; continue; } if (t.pause > 0) { t.pause -= dt * Math.min(pace, 3); continue; } if (t.ride && t.leg === 1 && t.a !== undefined && held(t) && (t.stuck = (t.stuck || 0) + dt * pace) < 25) continue;
+      let d = dt * pace * (t.ride && t.leg === 1 ? DRIVE : WALK * t.v); while (d > 0 && !t.done && !(t.wait > 0)) { const a = t.pts[t.k], b = t.pts[t.k + 1]; if (!b) { this.arrive(t); break; } const l = Math.hypot(b[0] - a[0], b[1] - a[1]), left = l - t.u; if (d < left) { t.u += d; t.walked += d; d = 0; } else { d -= left; t.walked += left; t.u = 0; t.k++; if (!t.ride && t.pts.sb && t.k === t.pts.length - 2) { t.pause = 0.7; t.knock = 1; d = 0; }      // (a hand to the latch before going in)
+          if (t.ride) { const l = t.k < 1 ? 0 : t.k >= t.pts.length - 2 ? 2 : 1; if (l !== t.leg) { t.leg = l; t.pause = BOARD; d = 0; if (l === 2) { const px = t.pts[t.k][0], pz = t.pts[t.k][1]; this.parked = this.parked.filter(q => Math.hypot(q.x - px, q.z - pz) > 5); } if (l === 2) this.parked.push({ x: t.pts[t.k][0], z: t.pts[t.k][1], a: t.a, v: t.ride, id: t.p.id, ttl: 40 }); } } } }
+      const a = t.pts[t.k], b = t.pts[t.k + 1]; if (b) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; t.x = a[0] + (b[0] - a[0]) * t.u / l; t.z = a[1] + (b[1] - a[1]) * t.u / l; const w = Math.atan2(b[0] - a[0], b[1] - a[1]); if (t.a === undefined) t.a = w; t.a += Math.atan2(Math.sin(w - t.a), Math.cos(w - t.a)) * Math.min(1, dt * 7 * Math.max(1, pace)); }
+    }
+    if (this.parked.length) { for (const q of this.parked) q.ttl -= dt * pace; if (this.parked[0].ttl < 0) this.parked.shift(); }
+    if (T.some(t => t.done)) { this.trips = T.filter(t => !t.done); for (const t of T) if (t.done && t.p.trip === t) { const p = t.p; p.trip = null; if (p.gone) continue; if (p.then) { const q = p.then; p.then = 0; this.send(p, q); } } }
+  }
+  arrive(t) { const p = t.p; p.at = t.to.id; if (OUTDOORS[t.to.kind] && t.to.id !== p.j && this.at.has(t.to.id)) { t.wait = (t.to.kind === "inn" ? 14 + R() * 22 : 8 + R() * 10) * (p.then ? 0.7 : 1) * (this.fair && t.to.kind === "market" ? 1.8 : 1); t.still = 1; } else t.done = 1; }
+  // somewhere to stand at a place that isn't on top of whoever is already standing there
+  spot(to) { const near = this.trips.filter(t => t.still && t.to === to); let best = null, far = -1; for (let n = 0; n < 7; n++) { const d = this.door(to); let m = 9; for (const t of near) m = Math.min(m, Math.hypot(t.x - d[0], t.z - d[1])); if (m > far) far = m, best = d; if (m >= 1.1) break; } return best; }
+  send(p, id) {
+    if (p.trip) { if (p.trip.wait > 0) p.trip.done = 1, p.trip = null; else { p.then = id; return; } } const to = this.at.get(id), from = this.at.get(p.at) || this.at.get(p.h); if (!to || !from || to === from) { if (to) p.at = id; return; }
+    // a long way to go, and no carriage of one's own: down to the stables first, if there is one near, and ride from there
+    if (from.kind !== "stables" && to.kind !== "stables" && !this.owns(p, from, to) && this.age(p) > 15 && Math.abs(from.i - to.i) + Math.abs(from.j - to.j) > 15) { let st = null, bd = 9; for (const o of this.sim.b) if (o.kind === "stables") { const d = Math.hypot(o.i - from.i, o.j - from.j); if (d < bd) { bd = d; st = o; } } if (st && this.gate(st) && this.gate(from)) { p.then = id; id = st.id; return this.send(p, id); } }
+    let walking = 0, here = 0, stood = 0; for (const t of this.trips) { if (t.stood) { stood++; if (t.to === to) here++; } else walking++; }
+    const pts = walking < this.max ? this.route(from, to, p) : null;
+    // too many abroad to draw this one walking: they are simply there, and if it's somewhere people stand about, they stand
+    if (!pts) { p.at = id; const room = OUTDOORS[to.kind] && id !== p.j ? (to.kind === "market" ? (this.fair ? 26 : 9) : to.kind === "inn" ? 8 : to.kind === "garden" ? 6 : 3) : 0; if (here < room && stood < 150) { const d = this.spot(to); p.trip = { p, to, pts: [d, d], k: 0, u: 0, walked: 0, v: 1, ride: 0, leg: 0, x: d[0], z: d[1], a: R() * 6.28, wait: (to.kind === "inn" ? 14 + R() * 22 : 8 + R() * 10) * (this.fair && to.kind === "market" ? 1.8 : 1), still: 1, stood: 1 }; this.trips.push(p.trip); } return; }
+    p.trip = { p, to, from, pts, k: 0, u: 0, walked: p.v * 2, v: (0.85 + p.v * 0.35) * (this.age(p) > 4 && this.age(p) < 13 ? 1.7 : 1), ride: pts.ride, leg: 0, x: pts[0][0], z: pts[0][1] }; this.trips.push(p.trip);
+  }
+
+  owns(p, from, to) { const h = this.at.get(p.h); return !!h?.look?.extras?.coach && (from === h || to === h); }
+  // ---- finding the way
+  changed() { this.fields.clear(); this.near.clear(); this.at = new Map(this.sim.b.map(o => [o.id, o])); for (const p of this.all) if (!this.at.has(p.at)) p.at = p.h; }
+  // the doorstep of a building with a door we know: [x, z] a stride out from it (in < 0) or a stride inside (in > 0)
+  sill(o, inn) { const d = !OUTDOORS[o.kind] && !o.draft && doorOf(o); if (!d) return null; const [fx, fz] = facing(o), cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, z = d[1] - inn; return [cx + fx * z + fz * d[0], cz + fz * z - fx * d[0]]; }
+  door(o) { const sl = this.sill(o, 0.75); if (sl) return sl; const [fx, fz] = facing(o), cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF; if (o.kind === "monument") { const a = R() * 6.28, r = 2.9 + R() * 0.6; return [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; } return o.kind === "inn" ? (q => [cx + fx * q + fz * (R() - 0.5) * 5.8, cz + fz * q - fx * (R() - 0.5) * 5.8])(3.2 + R() * 1.7) : OUTDOORS[o.kind] ? (f => [cx + (R() - 0.5) * o.w * 4.5 + fx * f, cz + (R() - 0.5) * o.d * 4.5 + fz * f])(o.kind === "market" && this.fair ? 1.5 + R() * 4.5 : 1.5) : [cx + fx * (o.w / 2 * TILE - 1.4), cz + fz * (o.d / 2 * TILE - 1.4)]; }
+  gate(o) {                                                // the bit of street before the door
+    if (this.near.has(o.id)) return this.near.get(o.id); const s = this.sim, [fx, fz] = D4[o.rot], mx = o.i + (o.w - 1) / 2, mz = o.j + (o.d - 1) / 2; let best = null, bd = 1e9;
+    for (let r = 1; r < 12 && !best; r++) for (let j = o.j - r; j < o.j + o.d + r; j++) for (let i = o.i - r; i < o.i + o.w + r; i++) { if (!s.isRoad(i, j)) continue; const d = Math.hypot(i - mx - fx * o.w * 0.5, j - mz - fz * o.d * 0.5); if (d < bd) { bd = d; best = [i, j]; } }
+    this.near.set(o.id, best); return best;
+  }
+  bay(o) { const g = this.gate(o); if (!g) return null; const gx = tx(g[0]), gz = tx(g[1]), cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, dx = cx - gx, dz = cz - gz, h = Math.abs(dx) >= Math.abs(dz), sx = h ? Math.sign(dx) : 0, sz = h ? 0 : Math.sign(dz); const L = this.sim.land, bx = gx + sx * TILE * 0.36 + sz * 1.2, bz = gz + sz * TILE * 0.36 + sx * 1.2; if (L.wet(bx, bz) < 30 || L.wet(gx, gz) < 30) return [gx + sz * 1.1, gz + sx * 1.1, Math.atan2(sz, sx)];      // on a bridge or a quay there is no verge to pull on to: stop in the roadway
+    return [bx, bz, Math.atan2(sz, sx)]; }
+  field(i, j) {
+    const key = idx(i, j); let f = this.fields.get(key); if (f) return f; f = new Uint16Array(N * N); f[key] = 1; let q = [[i, j]]; while (q.length) { const n = []; for (const [a, b] of q) for (const [u, v] of this.sim.streetSteps(a, b)) { if (!f[idx(u, v)]) { f[idx(u, v)] = f[idx(a, b)] + 1; n.push([u, v]); } } q = n; }
+    this.fields.set(key, f); return f;
+  }
+  route(from, to, p) {
+    const A = this.door(from), B = this.door(to), g = this.gate(from), h = this.gate(to), f = g && h && this.field(...h);
+    const sa = this.sill(from, -1.1), sb = this.sill(to, -1.1); if (!f || !f[idx(...g)]) return Math.hypot(A[0] - B[0], A[1] - B[1]) < 9 * TILE ? [A, sa, sb, B].filter(Boolean) : null;                 // (no street between them: over the grass, if it isn't far)
+    const c = [g]; let [i, j] = g; while (f[idx(i, j)] > 1) { const o = this.sim.streetSteps(i, j).filter(([a, b]) => f[idx(a, b)] === f[idx(i, j)] - 1); const last = c.length > 1 && [2 * i - c.at(-2)[0], 2 * j - c.at(-2)[1]], on = last && o.find(q => q[0] === last[0] && q[1] === last[1]); [i, j] = on || o[Math.floor(p.v * o.length)]; c.push([i, j]); }
+    const cars = Math.max(1, Math.min(5, Math.round(this.all.length / 80))), own = this.owns(p, from, to), ride = this.age(p) > 5 && (own ? c.length > 7 : from.kind === "stables" && c.length > 9) && this.trips.reduce((n, t) => n + (t.ride ? 1 : 0), 0) < cars + (own ? 2 : 0) ? own ? 2 : 1 : 0, lane = ride ? 1.25 : 1.9 + ((p.id * 7) % 10) * 0.15, out = [A];                           // keep to the right; walkers along the edge
+    c.forEach(([a, b], k) => { const P = c[k - 1] || c[k], Q = c[k + 1] || c[k]; let dx = Q[0] - P[0], dz = Q[1] - P[1]; const x = tx(a), z = tx(b); if (c.length === 1) { const s = Math.sign((A[0] - x) * 1 || 1); out.push([x, z]); return; } const d1 = [c[k][0] - P[0], c[k][1] - P[1]], d2 = [Q[0] - c[k][0], Q[1] - c[k][1]], ox = -(k ? d1[1] : 0) - (k < c.length - 1 && !(k && d1[1] === d2[1] && d1[0] === d2[0]) ? d2[1] : 0), oz = (k ? d1[0] : 0) + (k < c.length - 1 && !(k && d1[1] === d2[1] && d1[0] === d2[0]) ? d2[0] : 0); out.push([x + ox * lane, z + oz * lane]); });
+    if (c.length === 1) out[1] = [(A[0] + B[0]) / 2 * 0.4 + out[1][0] * 0.6, (A[1] + B[1]) / 2 * 0.4 + out[1][1] * 0.6]; const chk = l => { let sm = l; for (let q = 0; q < 2 && sm.length > 2; q++) { const n = [sm[0]]; for (let k = 0; k < sm.length - 1; k++) { const a = sm[k], b = sm[k + 1]; n.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } n.push(sm.at(-1)); sm = n; } return sm; };
+    if (ride) { const ba = this.bay(from), bb = this.bay(to), d = chk([ba, ...out.slice(1), bb]), r = [A, ...d, B]; r.ride = ride; r.va = Math.atan2(d[1][0] - d[0][0], d[1][1] - d[0][1]); return r; }
+    out.push(B); let sm = out; for (let q = 0; q < 2 && sm.length > 2; q++) { const n = [sm[0]]; for (let k = 0; k < sm.length - 1; k++) { const a = sm[k], b = sm[k + 1]; n.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); } n.push(sm.at(-1)); sm = n; }       // (nobody turns a corner square)
+    if (sa) sm.splice(1, 0, sa); if (sb) sm.splice(sm.length - 1, 0, sb); sm.ride = ride; sm.sa = !!sa; sm.sb = !!sb; return sm;
+  }
+}

@@ -1,0 +1,54 @@
+// What the town sounds like: recordings of real things only (see CREDITS.md). With ?mute
+// nothing is fetched and no audio device is ever opened.
+const COUNT = { hammer: 4, saw: 4, build: 2, coin: 4, purse: 2, quill: 3, parchment: 3, seal: 3, crash: 3, fellStart: 2, chop: 4, stake: 4, matsDrop: 3, timberFall: 3, burn: 3, anvil: 3, gull: 4, dig: 4, reap: 4, hoofStone: 4, bell: 2, handbell: 2, cheer: 2, cartCreak: 5, doorShut: 2, doorOpen: 2, knock: 2, hoof: 6, snort: 4, goat: 3, stDirt: 6, stStone: 6, blackbird: 3, chaffinch: 3, greattit: 3, pigeon: 2, crow: 3, cuckoo: 2, talkM: 3, talkF: 3, talkX: 2, laugh: 3, rooster: 2, dog: 3, kids: 3, hawker: 3, owl: 3, frog: 3, duck: 4, woodpecker: 3, thunderFar: 3, thunderNear: 2, stSnow: 8, stLeaves: 8, shout: 5, mineblast: 2, shuffle: 3, file: 4 };
+const BEDS = { leaves: "leaves.ogg", wind: "loop_wind.ogg", murmur: "loop_murmur.ogg", harbour: "loop_harbour.ogg", rain: "loop_rainLight.ogg", pour: "loop_rainHeavy.ogg", brook: "loop_brook.ogg" };
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+export class Sound {
+  constructor(mute) { this.mute = mute; this.on = !mute; this.buf = {}; this.beds = {}; this.next = 4; this.work = 3; this.vol = 1; this.tune = 1; this.foot = this.hoof = this.creak = this.bleat = 0; }
+  level(v, t) { this.vol = v; this.tune = t; if (this.main && this.on) this.main.gain.setTargetAtTime(0.8 * v, this.ac.currentTime, 0.1); if (this.song) this.song.volume = 0.3 * t; }
+  start() {
+    if (this.mute || this.ac) { this.ac?.resume?.(); return; }
+    const a = this.ac = new AudioContext(); this.main = a.createGain(); this.main.gain.value = this.on ? 0.8 * this.vol : 0; this.main.connect(a.destination);
+    for (const [k, f] of Object.entries(BEDS)) this.get(f).then(b => { if (!b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.main); s.start(); this.beds[k] = g; });
+    for (const k of ["hammer", "stake", "coin", "quill", "matsDrop", "dig"]) for (let i = 0; i < COUNT[k]; i++) this.get(`${k}_0${i}.ogg`);
+    this.song = new Audio(); this.song.volume = 0.3 * this.tune; this.song.addEventListener("ended", () => setTimeout(() => this.music(), 45000)); setTimeout(() => this.music(), 6000);
+  }
+  music() { if (!this.ac || !this.on) return; if (!this.songs?.length) { const l = ["cello_prelude", "barricades", "scarlatti_k159", "fireworks_minuet", ...((this.age || 1) >= 2 ? ["nachtmusik_romance", "nachtmusik_minuet"] : [])].sort(() => Math.random() - 0.5); this.songs = this.played ? [...l, "goldberg_aria"] : ["goldberg_aria", ...l]; this.played = 1; } this.song.src = `art/music/${this.songs.shift()}.ogg`; this.song.play().catch(() => {}); }
+  get(f) { return this.buf[f] || (this.buf[f] = fetch("art/sfx/" + f).then(r => r.arrayBuffer()).then(b => this.ac.decodeAudioData(b)).catch(() => null)); }
+  toggle() { if (this.mute) return; this.on = !this.on; if (this.main) this.main.gain.setTargetAtTime(this.on ? 0.8 * this.vol : 0, this.ac.currentTime, 0.1); if (this.song) { if (this.on) this.song.src ? this.song.play().catch(() => {}) : this.music(); else this.song.pause(); } }
+  async play(k, vol = 1, pan = 0) {
+    if (!this.ac || !this.on || !COUNT[k]) return; const b = await this.get(`${k}_0${Math.floor(Math.random() * COUNT[k])}.ogg`); if (!b) return;
+    const s = this.ac.createBufferSource(), g = this.ac.createGain(), p = this.ac.createStereoPanner(); s.buffer = b; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = vol; p.pan.value = pan; s.connect(g).connect(p).connect(this.main); s.start();
+  }
+  // a run of strokes, as a man works: never two alike
+  strokes(k, n, gap, vol) { for (let i = 0; i < n; i++) setTimeout(() => this.play(k, vol * (0.7 + Math.random() * 0.3), Math.random() * 0.6 - 0.3), i * gap * (0.85 + Math.random() * 0.3)); }
+  tick(dt, { sim, dist, night, season, paused, river, near: crowd = null, dawn = false, wet = 0 }) {
+    this.age = sim.age; if (!this.ac || !this.on) return; const near = Math.max(0.15, 1 - dist / 420), t = this.ac.currentTime, set = (k, v) => this.beds[k]?.gain.setTargetAtTime(v, t, 0.8), winter = season >= 5;
+    set("rain", Math.min(1, wet * 2.2) * 0.42 * (0.45 + 0.55 * near)); set("pour", Math.max(0, wet - 0.6) * 1.1 * (0.45 + 0.55 * near)); set("leaves", winter ? 0.05 : 0.3 * near + 0.1); set("wind", (winter ? 0.28 : 0.08) + (1 - near) * 0.14); set("murmur", paused ? 0 : Math.min(0.4, sim.pop / 1500) * near * (1 - night * 0.85)); set("harbour", 0.35 * near * river);
+    set("brook", river * river * (season === 6 ? 0.06 : 0.2) * (0.4 + 0.6 * near));
+    if (paused) return;
+    // the night and the river have their own voices; a downpour in the warm months brings thunder
+    if (night > 0.6 && (this.hoot = (this.hoot ?? 9) - dt) < 0) { this.hoot = 24 + Math.random() * 44; this.play("owl", 0.13 + Math.random() * 0.07, Math.random() * 1.6 - 0.8); }
+    if (river > 0.25 && night > 0.6 && season >= 1 && season <= 3 && (this.croak = (this.croak ?? 3) - dt) < 0) { this.croak = 2.5 + Math.random() * 7; this.play("frog", 0.1 * river, Math.random() * 1.6 - 0.8); }
+    if (river > 0.4 && night < 0.3 && season < 6 && (this.quack = (this.quack ?? 8) - dt) < 0) { this.quack = 16 + Math.random() * 30; this.play("duck", 0.13 * river, Math.random() * 1.6 - 0.8); }
+    // what's passing close by: boots, hooves and wheels, a door
+    if (crowd && dist < 110) {
+      const c = Math.max(0, 1 - dist / 110) * 0.8 + 0.2, pave = sim.age >= 2; if (crowd.feet && (this.foot -= dt * Math.min(6, crowd.feet)) < 0) { this.foot = 0.55; this.play(season === 6 ? "stSnow" : pave ? "stStone" : "stDirt", 0.16 * c, Math.random() - 0.5); }
+      if (crowd.coaches) { if ((this.hoof -= dt) < 0) { this.hoof = 0.17 + Math.random() * 0.05; this.play(pave ? "hoofStone" : "hoof", 0.2 * c, Math.random() * 0.6 - 0.3); } if ((this.creak -= dt) < 0) { this.creak = 3 + Math.random() * 4; this.play("cartCreak", 0.2 * c); if (Math.random() < 0.3) this.play("snort", 0.2 * c); } }
+      if (crowd.talk?.length && (this.chat = (this.chat ?? 1) - dt * Math.min(2.5, crowd.talk.length)) < 0) { this.chat = 3.2 + Math.random() * 2.5; this.play(Math.random() < 0.14 ? "laugh" : "talk" + pick(crowd.talk), 0.34 * c * c, Math.random() * 1.2 - 0.6); }
+      if (crowd.kids && (this.play_ = (this.play_ ?? 3) - dt * Math.min(2, crowd.kids)) < 0) { this.play_ = 7 + Math.random() * 9; this.play("kids", 0.2 * c * c, Math.random() * 1.2 - 0.6); }
+      if (crowd.stall && (this.cry = (this.cry ?? 4) - dt) < 0) { this.cry = 9 + Math.random() * 14; this.play("hawker", 0.2 * c * c, Math.random() * 1.2 - 0.6); }
+      if (crowd.stall && season === 4 && sim.pop > 40 && (this.fair = (this.fair ?? 6) - dt) < 0) { this.fair = 14 + Math.random() * 18; this.play(Math.random() < 0.5 ? "cheer" : "laugh", 0.16 * c * c, Math.random() * 1.2 - 0.6); }
+      if (!crowd.school) this.rung = 0; else if (!this.rung) { this.rung = 1; this.strokes("handbell", 4, 420, 0.3 * c * c); }
+      if (crowd.inn && (this.ale = (this.ale ?? 2) - dt) < 0) { this.ale = 4 + Math.random() * 7; this.play(pick(["laugh", "talkM", "talkX", "talkM"]), 0.2 * c * c, Math.random() * 1.2 - 0.6); }
+      if (crowd.doors) this.play(Math.random() < 0.5 ? "doorShut" : "doorOpen", 0.12 * c, Math.random() - 0.5);
+    }
+    if (dawn && sim.has("church")) this.strokes("bell", 3, 1700, 0.22);
+    if (dawn && sim.has("farm") && dist < 220) setTimeout(() => this.play("rooster", 0.16, Math.random() - 0.5), 1800 + Math.random() * 2500);
+    if (dist < 170 && sim.pop > 20 && (this.bark = (this.bark ?? 12) - dt) < 0) { this.bark = 25 + Math.random() * 50; if (!paused) this.play("dog", 0.1 + Math.random() * 0.06, Math.random() * 1.6 - 0.8); }
+    if (dist < 160 && (this.bleat -= dt) < 0) { this.bleat = 14 + Math.random() * 25; if (sim.has("farm") && night < 0.3) this.play("goat", 0.14, Math.random() - 0.5); }
+    if ((this.next -= dt) < 0) { this.next = 4 + Math.random() * 11; if (night < 0.4) this.play(river > 0.6 ? "gull" : winter ? "crow" : pick(season < 3 ? ["blackbird", "chaffinch", "greattit", "pigeon", "cuckoo", "woodpecker"] : ["blackbird", "pigeon", "crow"]), 0.35 * near + 0.08, Math.random() * 1.6 - 0.8); }
+    if ((this.work -= dt) < 0) { this.work = 5 + Math.random() * 9; if (night < 0.3 && near > 0.35) { const ks = sim.b.map(o => ({ mill: "cartCreak", woodcutter: pick(["chop", "chop", "saw"]), workshop: pick(["anvil", "saw", "hammer"]), quay: "cartCreak", farm: season === 4 ? "reap" : season === 1 ? "dig" : null, market: "hoofStone", factory: "anvil", brickworks: pick(["dig", "matsDrop"]), stables: pick(["snort", "hoof"]), granary: "matsDrop", garden: season < 5 ? "stLeaves" : null, lot: null })[o.kind]).filter(Boolean); if (ks.length) { const k = pick(ks); this.strokes(k, k === "cartCreak" || k === "matsDrop" || k === "snort" ? 1 : 3 + Math.floor(Math.random() * 3), k === "hoofStone" ? 320 : 720, 0.3 * near); } } }
+  }
+}

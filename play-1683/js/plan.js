@@ -1,0 +1,133 @@
+// Lots, and what's drawn on them: the outline of a building storey by storey, its roof, and the
+// ground about it. Nothing here draws a picture; raise.js turns a plan into walls.
+//
+// plan = { W, D: the lot in squares, f: [{ c: [1 or 0, …] }], r: roof, g: [mark, …] (see GARDEN), k: type of house }
+// Row 0 is the back of the lot; the last row is on the street. Without W and D it's the kind's usual size.
+
+export const CELL = 1.55, PER = 5;                         // five squares to a tile of land
+export const BIGGEST = 4;                                   // tiles along a side of a lot
+export const CAN_PLAN = { house: 1, workshop: 1, market: 1, infirmary: 1, townhall: 1, brickworks: 1, factory: 1, school: 1, inn: 1, stables: 1, granary: 1, woodcutter: 1, watch: 1, firehouse: 1, garden: 1 };
+// the types of house. People and tax are against an ordinary house of the same size.
+export const HOUSES = {
+  mud: { name: "Mud-brick house", age: 1, people: 0.75, tax: 0.55, mood: -3, cost: 0.4, floors: 1, look: [7, 7, 7, 7, 7], text: "Sun-dried brick and a thatch of reeds. The cheapest roof there is; one storey only." },
+  house: { name: "Town house", age: 1, people: 1, tax: 1, mood: 0, cost: 1, look: [2, 2, 3, 4, 5], text: "A family to a floor. Good, steady taxes." },
+  cottage: { name: "Cottage", age: 1, people: 0.8, tax: 0.72, mood: 5, cost: 0.6, floors: 2, look: [1, 1, 1, 1, 1], text: "Thatch and whitewash. Cheap, and people are fond of them. Two storeys at most." },
+  shop: { name: "Shop house", age: 1, people: 0.7, tax: 1.1, mood: 1, cost: 1.25, work: 0.18, look: [2, 2, 3, 4, 5], text: "A shop on the street and rooms over it. Gives work." },
+  lodging: { name: "Lodging house", age: 1, people: 1.6, tax: 0.75, mood: -7, cost: 1.15, look: [2, 3, 3, 3, 5], text: "As many beds as will fit. Nobody likes living in one." },
+  villa: { name: "Villa", age: 1, people: 0.4, tax: 3.6, mood: 5, cost: 2, garden: 1, look: [3, 3, 4, 4, 4], text: "One rich household. It must have a garden at least as large as the house." },
+  terrace: { name: "Terrace", age: 4, people: 1.3, tax: 1.05, mood: 0, cost: 1.3, look: [5, 5, 5, 5, 5], text: "Brick fronts in a row, with bays and slate roofs." },
+};
+export const typeOf = p => HOUSES[p?.k] || HOUSES.house;
+export const ROOFS = [["hip", "Hipped"], ["side", "Gabled"], ["front", "Gable to street"], ["mansard", "Mansard"], ["flat", "Flat"]];
+export const LAYOUTS = [["block", "Block"], ["full", "Whole lot"], ["ell", "Corner"], ["tee", "Back wing"], ["u", "Forecourt"], ["court", "Courtyard"]];
+export const MAX_FLOORS = [0, 6, 6, 6, 6];                 // by age
+const SIZE = { garden: [2, 2], watch: [1, 1], firehouse: [1, 1], school: [1, 1], inn: [1, 1], stables: [1, 1], granary: [1, 1], woodcutter: [1, 1], lot: [1, 1], house: [1, 1], workshop: [1, 1], market: [2, 2], infirmary: [2, 1], townhall: [2, 2], brickworks: [2, 1], factory: [3, 2] };
+const FLOORS = { garden: 1, watch: 2, firehouse: 2, school: 2, inn: 2, stables: 1, granary: 2, woodcutter: 1, workshop: 2, market: 2, infirmary: 2, townhall: 3, brickworks: 1, factory: 3 };
+const LEAST = { watch: 6, firehouse: 8, school: 9, inn: 9, stables: 8, granary: 6, woodcutter: 6, workshop: 8, market: 20, infirmary: 18, townhall: 24, brickworks: 18, factory: 36 };       // squares on the ground
+const USUAL = { garden: [0, 0, 0, 0], watch: [1, 1, 4, 5], firehouse: [0, 1, 5, 5], school: [0, 1, 5, 5], inn: [0, 1, 5, 5], stables: [0, 1, 5, 4], granary: [1, 1, 4, 4], woodcutter: [0, 1, 4, 4], house: [0, 1, 5, 5], workshop: [0, 1, 5, 5], market: [2, 0, 8, 6], townhall: [1, 1, 9, 8], infirmary: [0, 0, 10, 4], brickworks: [0, 0, 8, 4], factory: [0, 0, 15, 6] };
+export const dims = (kind, p) => p?.W ? [p.W, p.D] : [SIZE[kind][0] * PER, SIZE[kind][1] * PER];
+export const storey = kind => kind === "factory" ? 3.8 : CAN_PLAN[kind] && kind !== "house" ? 3.3 : 2.9;
+export const GARDEN = {
+  l: { name: "Lawn", ink: 0x86a35a, cost: 0.2 }, a: { name: "Gravel", ink: 0xc3ae84, cost: 0.5 }, w: { name: "Paving", ink: 0x9b958a, cost: 1 }, f: { name: "Flowers", ink: 0xb8566a, cost: 1 },
+  v: { name: "Vegetables", ink: 0x6d7a35, cost: 0.6 }, h: { name: "Hedge", ink: 0x3f5f33, cost: 1 }, t: { name: "Tree", ink: 0x2f4a26, cost: 3 }, o: { name: "Pond", ink: 0x4f7f90, cost: 2 },
+};
+export const gardenNote = t => t === "v" ? "A little food at every harvest." : "fto".includes(t) ? "A pretty garden makes for contented people." : "";
+
+// ---- making plans
+export const emptyLot = (w, d) => ({ W: w * PER, D: d * PER, f: [{ c: Array(w * d * PER * PER).fill(0) }], r: "side", g: Array(w * d * PER * PER).fill("l"), own: 1 });
+export const built = p => p.f[0].c.some(Boolean);
+// an outline to start from, set back from the street with ground about it where there's room
+export function mask(name, [W, D]) {
+  const full = name === "full", w = full || W < 8 ? W : Math.min(W - 2, 12), front = full || D < 8 ? 0 : 2, d = full ? D : Math.max(3, Math.min(D - front - (D < 8 ? 1 : 2), D < 12 ? 7 : 9)), x0 = Math.floor((W - w) / 2), z0 = D - front - d, t = w > 7 && d > 6 ? 3 : 2, r = w < 8 || d < 7 ? 1 : 2, out = [];
+  for (let Z = 0; Z < D; Z++) for (let X = 0; X < W; X++) { const x = X - x0, z = Z - z0; out.push(+(x >= 0 && z >= 0 && x < w && z < d && (
+    name === "ell" ? z >= d - t || x < t : name === "tee" ? z >= d - t || Math.abs(x - (w - 1) / 2) < t / 2 + (w % 2 === t % 2 ? 0 : 0.5)
+    : name === "u" ? z < t || x < r || x >= w - r : name === "court" ? x < r || z < r || x >= w - r || z >= d - r : true))); }
+  return out;
+}
+const base = {};
+// the plan a building of this kind is taken to have before anyone draws one
+export function defaultPlan(kind, level = 1) {
+  const k = kind + level; if (base[k]) return base[k]; const [W, D] = dims(kind), u = USUAL[kind], c = Array.from({ length: W * D }, (_, i) => { const x = i % W, z = Math.floor(i / W); return +(x >= u[0] && z >= u[1] && x < u[2] && z < u[3]); });
+  return base[k] = { f: Array.from({ length: kind === "house" ? Math.min(4, level) : FLOORS[kind] }, () => ({ c })), r: kind === "house" ? ["", "side", "front", "front", "flat", "side"][level] : { townhall: "hip", factory: "hip", market: "front" }[kind] || "side" };
+}
+// the same plan with its lot written down, so it can be drawn on
+export const asLot = (kind, p) => { if (p.W) return p; const [W, D] = dims(kind, p); return tidy({ ...copy(p), W, D, g: p.g ? p.g.slice() : Array(W * D).fill("l") }); };
+// a garden to go with the house. It's kept up to date until somebody draws one of their own.
+export function planted(p0) {
+  const p = copy(p0), { W, D } = p, c = p.f[0].c, g = p.g = c.map(id => id ? "" : "l"), set = (x, z, t) => { if (x >= 0 && z >= 0 && x < W && z < D && !c[z * W + x]) g[z * W + x] = t; }; p.own = 1; if (!built(p)) return p;
+  if (W > 5 || D > 5) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (!z || !x || x === W - 1) set(x, z, "h");
+  let back = 0; while (back < D && !c.slice(back * W, back * W + W).some(Boolean)) back++;
+  if (back > 3) { for (let z = 1; z < Math.min(back - 1, 5); z++) for (let x = 1; x < Math.floor(W / 2); x++) if (z % 3) set(x, z, "v"); for (let z = 2; z < back - 1; z += 3) for (let x = Math.floor(W / 2) + 2; x < W - 1; x += 3) set(x, z, "t"); }
+  const door = [...edges("house", p, 0).values()].find(w => w.s === "door"); if (door) for (let z = door.z; z < D; z++) { set(door.x, z, "w"); if (z < D - 1 && z - door.z < 2) for (const s of [-1, 1]) set(door.x + s, z, "f"); }
+  return p;
+}
+
+// ---- what a plan is good for
+const seen = new WeakMap();
+export function stats(p) {
+  let s = seen.get(p); if (s) return s; s = { cells: 0, ground: 0 }; p.f.forEach((f, F) => f.c.forEach(v => { if (v) { s.cells++; if (!F) s.ground++; } }));
+  const g = {}; for (const t of p.g || []) if (t) g[t] = (g[t] || 0) + 1; s.veg = g.v || 0; s.open = (p.g || []).filter(Boolean).length; s.green = Math.min(6, (g.t || 0) * 0.7 + (g.f || 0) * 0.35 + (g.o || 0) * 0.25 + (g.h || 0) * 0.04 + (g.l || 0) * 0.02); seen.set(p, s); return s;
+}
+const PEOPLE = [0, 0.25, 0.2, 0.2, 0.225, 0.325];          // to a square of floor, by the standing of the house
+export const sleeps = (p, level) => Math.max(1, Math.round(stats(p).cells * PEOPLE[level] * typeOf(p).people));
+export const size = (kind, p) => kind === "garden" ? Math.max(0.3, stats(p).open / 40) : stats(p).cells / stats(defaultPlan(kind)).cells;      // (a garden is measured by what is planted)
+export function wrong(kind, p, age) {
+  if (kind === "garden") { const g = {}; for (const t of p.g || []) if (t) g[t] = (g[t] || 0) + 1; const n = Object.values(g).reduce((a, b) => a + b, 0); return n < 12 ? "A public garden wants a dozen squares laid out at least: lawn, gravel walks, flowers, trees, a pond." : !(g.t || g.f || g.o) ? "Lawn and gravel alone are no garden: plant flowers or a tree, or dig a pond." : stats(p).ground > n ? "More building than garden." : ""; }
+  const s = stats(p), T = kind === "house" ? typeOf(p) : null; if (!s.ground) return "There's no building on it yet."; if (p.f.length > MAX_FLOORS[age]) return `Nobody can build higher than ${MAX_FLOORS[age]} storeys yet.`;
+  if (kind === "house" && p.f.length >= 4) { let x0 = 99, x1 = -1, z0 = 99, z1 = -1; p.f[0].c.forEach((v, i) => { if (v) { const x = i % p.W, z = Math.floor(i / p.W); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }); const need = Math.ceil(p.f.length * 0.6); if (Math.min(x1 - x0, z1 - z0) + 1 < need) return `A house of ${p.f.length} storeys needs a broader footing: ${need} squares each way at least.`; }
+  if (T?.floors && p.f.length > T.floors) return `A ${T.name.toLowerCase()} has ${T.floors > 1 ? T.floors + " storeys" : "one storey"} at most.`; if (T && T.age > age) return "Not in this age."; if (T?.garden && s.open < s.ground) return "A villa needs more garden."; { const least = LEAST[kind] || 4, all = p.f.reduce((n, f) => n + f.c.reduce((a, c) => a + (c ? 1 : 0), 0), 0); if (p.f.length > 1 ? all < least || s.ground < Math.max(2, Math.ceil(least / 3)) : s.ground < least) return "The building is too small for that."; }      // (rooms upstairs count: a tall building may stand on a small footing) return "";
+}
+// building new squares, pulling some down, refitting the rest for another use
+export function planCost(kind, level, price, from, to) {
+  if (kind === "garden") { let n = 0, g = 0; (to.g || []).forEach((t, i) => { if (t && (!from.f.length || !from.g?.[i])) n++; if (t && t !== from.g?.[i]) g += GARDEN[t].cost; }); return Math.round(n * price * 0.85 / 40 + g + stats(to).cells * 12); }
+  const T = kind === "house" ? typeOf(to) : null, unit = price * (T ? level * T.cost : 1) * 0.85 / stats(defaultPlan(kind, level)).cells; let c = 0;
+  for (let F = 0; F < Math.max(from.f.length, to.f.length); F++) { const a = from.f[F]?.c, b = to.f[F]?.c, n = (a || b).length; for (let i = 0; i < n; i++) c += !a?.[i] && b?.[i] ? 1 : a?.[i] && !b?.[i] ? 0.12 : 0; }
+  if (from.f.length && from.r !== to.r) c += stats(to).ground * 0.3; if (T && from.f.length && typeOf(from) !== T) c += stats(to).cells * 0.35;
+  let g = 0; (to.g || []).forEach((t, i) => { if (t && t !== from.g?.[i]) g += GARDEN[t].cost; }); return Math.round(c * unit + g);
+}
+export const landPrice = p => 15 * p.W * p.D / (PER * PER);
+
+// ---- drawing. Every change gives back a new plan, so undoing is only a matter of keeping the old one.
+const copy = p => ({ ...p, f: p.f.map(f => ({ c: f.c.slice() })), ...(p.g ? { g: p.g.slice() } : {}) });
+function tidy(p) {                                          // nothing stands on air, and nothing grows indoors
+  for (let F = 1; F < p.f.length; F++) p.f[F].c = p.f[F].c.map((v, i) => p.f[F - 1].c[i] ? v : 0); while (p.f.length > 1 && !p.f.at(-1).c.some(Boolean)) p.f.pop();
+  if (p.g) p.g = p.g.map((t, i) => p.f[0].c[i] ? "" : t || (p.W ? "l" : "")); return p;
+}
+const over = (p, x0, z0, x1, z1, f) => { const { W, D } = p; for (let z = Math.max(0, Math.min(z0, z1)); z <= Math.min(D - 1, Math.max(z0, z1)); z++) for (let x = Math.max(0, Math.min(x0, x1)); x <= Math.min(W - 1, Math.max(x0, x1)); x++) f(z * W + x); };
+const settle = (p, was) => was.own ? planted(tidy(p)) : tidy(p);
+export function drawGarden(p0, a, b, t) { const p = copy(p0); delete p.own; over(p, ...a, ...b, i => { p.f[0].c[i] = 0; p.g[i] = t; }); return tidy(p); }
+export function drawHouse(p0, a, b) { const p = copy(p0); over(p, ...a, ...b, i => p.f.forEach(f => { f.c[i] = 1; })); return settle(p, p0); }
+export function clearHouse(p0, a, b) { const p = copy(p0); over(p, ...a, ...b, i => p.f.forEach(f => { f.c[i] = 0; })); return settle(p, p0); }
+// one storey more, or less, on part of the building
+export function step(p0, a, b, up, max) {
+  const p = copy(p0), high = i => { let n = 0; while (p.f[n]?.c[i]) n++; return n; };
+  over(p, ...a, ...b, i => { const n = high(i); if (!n) return; if (!up) { if (n > 1) p.f[n - 1].c[i] = 0; return; } if (n >= max) return; if (!p.f[n]) p.f.push({ c: Array(p.W * p.D).fill(0) }); p.f[n].c[i] = 1; }); return tidy(p);
+}
+export function outline(p0, m) { const p = copy(p0); p.f = p.f.map(() => ({ c: m.slice() })); return settle(p, p0); }
+export function addFloor(p0) { const p = copy(p0); p.f.push({ c: p.f.at(-1).c.slice() }); return p; }
+export function dropFloor(p0) { const p = copy(p0); if (p.f.length > 1) p.f.pop(); return p; }
+export const withRoof = (p, r) => ({ ...p, r });
+export const withType = (p, k) => ({ ...p, k });
+
+// the outside walls of a floor, and what's in them
+const walls = new WeakMap();
+export function edges(kind, p, F) {
+  const f = p.f[F], key = F ? 1 : 0, had = walls.get(f); if (had?.key === key) return had.m;
+  const [W, D] = dims(kind, p), at = (x, z) => x < 0 || z < 0 || x >= W || z >= D ? 0 : f.c[z * W + x] ? 1 : 0, m = new Map(); let best = null;
+  for (let z = 0; z <= D; z++) for (let x = 0; x <= W; x++) for (const v of [0, 1]) {      // v: a wall running back from the street, on the left of a square; else one across its back
+    if (v ? z >= D : x >= W) continue; const a = at(x, z), b = v ? at(x - 1, z) : at(x, z - 1); if (a === b) continue; const k = (v ? "v" : "h") + x + "," + z; m.set(k, { v, x, z, a, b, s: (v ? z : x) % PER % 2 === 0 ? "win" : "wall" });
+    if (!F && !v && b) { const s = z * 10 - Math.abs(x - (W - 1) / 2); if (!best || s > best.s) best = { s, k }; }      // the front door: in the foremost wall, as near the middle as may be
+  }
+  if (best) m.get(best.k).s = "door"; walls.set(f, { key, m }); return m;
+}
+// a whole lot at one go: an outline on it, so many storeys, a roof, a garden
+export function ready(w, d, name, floors = 1, roof = "side", k) { let p = outline(emptyLot(w, d), mask(name, [w * PER, d * PER])); while (p.f.length < floors) p = addFloor(p); p = withRoof(p, roof); return k ? withType(p, k) : p; }
+// what a type looks like on a lot of its own, for its picture
+export const sample = (kind, k) => k ? ready(...{ mud: [1, 1, "block", 1, "side"], cottage: [1, 1, "block", 1, "side"], house: [1, 1, "block", 2, "side"], shop: [1, 1, "full", 3, "front"], lodging: [1, 1, "full", 4, "side"], villa: [2, 2, "block", 2, "hip"], terrace: [1, 1, "full", 3, "side"] }[k], k) : defaultPlan(kind);
+
+// where the street door of a building is, in its own space: [along the front, out from the middle], metres. Null if it has none we know.
+const doors = new WeakMap();
+export function doorOf(o) {
+  const p = o.plan || (o.kind === "house" ? defaultPlan("house", Math.min(5, Math.max(1, o.look?.front || o.level || 1))) : null); if (!p || !CAN_PLAN[o.kind]) return null; if (doors.has(p)) return doors.get(p);
+  const [W, D] = dims(o.kind, p); let d = null; for (const w of edges(o.kind, p, 0).values()) if (w.s === "door" && !w.v && w.b) d = [(w.x + 0.5 - W / 2) * CELL, (w.z - D / 2) * CELL]; doors.set(p, d); return d;
+}
