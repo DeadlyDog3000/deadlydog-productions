@@ -257,7 +257,14 @@ function props() {
   // the town wall: a stub of tower on every plot, and a length of curtain wall out to each neighbour
   const STN = 0x8f8a7e, post = new Builder(); post.box(2.6, 4.6, 2.6, STN, S.stone, 0, 0, 0); post.box(3.0, 0.3, 3.0, STN, S.stone, 0, 4.6, 0); for (const [x, z] of [[-1.15, -1.15], [1.15, -1.15], [-1.15, 1.15], [1.15, 1.15], [0, -1.2], [0, 1.2], [-1.2, 0], [1.2, 0]]) post.box(0.6, 0.6, 0.6, STN, S.stone, x, 4.9, z);
   const arm = new Builder(); arm.box(1.5, 3.6, 4, STN, S.stone, 0, 0, 2); arm.box(1.9, 0.22, 4, STN, S.stone, 0, 3.6, 2); for (let k = 0; k < 4; k++) for (const x of [-0.8, 0.8]) arm.box(0.3, 0.55, 0.55, STN, S.stone, x, 3.82, 0.5 + k);
-  return { p_wall_post: post.done(), p_wall_arm: arm.done(), p_bench: bench.done(), p_shrub_0: shrub(0), p_shrub_1: shrub(1), p_flowers: fl.done(), p_statue: st.done() };
+  // the gate: a tower either side of the street and the wall carried over on an arch; and its two leaves, hung only when it is shut
+  const gate = new Builder(); for (const x of [-3.2, 3.2]) { gate.box(1.6, 6.2, 3.2, STN, S.stone, x, 0, 0); gate.box(2.0, 0.3, 3.6, STN, S.stone, x, 6.2, 0); for (const [u, v] of [[-0.7, -1.4], [0.7, -1.4], [-0.7, 1.4], [0.7, 1.4], [-0.7, 0], [0.7, 0]]) gate.box(0.5, 0.6, 0.6, STN, S.stone, x + u, 6.5, v); }
+  gate.box(4.8, 1.5, 2.4, STN, S.stone, 0, 4.1, 0); gate.box(5.0, 0.22, 2.8, STN, S.stone, 0, 5.6, 0); for (let k = 0; k < 5; k++) for (const z of [-1.2, 1.2]) gate.box(0.5, 0.55, 0.3, STN, S.stone, -2 + k, 5.82, z); for (const x of [-2.2, 2.2]) gate.box(0.5, 0.5, 2.4, STN, S.stone, x, 3.6, 0);
+  const leaves = new Builder(); for (const x of [-1.2, 1.2]) { leaves.box(2.36, 4.0, 0.2, OAK, S.wood, x, 0.05, 0); for (const y of [0.7, 2.0, 3.3]) leaves.box(2.36, 0.16, 0.26, IRON, S.plain, x, y, 0); }
+  // a field gun on its carriage, muzzle to +z
+  const gun = new Builder(), BRZ = 0x4a4436; gun.add(new THREE.CylinderGeometry(0.16, 0.22, 2.3, 10).rotateX(Math.PI / 2 - 0.12), BRZ, S.plain, 0, 1.05, 0.35); gun.box(0.5, 0.22, 2.6, OAK, S.wood, 0, 0.62, -0.75); gun.box(1.5, 0.12, 0.12, IRON, S.plain, 0, 0.72, 0.1);
+  for (const x of [-0.8, 0.8]) { gun.add(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 14).rotateZ(Math.PI / 2), OAK, S.wood, x, 0.06, 0.1); gun.add(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 8).rotateZ(Math.PI / 2), IRON, S.plain, x, 0.62, 0.1); }
+  return { p_cannon: gun.done(), p_gate: gate.done(), p_gate_shut: leaves.done(), p_wall_post: post.done(), p_wall_arm: arm.done(), p_bench: bench.done(), p_shrub_0: shrub(0), p_shrub_1: shrub(1), p_flowers: fl.done(), p_statue: st.done() };
 }
 function stalls(list = [[-5.6, -5.3, 0xa58d62], [5.6, -5.3, 0x7d4a3c], [-6, 1.4, 0xb8a98a], [6, 1.4, 0x5c6b57]]) {
   const b = new Builder();

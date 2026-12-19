@@ -15,7 +15,7 @@ function hands(sim, seed) {
     shore(j, from, dir = 1) { for (let i = from; i >= 0 && i < N; i += dir) if (sim.isWater(i, j)) return i; return dir > 0 ? N : -1; },
     at(kind, i, j, plan) { for (let q = 0; q < 4; q++) if (!sim.why(kind, i, j, q, plan)) { const o = sim.put(kind, i, j, q, true, plan); if (o) return o; } return null; },
     near(kind, ci, cj, reach = 6, plan) { for (let r = 0; r <= reach; r++) for (let j = cj - r; j <= cj + r; j++) for (let i = ci - r; i <= ci + r; i++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== r) continue; const o = T.at(kind, i, j, plan); if (o) return o; } return null; },
-    wall(...pts) { for (let k = 1; k < pts.length; k++) { let [i, j] = pts[k - 1]; const [a, b] = pts[k]; for (;;) { if (free(i, j) && land(i, j)) sim.put("wall", i, j, 0, true); if (i === a && j === b) break; if (i !== a) i += Math.sign(a - i); else j += Math.sign(b - j); } } },
+    wall(...pts) { for (let k = 1; k < pts.length; k++) { let [i, j] = pts[k - 1]; const [a, b] = pts[k]; for (;;) { if (free(i, j) && land(i, j)) sim.put("wall", i, j, 0, true); else if (sim.isRoad(i, j) && land(i, j)) sim.gates.add(idx(i, j)); if (i === a && j === b) break; if (i !== a) i += Math.sign(a - i); else j += Math.sign(b - j); } } },
     homes(inQuarter, pick) { for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { if (!free(i, j) || !land(i, j) || !inQuarter(i, j) || !sim.roadBy(i, j)) continue; const h = pick(i, j); if (!h) continue; const o = T.at("house", i, j, ready(1, 1, h.shape || "full", h.floors || 2, h.roof || "side", h.k || "house")); if (o && h.level) o.level = h.level; } },
   };
   return T;

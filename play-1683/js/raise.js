@@ -166,7 +166,7 @@ function garden(b, p, W, D, X, Z) {
       if (t === "h") { const near = [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([a, c]) => g(x + a, z + c) === "h"), k = 1.25 + rnd(x, z, 1) * 0.1; b.box(0.82, k, 0.82, 0x2f4a22, S.leaf, cx, 0, cz); if (near[0]) b.box(C, k - 0.03, 0.8, 0x2f4a22, S.leaf, cx + C / 2, 0, cz); if (near[1]) b.box(0.8, k - 0.03, C, 0x2f4a22, S.leaf, cx, 0, cz + C / 2); }
       else if (t === "f") for (let i = 0; i < 7; i++) { const u = cx + (rnd(x, z, i) - 0.5) * 1.3, v = cz + (rnd(x, z, i + 20) - 0.5) * 1.3, h = 0.22 + rnd(x, z, i + 40) * 0.25; tuft(0.2, 0x47602c, S.leaf, u, h * 0.5, v, h * 2.2); tuft(0.13, BLOOM[Math.floor(rnd(x >> 1, z >> 1, 3) * 5 + (i % 3 ? 0 : 1)) % 5], S.bloom, u, h + 0.16, v, 0.8); }
       else if (t === "v") for (const i of [-0.5, 0, 0.5]) { b.box(C, 0.1, 0.26, 0x4f3c26, S.soil, cx, 0.04, cz + i); for (const j of [-0.5, 0, 0.5]) tuft(0.21, (z + (i > 0 ? 1 : 0)) % 2 ? 0x6b8a4a : 0x54743a, S.veg, cx + j, 0.22, cz + i, 1); }
-      else if (t === "o") for (const [a, c, r] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0], [0, -1, 0]]) if (g(x + a, z + c) !== "o") b.box(r ? 0.26 : C + 0.26, 0.2, r ? C + 0.26 : 0.26, STONE, S.stone, cx + a * C / 2, 0, cz + c * C / 2);
+      else if (t === "o") for (const [a, c, r] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0], [0, -1, 0]]) if (g(x + a, z + c) !== "o") b.box(r ? 0.26 : C + 0.26, 0.07, r ? C + 0.26 : 0.26, STONE, S.stone, cx + a * C / 2, 0, cz + c * C / 2);
     }
   }
   // where the land falls away the plot is held up by a low wall

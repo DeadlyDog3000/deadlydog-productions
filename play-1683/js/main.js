@@ -31,7 +31,7 @@ async function boot() {
   await Promise.all([world.load(), loadModels(p => { $("#prog u").style.width = `${Math.round(p * 100)}%`; $("#doing").textContent = ["Staking out the meadow", "Felling timber for the frames", "Burning the first bricks", "Thatching the roofs", "Hanging the signs", "Calling in the townsfolk", "Opening the gate"][Math.min(6, Math.floor(p * 7))]; })]);
   for (const k in KINDS) if (k !== "road") ART[k] = world.portrait(shapesFor({ kind: k, i: 3, j: 1, level: 2, tier: KINDS[k].age, plan: k === "lot" ? emptyLot(1, 1) : undefined }, () => 0));
   for (const t in HOUSES) ART["house:" + t] = world.portrait(shapesFor({ kind: "house", i: 3, j: 1, level: t === "house" ? 2 : 3, tier: 1, plan: sample("house", t) }, () => 0)); applySettings();
-  town(showcase()); Object.assign(world.want, { dist: 118, pitch: 0.27, yaw: 0.9, x: 0, z: -16 }); Object.assign(world.view, world.want);
+  backdrop(); Object.assign(world.view, world.want);
   makeBar(); makeTime(); menu(); requestAnimationFrame(loop);
 }
 // the front of the house
@@ -57,8 +57,16 @@ function cities(leave) {
   card(el("h2", { textContent: "Historical cities" }), el("p", { textContent: "Already built, as the surveys of the day drew them. They are yours from 1683 on." }), ...Object.entries(CITIES).map(([k, c]) => el("div", { className: "city" }, el("h3", { textContent: `${c.name}, 1683` }), el("p", { textContent: c.text }), el("button", { className: "act main", textContent: `Govern ${c.name}`, onclick: () => leave(() => playCity(k, hard)) }))), el("div", { className: "sets found" }, el("div", { className: "set" }, el("span", { textContent: "Difficulty" }), hseg)), el("div", { className: "two" }, el("button", { className: "act", textContent: "Back", onclick: shutCard })));
 }
 function playCity(k, hard = "fair") { const c = CITIES[k]; shutCard(); const s0 = raise(new Sim(1, 2, c.place), k); s0.hard = hard; s0.gold = Math.round(c.gold * HARD[hard].gold / 5000); town(s0); begin(); Object.assign(world.want, c.view); Object.assign(world.view, world.want); sim.say(`${c.name}, 1683`, "The city is yours as it stands. Its corn comes in by the river, at a price; mind the purse."); }
-function toMenu() { save(); if (ed.o) ed.shut(); playing = false; tool = null; held = 0; hush(); document.body.classList.add("title"); $("#card").hidden = true; $("#why").hidden = true; $("#panel").hidden = true; picked = person = null; town(showcase()); Object.assign(world.want, { dist: 118, pitch: 0.27, yaw: 0.9, x: 0, z: -16 }); menu(); }
+function toMenu() { save(); if (ed.o) ed.shut(); playing = false; tool = null; held = 0; hush(); document.body.classList.add("title"); $("#card").hidden = true; $("#why").hidden = true; $("#panel").hidden = true; picked = person = null; backdrop(); menu(); }
 // the town behind the title: built in a moment, never played
+// behind the menu: the player's own town as it was left, if there is one; the show town if not
+function backdrop() {
+  let old = null; try { old = JSON.parse(localStorage.getItem(KEEP)); } catch {}
+  if (old && !old.over && old.b?.length >= 8) { try { const s = Sim.load(old); town(s, old.folk); const hs = s.b.filter(o => o.kind === "house"), l = hs.length ? hs : s.b, x = l.reduce((a, o) => a + o.i + o.w / 2, 0) / l.length * TILE - HALF, z = l.reduce((a, o) => a + o.j + o.d / 2, 0) / l.length * TILE - HALF, wide = Math.sqrt(l.reduce((a, o) => a + ((o.i + o.w / 2) * TILE - HALF - x) ** 2 + ((o.j + o.d / 2) * TILE - HALF - z) ** 2, 0) / l.length); Object.assign(world.want, { dist: Math.max(90, Math.min(190, 60 + wide * 1.1)), pitch: 0.3, yaw: 0.9, x, z }); return; } catch (e) { noteErr("backdrop: " + e); } }
+  town(showcase()); Object.assign(world.want, { dist: 118, pitch: 0.27, yaw: 0.9, x: 0, z: -16 });
+}
+// (the app calls this when it has fetched a newer copy of the game)
+window.__updated = () => news({ t: "An update is ready", s: "A newer 1683 has been fetched. It will be there the next time you open the game." });
 function showcase() {
   const s = new Sim(1683, 1), c = N / 2; s.gold = 9e5; s.wood = 9e5; s.age = 2; for (let j = c - 12; j <= c + 2; j++) for (const i of [c, c - 9, c + 10]) s.put("road", i, j); for (let q = 0; q < 3; q++) for (const j of [c - 12, c - 9, c - 5, c - 2, c + 1]) for (let i = c; i < c + 17; i++) { s.put("road", i, j); s.put("road", 2 * c - i, j); }
   const f = [["market", c + 1, c - 4, 0], ["church", c - 2, c - 4, 0], ["farm", c + 2, c - 15, 0], ["farm", c - 7, c - 15, 0], ["farm", c + 11, c - 15, 0], ["townhall", c + 3, c - 4, 0], ["well", c + 1, c - 1, 2], ["workshop", c - 4, c - 1, 2], ["workshop", c + 11, c - 1, 2], ["infirmary", c - 8, c - 1, 2]]; for (const [k, i, j, r] of f) s.put(k, i, j, r);
@@ -66,7 +74,7 @@ function showcase() {
   s.survey(); s.pop = s.cap * 0.97; s.mood = 66; s.season = 2; return s;
 }
 function town(s, people) {
-  ed.shut(); sim = s; setManner(s.nation); picked = person = null; tool = null; over = false; world.setSim(sim); folk = world.folk = new Folk(sim, people); if (!people && sim.pop) folk.turn(); folk.max = 6000; folk.morning(); world.refresh(); world.grow.clear(); window.__1683 = { sim, world, snd, folk, ed, step: n => { while (n-- && !sim.over) { sim.step(); folk.turn(); } folk.morning(); }, set speed(v) { speed = v; }, set day(v) { day = v; }, get speed() { return speed; } };
+  ed.shut(); sim = s; setManner(s.nation); picked = person = null; tool = null; over = false; world.setSim(sim); folk = world.folk = new Folk(sim, people); if (!people && sim.pop) folk.turn(); folk.max = 6000; folk.morning(); world.refresh(); world.grow.clear(); window.__1683 = { sim, world, snd, folk, ed, step: n => { while (n-- && !sim.over) { sim.step(); folk.turn(); } folk.morning(); }, set speed(v) { speed = v; }, set day(v) { day = v; }, get speed() { return speed; }, frame: ms => { if (!filming) { filming = true; filmT = last; } filmT += ms; loop(filmT); }, playCity, now: () => day };
   world.onThunder = close => setTimeout(() => snd.play(close ? "thunderNear" : "thunderFar", close ? 0.55 : 0.4, Math.random() * 1.2 - 0.6), close ? 350 : 1800 + Math.random() * 1500);
   sim.on = (k, d) => {
     if (k === "news") { gathered.push(d); news(d); } else if (k === "age") ageCard(d); else if (k === "ask") askCard(d); else if (k === "over") ending(d); else if (k === "raidwarn") raidCard(d); else if (k === "raid") { snd.strokes("bell", 12, 230, 0.6); snd.play("shout", 0.8); if (!$("#panel").hidden && defOpen) showDefence(); } else if (k === "raidend") { snd.play(d === "won" ? "cheer" : "doorShut", 0.6); if (defOpen) showDefence(); } else if (k === "war") snd.strokes("bell", 5, 800, 0.5);
@@ -90,13 +98,16 @@ const save = () => { if (!Q.has("nosave") && playing) try { sim.over ? localStor
 
 // ---- the clock
 let last = 0;
+let filming = false, filmT = 0, raidOn = false, pacedAt = 0;      // (for filming: the clock is stepped by hand, a frame at a time)
 function loop(t) {
-  requestAnimationFrame(loop); const real = Math.min(1, (t - last) / 1000 || 0), dt = Math.min(0.1, real); last = t; slow(real);      // (the clock keeps true time even when the drawing can't)
+  if (!filming) requestAnimationFrame(loop); else if (t !== filmT) return; const real = Math.min(1, (t - last) / 1000 || 0), dt = Math.min(0.1, real); last = t; slow(real); if (!filming) world.pacing(held || ed.o ? 0 : (t - (pacedAt || t)) / 1000); pacedAt = t;      // (the clock keeps true time even when the drawing can't)
   if (!playing) { world.want.yaw += dt * 0.018; day = 0.2 + 0.1 * Math.sin(t / 30000); titleT += dt / 70; if (titleT > 0.72) titleT = 0.02; world.folkDay = titleT; }
   else { world.folkDay = null; if (!sim.over && !held && !ed.o) {
     const v = rush ? Math.max(0.5, 1 - rush) / 1.4 : speed / 300; day += real * v; if (day > 0.86 && !prowl) { prowl = true; const o = sim.b.find(o => o.casing); if (o) news({ t: "A figure in the dark", s: o.casing === 2 ? "Somebody is at a shutter, and the watch has seen him. Go and look." : "Somebody is trying a shutter, and nobody is about. Go and look.", tone: "bad", at: [o.i + o.w / 2, o.j + o.d / 2] }); }
     nightSounds(); if (day >= 1) { day = 0; dawn = true; rush = false; const y = sim.year; { const y0 = { ...folk.year }, was = sim.season, g0 = sim.gold; gathered = []; prowl = false; sim.step(); folk.turn(); printPaper(y0, was, g0); daySounds(y0, was, g0); } world.markJobs(); if (overview) world.strings(true, null, overFocus); if (sim.year !== y) save(); paint(); }
   } }
+  if (playing && folk && !!sim.raid !== raidOn) { raidOn = !!sim.raid; folk.changed(); if (sim.gates.size) snd.play("doorShut", 0.5); }      // (the gates are shut, or opened again: everyone finds their way afresh)
+  if (world.gunShot) { world.gunShot = 0; snd.play("mineblast", 0.3); }
   if (sim.dirty) { sim.dirty = false; world.refresh(); if (tool) ghost(); }
   if (follow && person?.trip && Number.isFinite(person.trip.x) && Number.isFinite(person.trip.z)) { world.want.x = person.trip.x; world.want.z = person.trip.z; } else if (follow && !person) follow = false; sane(); if (person && (tick += dt) > 0.7) { tick = 0; showPerson(person); } keysMove(dt); world.paused = playing && (speed === 0 || !!held || !!ed.o) && !rush; world.daylit = !!ed.o; world.drop += ((playing ? 0 : 0.2) - world.drop) * Math.min(1, dt * 3); world.frame(dt, day, rush ? 9 : speed, !playing ? 1 : rush ? 14 : speed * 40 / SET.day);
   const v = world.view; if (playing) snd.tick(dt, { sim, dist: v.dist, night: day > 0.7 ? 1 : 0, season: sim.season, paused: speed === 0 || !!held, river: Math.max(0, 1 - Math.abs(v.z - sim.land.river(v.x)) / 110), dawn, near: passing(v), wet: world.wet || 0 }); dawn = false;
@@ -217,9 +228,9 @@ function daySounds(y0, was, g0) {
   snd.play(sim.gold >= g0 ? "coin" : "purse", 0.14); if (sim.season === 4 && was !== 4 && sim.has("farm")) snd.strokes("reap", 5, 600, 0.25);
 }
 function printPaper(y0, season, g0) {
-  const Y = folk.year, d = k => Math.max(0, (Y[k] || 0) - (season === TURNS - 1 ? 0 : y0[k] || 0)), D = sim.daily(), short = sim.b.filter(o => o.why && /let|turn|cannot|empty/i.test(o.why)).length;
+  const Y = folk.year, d = k => Math.max(0, (Y[k] || 0) - (season === 6 ? 0 : y0[k] || 0)), D = sim.daily(), short = sim.b.filter(o => o.why && /let|turn|cannot|empty/i.test(o.why)).length;
   const seen = folk.all.length ? folk.all[Math.floor(Math.random() * folk.all.length)] : null;
-  paper = { no: ++issue, when: `${SEASONS[season]}, ${season === TURNS - 1 ? sim.year - 1 : sim.year}`, lead: gathered.slice(), born: d("born"), died: d("died"), wed: d("wed"), came: d("came"), left: d("left"), net: sim.gold - g0, D, wet: world.wet || 0, food: sim.food, wood: sim.wood, goods: sim.goods, idle: Math.round((sim.idle || 0) * sim.pop), short, crime: sim.crime || 0, mood: sim.mood, levy: levyOf(sim),
+  paper = { no: ++issue, when: `${SEASONS[season]}, ${season === 6 ? sim.year - 1 : sim.year}`, lead: gathered.slice(), born: d("born"), died: d("died"), wed: d("wed"), came: d("came"), left: d("left"), net: sim.gold - g0, D, wet: world.wet || 0, food: sim.food, wood: sim.wood, goods: sim.goods, idle: Math.round((sim.idle || 0) * sim.pop), short, crime: sim.crime || 0, mood: sim.mood, levy: levyOf(sim),
     seen: seen && folk.age(seen) > 13 ? `${seen.n} ${seen.s}, ${folk.trade(seen)}, ${folk.trait(seen)}: ${folk.doing(seen).replace(/^./, c => c.toLowerCase())}.` : "" };
   const b = $("#paper"); b.hidden = !sim.pop; b.querySelector("span").textContent = paper.lead.length ? paper.lead.at(-1).t : paper.born ? "A birth in the town" : paper.wed ? "A wedding" : "A quiet day"; b.classList.toggle("hot", paper.lead.some(n => n.tone === "bad"));
 }
@@ -471,17 +482,17 @@ cv.addEventListener("pointermove", e => {
     if (drag.turn) { w.yaw -= dx * 0.006; w.pitch = Math.max(0.2, Math.min(1.45, w.pitch + dy * 0.004)); } else if (drag.tie) { const g = world.pick(e.clientX, e.clientY); if (g) world.strings(true, { from: drag.tie, x: (g.i + 0.5) * TILE - HALF, y: drag.tie.y + 1, z: (g.j + 0.5) * TILE - HALF }, drag.tie); } else if (drag.stamp) {} else if (drag.pan || !drag.from && !drag.plot && !drag.sweep && !drag.plant && !drag.fence && drag.moved > 6) { const k = w.dist * 0.00125, c = Math.cos(w.yaw), s = Math.sin(w.yaw), v = dy / Math.max(0.45, Math.sin(w.pitch)); move(-(dx * c + v * s) * k, -(-dx * s + v * c) * k); } }
   hover = aim(e); if (drag?.stamp && hover && drag.moved > 6 && design && stamp()) { drag.took = (drag.took || 0) + 1; paint(); } if (overview && !drag) { const o = hover ? sim.at(hover.i, hover.j) : null, f = overPick || (o && o.kind !== "lot" ? o : null); if (f !== overFocus) { overFocus = f; world.strings(true, null, f); } } if (drag?.plant && hover && drag.moved > 6 && sim.plant(hover.i, hover.j)) { snd.play("dig", 0.3); snd.play("stLeaves", 0.25); drag.took = (drag.took || 0) + 1; paint(); } if (drag?.sweep && hover && drag.moved > 6 && sim.isRoad(hover.i, hover.j) && sim.clear(hover.i, hover.j)) { drag.took = (drag.took || 0) + 1; snd.play("dig", 0.3); paint(); } if (drag?.fence && hover && drag.moved > 6) { let [i, j] = drag.fence; const l = [[i, j]];      // a wall is drawn like a street: the line shows where it will stand, and it is built when the hand lets go
     while ((i !== hover.i || j !== hover.j) && l.length < 120) { const di = hover.i - i, dj = hover.j - j; if (Math.abs(di) >= Math.abs(dj)) i += Math.sign(di); else j += Math.sign(dj); l.push([i, j]); }
-    drag.wall = l.map(([a, b]) => [a, b, !sim.why("wall", a, b, 0)]); world.strip(drag.wall); const n = drag.wall.filter(q => q[2]).length; $("#why").hidden = false; $("#why").textContent = `${n} ${n === 1 ? "length" : "lengths"} of wall, ${fmt(n * KINDS.wall.cost)} thalers`; $("#why").style.left = mx + 16 + "px"; $("#why").style.top = my + 16 + "px"; }
+    drag.wall = l.map(([a, b]) => { const gt = sim.isRoad(a, b) && !sim.isWater(a, b) && !sim.gates.has(b * N + a); return [a, b, gt || !sim.why("wall", a, b, 0), gt]; }); world.strip(drag.wall); const n = drag.wall.filter(q => q[2] && !q[3]).length, ng = drag.wall.filter(q => q[3]).length; $("#why").hidden = false; $("#why").textContent = `${n} ${n === 1 ? "length" : "lengths"} of wall${ng ? ` and ${ng === 1 ? "a gate" : ng + " gates"} where it crosses the street` : ""}, ${fmt((n + ng * 2) * KINDS.wall.cost)} thalers`; $("#why").style.left = mx + 16 + "px"; $("#why").style.top = my + 16 + "px"; }
   if (drag?.path && hover) trail(drag.path, [hover.i, hover.j]); if (!ed.o) ghost();
 });
 cv.addEventListener("pointerup", e => {
   if (ed.o) { drag = null; ed.up(); return; }
   if (!drag || !playing) return; const d = drag; drag = null; if (d.pan) return; if (d.tie) { const g = d.moved > 6 ? world.pick(e.clientX, e.clientY) : null; tieUp(d.tie, g ? sim.at(g.i, g.j) : null); return; } if (d.plot) { drag = d; hover = aim(e) || hover; const q = plotted(); drag = null; if (q) { const o = sim.put("lot", q[0], q[1], q[2], false, q[3].plan); if (o) { snd.play("coin", 0.3); bought(o); } else { snd.play("stake", 0.2); ghost(); } return; } }
-  if (d.wall) { let n = 0; for (const [i, j, ok] of d.wall) if (ok && sim.put("wall", i, j, 0)) n++; world.strip(null); $("#why").hidden = true; if (n) { snd.play("matsDrop", 0.4); snd.strokes("hammer", Math.min(5, n), 200, 0.35); save(); } else snd.play("stake", 0.2); paint(); ghost(); return; }
+  if (d.wall) { let n = 0; for (const [i, j, ok, gt] of d.wall) if (ok && (gt ? sim.gate(i, j) : sim.put("wall", i, j, 0))) n++; world.strip(null); $("#why").hidden = true; if (n) { snd.play("matsDrop", 0.4); snd.strokes("hammer", Math.min(5, n), 200, 0.35); save(); } else snd.play("stake", 0.2); paint(); ghost(); return; }
   if (d.took) { ghost(); return; } if (d.from) { lay(d.moved > 6 ? d.path : [d.from]); hover = aim(e); ghost(); return; } if (d.moved > 6 && !d.plot) return;
   if (overview && !tool && d.b === 0) { const g = aim(e) || hover, o = g ? sim.at(g.i, g.j) : null;       // the overview's own clicks: a house, then where to send it. Dragging moves the view as it does everywhere
     if (!o || o.kind === "lot") { overPick = null; world.strings(true, null, null); }
-    else if (o.kind === "house") { if (overPick === o) { overPick = null; if (o.sends) tieUp(o, null); else world.strings(true, null, o); } else { overPick = o; snd.play("quill", 0.25); world.strings(true, null, o); } }
+    else if (o.kind === "house") { if (overPick === o) { overPick = null; if (o.sends) tieUp(o, null); else world.strings(true, null, o); } else { overPick = o; snd.play("quill", 0.25); world.strings(true, null, o); news({ t: "Now click where they should work", s: "Click any place of work and the people of this house will work there. Click the house again to leave it be.", at: [o.i + o.w / 2, o.j + o.d / 2] }); } }
     else if (overPick) { const h = overPick; overPick = null; tieUp(h, o); }
     else world.strings(true, null, o);
     return; }

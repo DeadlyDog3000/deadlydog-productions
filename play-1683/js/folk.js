@@ -1,7 +1,7 @@
 // The people of the town, every one of them: a name, an age, a home, a trade, a family, and something to do today.
 // The books (sim.js) say how many there are; this says who they are. Nothing here draws.
 import { N, TILE, HALF, idx, inside, tx } from "./land.js";
-import { KINDS, TURNS, capOf, jobsOf, drawOf } from "./sim.js";
+import { KINDS, TURNS, part, capOf, jobsOf, drawOf } from "./sim.js";
 import { typeOf, doorOf } from "./plan.js";
 // what a day's work brings home, against a farmhand's
 const WAGE = { watch: 1.3, firehouse: 1.3, stables: 1.2, granary: 1.1, school: 1.8, inn: 1.5, mill: 1.4, farm: 1, woodcutter: 1, factory: 0.95, brickworks: 1, gasworks: 1.2, garden: 1, quay: 1.2, station: 1.5, church: 1.3, workshop: 1.7, market: 1.6, house: 1.9, infirmary: 2, townhall: 2.4 };
@@ -29,14 +29,14 @@ export class Folk {
   }
   save() { return { next: this.next, year: this.year, p: this.all.map(p => [p.id, p.n, p.s, p.x, +p.b.toFixed(2), p.h, p.j, p.m, p.pa, p.ma, p.a, p.r || 0]) }; }
   join(p) { p.at = p.h; p.v = (p.id * 0.618034) % 1; this.all.push(p); this.by.set(p.id, p); return p; }
-  get now() { return this.sim.year + this.sim.season / TURNS; }
+  get now() { return this.sim.year + part(this.sim.season) / TURNS; }
   age(p) { return Math.floor(this.now - p.b); }
   person(o) { const p = { id: this.next++, x: 0, b: 0, h: 0, j: 0, m: 0, pa: 0, ma: 0, a: 0, ...o }; p.n = pick(p.x ? WOMEN : MEN); p.s ||= pick(NAMES); return this.join(p); }
   drop(p, dead) { p.gone = 1; const w = this.by.get(p.m); if (w) w.m = 0; this.by.delete(p.id); if (p.trip) p.trip.done = 1; }
 
   // ---- a turn: people are born, marry, age, die, arrive and leave, and the count comes out as the books have it
   turn() {
-    const s = this.sim, now = this.now, n0 = this.all.length, yr = 1 / TURNS, old = p => now - p.b, Y = this.year; if (s.season === 0) this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; const T = this.year;
+    const s = this.sim, now = this.now, n0 = this.all.length, yr = 1 / TURNS, old = p => now - p.b, Y = this.year; if (s.season === 1) this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; const T = this.year;
     const want = Math.round(s.pop), ease = [0, 1, 0.9, 0.8, 0.65][s.age], risk = a => (a < 1 ? 0.14 : a < 14 ? 0.012 : a < 50 ? 0.008 : a < 60 ? 0.025 : a < 70 ? 0.07 : a < 80 ? 0.16 : 0.35) * ease * yr;
     for (const p of this.all) if (R() < risk(old(p))) { this.drop(p); T.died++; }
     this.all = this.all.filter(p => !p.gone);
@@ -85,6 +85,15 @@ export class Folk {
     const can = p => now - p.b >= 14 && now - p.b < 66; for (const p of this.all) if (p.j) { const n = jobs.get(p.j); if (!n || !can(p)) p.j = 0; else jobs.set(p.j, n - 1); }
     const open = [...jobs].filter(([, n]) => n > 0).map(([id, n]) => ({ o: at.get(id), n })); let hands = Math.round(this.all.length * 0.58) - this.all.filter(p => p.j).length;
     for (const p of this.all) { if (hands <= 0 || !open.length) break; if (p.j || !can(p)) continue; const h = at.get(p.h); if (!h) continue; let b = h.sends ? open.find(v => v.o?.id === h.sends && v.n > 0) || null : null, bd = 1e9; if (!b) for (const v of open) { const d = Math.hypot(v.o.i - h.i, v.o.j - h.j); if (v.n > 0 && d < bd) { bd = d; b = v; } } if (!b) break; b.n--; p.j = b.o.id; hands--; }
+    // everybody works as near home as they can: a nearer place with room takes them, and two who would each be nearer in the other's place change over (a house the player has tied stays as it was sent)
+    { const dist = (h, w) => Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), works = [...jobs.keys()].map(id => at.get(id)), room2 = new Map(open.map(v => [v.o.id, v.n])), by = new Map(), near = new Map();
+      for (const p of this.all) if (p.j) (by.get(p.j) || by.set(p.j, []).get(p.j)).push(p);
+      const nearOf = h => { let l = near.get(h.id); if (!l) near.set(h.id, l = works.map(w => [dist(h, w), w]).sort((a, b) => a[0] - b[0]).slice(0, 5)); return l; };
+      for (const p of this.all) { if (!p.j) continue; const h = at.get(p.h), w = at.get(p.j); if (!h || !w || h.sends) continue; const d0 = dist(h, w); if (d0 < 2.5) continue;
+        for (const [d1, w1] of nearOf(h)) { if (d1 >= d0 - 1 || w1 === w) continue;
+          if ((room2.get(w1.id) || 0) > 0) { room2.set(w1.id, room2.get(w1.id) - 1); room2.set(w.id, (room2.get(w.id) || 0) + 1); const l = by.get(w.id); l.splice(l.indexOf(p), 1); (by.get(w1.id) || by.set(w1.id, []).get(w1.id)).push(p); p.j = w1.id; break; }
+          const l1 = by.get(w1.id) || []; let q = null, gain = 1; for (const c of l1) { const hc = at.get(c.h); if (!hc || hc.sends) continue; const g = d0 + dist(hc, w1) - d1 - dist(hc, w); if (g > gain) { gain = g; q = c; } }
+          if (q) { const l = by.get(w.id); l[l.indexOf(p)] = q; l1[l1.indexOf(q)] = p; q.j = w.id; p.j = w1.id; break; } } } }
     const far = new Map(); for (const p of this.all) { const h = at.get(p.h), w = at.get(p.j); if (!h || !w) continue; const d = Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), e = far.get(p.h) || far.set(p.h, [0, 0]).get(p.h); p.far = d; e[0] += d; e[1]++; } for (const o of house) { const e = far.get(o.id); if (e) o.far = e[0] / e[1]; else delete o.far; }
     this.homes = new Map(); for (const p of this.all) if (p.h) { if (!this.homes.has(p.h)) this.homes.set(p.h, []); this.homes.get(p.h).push(p); }
     for (const o of house) o.kids = (this.homes.get(o.id) || []).filter(p => now - p.b >= 5 && now - p.b < 14).length;

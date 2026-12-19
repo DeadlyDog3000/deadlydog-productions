@@ -21,6 +21,16 @@ export class Sound {
     if (!this.ac || !this.on || !COUNT[k]) return; const b = await this.get(`${k}_0${Math.floor(Math.random() * COUNT[k])}.ogg`); if (!b) return;
     const s = this.ac.createBufferSource(), g = this.ac.createGain(), p = this.ac.createStereoPanner(); s.buffer = b; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = vol; p.pan.value = pan; s.connect(g).connect(p).connect(this.main); s.start();
   }
+  // a voice: never the same speaker twice running. Each is pitched and paced as somebody else, says a different part of what was recorded, and is sometimes answered
+  async voice(k, vol = 1, pan = 0, answer = true) {
+    if (!this.ac || !this.on || !COUNT[k]) return; const b = await this.get(`${k}_0${Math.floor(Math.random() * COUNT[k])}.ogg`); if (!b) return;
+    const ac = this.ac, s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), f = ac.createBiquadFilter(); let r = 0.82 + Math.random() * 0.4; if (Math.abs(r - (this.lastVoice || 0)) < 0.06) r += r < 1 ? 0.1 : -0.1; this.lastVoice = r;
+    const whole = Math.random() < 0.35, len = whole ? b.duration : Math.min(b.duration, 0.9 + Math.random() * 2.2), from = whole ? 0 : Math.random() * (b.duration - len), t = ac.currentTime, out = len / r;
+    s.buffer = b; s.playbackRate.value = r; f.type = "peaking"; f.frequency.value = 500 + Math.random() * 2200; f.Q.value = 0.8; f.gain.value = Math.random() * 7 - 2;       // (a different mouth and a different room)
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.06); g.gain.setValueAtTime(vol, t + Math.max(0.07, out - 0.12)); g.gain.linearRampToValueAtTime(0, t + out); p.pan.value = pan;
+    s.connect(f).connect(g).connect(p).connect(this.main); s.start(t, from, len);
+    if (answer && /^talk/.test(k) && Math.random() < 0.45) setTimeout(() => this.voice(Math.random() < 0.5 ? (k === "talkM" ? "talkF" : "talkM") : k, vol * (0.7 + Math.random() * 0.3), Math.max(-1, Math.min(1, pan + (Math.random() - 0.5) * 0.5)), false), (out + 0.15 + Math.random() * 0.6) * 1000);
+  }
   // a run of strokes, as a man works: never two alike
   strokes(k, n, gap, vol) { for (let i = 0; i < n; i++) setTimeout(() => this.play(k, vol * (0.7 + Math.random() * 0.3), Math.random() * 0.6 - 0.3), i * gap * (0.85 + Math.random() * 0.3)); }
   tick(dt, { sim, dist, night, season, paused, river, near: crowd = null, dawn = false, wet = 0 }) {
@@ -36,12 +46,12 @@ export class Sound {
     if (crowd && dist < 110) {
       const c = Math.max(0, 1 - dist / 110) * 0.8 + 0.2, pave = sim.age >= 2; if (crowd.feet && (this.foot -= dt * Math.min(6, crowd.feet)) < 0) { this.foot = 0.55; this.play(season === 6 ? "stSnow" : pave ? "stStone" : "stDirt", 0.16 * c, Math.random() - 0.5); }
       if (crowd.coaches) { if ((this.hoof -= dt) < 0) { this.hoof = 0.17 + Math.random() * 0.05; this.play(pave ? "hoofStone" : "hoof", 0.2 * c, Math.random() * 0.6 - 0.3); } if ((this.creak -= dt) < 0) { this.creak = 3 + Math.random() * 4; this.play("cartCreak", 0.2 * c); if (Math.random() < 0.3) this.play("snort", 0.2 * c); } }
-      if (crowd.talk?.length && (this.chat = (this.chat ?? 1) - dt * Math.min(2.5, crowd.talk.length)) < 0) { this.chat = 3.2 + Math.random() * 2.5; this.play(Math.random() < 0.14 ? "laugh" : "talk" + pick(crowd.talk), 0.34 * c * c, Math.random() * 1.2 - 0.6); }
+      if (crowd.talk?.length && (this.chat = (this.chat ?? 1) - dt * Math.min(2.5, crowd.talk.length)) < 0) { this.chat = 3.2 + Math.random() * 2.5; this.voice(Math.random() < 0.14 ? "laugh" : "talk" + pick(crowd.talk), 0.34 * c * c, Math.random() * 1.2 - 0.6); }
       if (crowd.kids && (this.play_ = (this.play_ ?? 3) - dt * Math.min(2, crowd.kids)) < 0) { this.play_ = 7 + Math.random() * 9; this.play("kids", 0.2 * c * c, Math.random() * 1.2 - 0.6); }
       if (crowd.stall && (this.cry = (this.cry ?? 4) - dt) < 0) { this.cry = 9 + Math.random() * 14; this.play("hawker", 0.2 * c * c, Math.random() * 1.2 - 0.6); }
       if (crowd.stall && season === 4 && sim.pop > 40 && (this.fair = (this.fair ?? 6) - dt) < 0) { this.fair = 14 + Math.random() * 18; this.play(Math.random() < 0.5 ? "cheer" : "laugh", 0.16 * c * c, Math.random() * 1.2 - 0.6); }
       if (!crowd.school) this.rung = 0; else if (!this.rung) { this.rung = 1; this.strokes("handbell", 4, 420, 0.3 * c * c); }
-      if (crowd.inn && (this.ale = (this.ale ?? 2) - dt) < 0) { this.ale = 4 + Math.random() * 7; this.play(pick(["laugh", "talkM", "talkX", "talkM"]), 0.2 * c * c, Math.random() * 1.2 - 0.6); }
+      if (crowd.inn && (this.ale = (this.ale ?? 2) - dt) < 0) { this.ale = 4 + Math.random() * 7; this.voice(pick(["laugh", "talkM", "talkX", "talkF", "talkM"]), 0.2 * c * c, Math.random() * 1.2 - 0.6); }
       if (crowd.doors) this.play(Math.random() < 0.5 ? "doorShut" : "doorOpen", 0.12 * c, Math.random() - 0.5);
     }
     if (dawn && sim.has("church")) this.strokes("bell", 3, 1700, 0.22);

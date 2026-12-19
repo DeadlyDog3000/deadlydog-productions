@@ -228,6 +228,17 @@ body.locked .lock { display: grid; }
     <p class="note" id="alMsg" style="margin:6px 0 0"></p><p class="note" id="alBuild" style="margin:6px 0 0"></p><div id="alList"></div>
   </section>
   </div>
+  <div class="pane" data-pane="1683" data-name="1683">
+  <section class="tiles" id="t83Tiles" aria-label="1683's players"></section>
+  <section class="grid2">
+    <div class="card"><h2>Times opened each day</h2><p class="note">Every time the game was opened, in a browser or the Mac app. Kept for 90 days. Days are UTC.</p><div class="chart" id="c83V"></div></div>
+    <div class="card"><h2>Time played per day</h2><p class="note">Minutes of real play: a town open, the window in front and the player at it. Days are UTC.</p><div class="chart" id="c83T"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Where it is played</h2><p class="note">Of the last 7 days' opens.</p><div id="t83Mix"></div></div>
+    <div class="card"><h2>The Mac app</h2><p class="note">Downloads of the app from the website, counted while this panel runs. The app keeps itself up to date from the website, so a download is a new copy, not an update.</p><div id="t83Dl"></div></div>
+  </section>
+  </div>
   <div class="pane" data-pane="web" data-name="Website &amp; browser games">
   <div id="webWrap" style="display:none"><h3 class="sec">Visits to the website and the browser games</h3>
   <p class="note muted" style="margin:-4px 2px 12px;font-size:12.5px">Counted by your game server when a page opens. A person who comes back on the same day is counted once in "people". Your own visits aren't counted, and views that came from a page on this computer are taken off. <span class="dayStart"></span></p>
@@ -528,6 +539,27 @@ function pkStats(D) {
   const tn = $("tn-peacekeeper"); if (tn) tn.textContent = S.a1 ? S.a1 + " today" : "";
   return { S, sum };
 }
+// 1683: opens and people from the website counts, time played from the play counts, and the Mac app's downloads
+function townStats(D) {
+  const P = D.players && !D.players.error ? D.players : null, W = P && P.web && P.web["1683"], PL = P && P.play && P.play["1683"], el = $("t83Tiles");
+  if (!P) { el.style.display = "block"; el.innerHTML = `<div class="card muted">${D.players && D.players.error ? "Couldn't reach the game server: " + esc(D.players.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`; return; }
+  el.style.display = "";
+  const wd = (W && W.days) || [], pd = (PL && PL.days) || [], v = (n1, n0 = 0) => span(wd, "views", n1, n0) ?? 0, mins = (n1, n0 = 0) => span(pd, "minutes", n1, n0) ?? 0, total = PL ? PL.total || pd.reduce((t, x) => t + (x.minutes || 0), 0) : 0;
+  const tile = (icon, label, per, val, sub, title) => `<div class="tile" title="${esc(title)}"><div class="label"><i>${icon}</i>${label}<span class="per">${per}</span></div><div class="value">${val}</div><div class="sub">${sub}</div></div>`;
+  const paths = (W && W.paths) || {}, app = paths["/app"] || 0, web = paths["/browser"] || 0, files = Object.values((D.downloads && D.downloads.games) || {}).flatMap(g => g.files || []).filter(f => f.tag === "1683-app"), dl = files.reduce((t, f) => t + (f.total || 0), 0);
+  el.innerHTML = [
+    tile("👥", "People", "today", num(W ? W.today || 0 : 0), `<b>${num(W ? W.week || 0 : 0)}</b> in 7 days`, "Different copies of the game that opened it: a browser or an installed app. One person in both is two."),
+    tile("🚪", "Times opened", "today", num(v(0)), `<b>${num(v(6))}</b> in 7 days · ${num(v(29))} in 30`, "Every time the game was opened."),
+    tile("⏱️", "Time played", "today", esc(hm(mins(0))), `<b>${esc(hm(mins(6)))}</b> in 7 days`, "Minutes of real play: a town open, the window in front and the player at it."),
+    tile("🏘️", "Time played", "all time", total >= 600 ? num(Math.round(total / 60)) + " h" : esc(hm(total)), PL && PL.since ? `since ${esc(new Date(PL.since + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }))}` : "no play counted yet", "All the time 1683 has been really played since counting began."),
+    tile("💻", "Mac app", "all time", num(dl), dl === 1 ? "download" : "downloads", "Downloads of the Mac app from the website."),
+  ].join("");
+  const pad = (days, key) => { if (!days.length) return []; const out = [], a = Date.parse(days[0].d + "T12:00:00Z"), b = Date.parse(dk(0) + "T12:00:00Z"); for (let t = Math.max(a, b - 59 * 864e5); t <= b; t += 864e5) { const k = new Date(t).toISOString().slice(0, 10), f = days.find(x => x.d === k); out.push([t, f ? f[key] || 0 : 0, k]); } return out; };
+  bars($("c83V"), pad(wd, "views"), x => num(Math.round(x)), "Opens", dk(0)); bars($("c83T"), pad(pd, "minutes"), x => x >= 120 ? (Math.round(x / 6) / 10) + " h" : Math.round(x) + " min", "Played", dk(0));
+  $("t83Mix").innerHTML = `<table><tbody><tr><td>In a browser</td><td class="n">${num(web)}</td></tr><tr><td>In the Mac app</td><td class="n">${num(app)}</td></tr></tbody></table>`;
+  $("t83Dl").innerHTML = files.length ? `<table><thead><tr><th>File</th><th class="n">Downloads</th><th>Last put up</th></tr></thead><tbody>${files.map(f => `<tr><td>${esc(f.name)}</td><td class="n">${num(f.total)}</td><td>${esc(new Date(f.updated).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td></tr>`).join("")}</tbody></table>` : '<div class="muted">No numbers yet.</div>';
+  const tn = $("tn-1683"); if (tn) tn.textContent = W && W.today ? W.today + " today" : "";
+}
 // time played in every game, added up: the three on the Reckoning server (minutes, by its UTC days) and Peacekeeper (seconds, by its Central days)
 function allPlay(D) {
   const PL = (D.players && !D.players.error && D.players.play) || {}, K = D.peacekeeper && !D.peacekeeper.error && D.peacekeeper.stats, PK = K && !K.error ? K : null;
@@ -628,7 +660,7 @@ function render(D) {
   const mixRow = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${num(v)}</td></tr>`).join("");
   $("mix").innerHTML = P && !P.error ? `<table><tbody><tr><th>Full game / demo</th><th class="n"></th></tr><tr><td>Full game</td><td class="n">${num(P.full)}</td></tr><tr><td>Demo</td><td class="n">${num(P.demo)}</td></tr><tr><th>Platform</th><th></th></tr>${mixRow(P.byPlatform) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}<tr><th>Version</th><th></th></tr>${mixRow(P.byVersion) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}</tbody></table>` : `<div class="muted">${esc((P && P.error) || "")}</div>`;
   // Peacekeeper: its players (above), the war on the game server, its players over the week, and the beta's downloads
-  pkStats(D); allPlay(D);
+  pkStats(D); try { townStats(D); } catch (e) { console.error(e); } allPlay(D);
   { const K = D.peacekeeper, el = $("pkNow");
     if (!K || K.error) el.innerHTML = `<div class="muted">${K ? "Couldn't reach Peacekeeper's server: " + esc(K.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`;
     else { const F = K.fronts || [], d = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
