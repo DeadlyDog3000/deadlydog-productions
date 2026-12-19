@@ -333,6 +333,8 @@ export class Sim {
         const cx = o.i + o.w / 2, cz = o.j + o.d / 2, reach = Math.max(o.w, o.d) / 2 + 1.6; let best = null, bd = reach; for (const l of links) { const d = Math.hypot(l[0] - cx, l[1] - cz); if (d < bd) { bd = d; best = l; } } if (!best) continue;
         let nx = 1, nz = best[2] ? 1 : -1; const dot = nx * (best[0] - cx) + nz * (best[1] - cz); if (Math.abs(dot) < 0.2) continue; if (dot < 0) { nx = -nx; nz = -nz; }
         const A = Math.atan2(nx, nz), n = this.sides(o.i, o.j, o.w, o.d); let pick = -1, sk = 0; for (let r = 0; r < 4; r++) { let df = A - r * Math.PI / 2; df = Math.atan2(Math.sin(df), Math.cos(df)); if (Math.abs(Math.abs(df) - Math.PI / 4) > 0.01 || o.w !== o.d && (r - o.rot) % 2 !== 0) continue; if (pick < 0 || n[r] > n[pick]) { pick = r; sk = df; } }
+        // (a big plot stays square to the grid if turning it would push a corner into a neighbour or the water)
+        if (pick >= 0 && o.w + o.d > 2) { const t = pick * Math.PI / 2 + sk, c = Math.cos(t), s = Math.sin(t), swap = pick % 2, hw = (swap ? o.d : o.w) / 2 - 0.12, hd = (swap ? o.w : o.d) / 2 - 0.12; if ([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].some(([u, v]) => { const a = Math.floor(cx + u * c + v * s), b = Math.floor(cz - u * s + v * c); if (!inside(a, b)) return true; const g = this.grid[idx(a, b)]; return g > 0 && g !== o.id || this.isWater(a, b); })) pick = -1; }
         if (pick >= 0) { o.rot = pick; o.skew = sk; } } }
     for (const o of this.b) if (o.kind === "wall") { o.rot = 0; const w = (a, b) => this.at(o.i + a, o.j + b)?.kind === "wall" || inside(o.i + a, o.j + b) && this.gates.has(idx(o.i + a, o.j + b)) ? 1 : 0; o.join = w(0, -1) | w(1, 0) << 1 | w(0, 1) << 2 | w(-1, 0) << 3; }
     const mid = o => [o.i + o.w / 2, o.j + o.d / 2];

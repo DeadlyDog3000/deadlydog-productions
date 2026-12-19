@@ -231,12 +231,20 @@ body.locked .lock { display: grid; }
   <div class="pane" data-pane="1683" data-name="1683">
   <section class="tiles" id="t83Tiles" aria-label="1683's players"></section>
   <section class="grid2">
-    <div class="card"><h2>Times opened each day</h2><p class="note">Every time the game was opened, in a browser or the Mac app. Kept for 90 days. Days are UTC.</p><div class="chart" id="c83V"></div></div>
-    <div class="card"><h2>Time played per day</h2><p class="note">Minutes of real play: a town open, the window in front and the player at it. Days are UTC.</p><div class="chart" id="c83T"></div></div>
+    <div class="card"><h2>People per day</h2><p class="note">Different copies of the game that opened it each day, in a browser or an app. <span class="dayStart"></span></p><div class="chart" id="c83P"></div></div>
+    <div class="card"><h2>Time played per day</h2><p class="note">Minutes of real play: a town open, the window in front and the player at it. <span class="dayStart"></span></p><div class="chart" id="c83T"></div></div>
   </section>
   <section class="grid2">
-    <div class="card"><h2>Where it is played</h2><p class="note">Of the last 7 days' opens.</p><div id="t83Mix"></div></div>
-    <div class="card"><h2>The Mac app</h2><p class="note">Downloads of the app from the website, counted while this panel runs. The app keeps itself up to date from the website, so a download is a new copy, not an update.</p><div id="t83Dl"></div></div>
+    <div class="card"><h2>Times opened each day</h2><p class="note">Every time the game was opened. Kept for 90 days. <span class="dayStart"></span></p><div class="chart" id="c83V"></div></div>
+    <div class="card"><h2>New downloads each day</h2><p class="note">Every computer's app together, by your days. Counted while this panel runs, so a day it was off shows on the next day it ran.</p><div class="chart" id="c83D"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Who's playing</h2><p class="note">Where the last 7 days' opens came from.</p><div id="t83Mix"></div></div>
+    <div class="card"><h2>The apps</h2><p class="note">Downloads from the website, all time. The app keeps itself up to date, so a download is a new copy, not an update.</p><div id="t83Dl"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>From a look to a town</h2><p class="note">The last 7 days, from the game's page on the website to somebody playing.</p><div id="t83Way"></div></div>
+    <div class="card"><h2>Week by week</h2><p class="note">Weeks end today. The server tells different people apart only within a day, so "people a day" is the average over the days somebody came.</p><div id="t83Weeks"></div></div>
   </section>
   </div>
   <div class="pane" data-pane="web" data-name="Website &amp; browser games">
@@ -460,10 +468,12 @@ function glance(D) {
       ["Page views", "Every time the game's page was opened. Kept for 90 days.", pv("smoke", 0), pv("smoke", 6), pv("smoke", 13, 7), pv("smoke", 29), W && W.smoke ? span(W.smoke.days, "views", 89) : null, I],
       ["Time played", "Minutes of real play, the tab in front and the player at it (since 15 Dec).", play("smoke") && span(play("smoke").days, "minutes", 0), play("smoke") && span(play("smoke").days, "minutes", 6), play("smoke") && span(play("smoke").days, "minutes", 13, 7), play("smoke") && span(play("smoke").days, "minutes", 29), play("smoke") && play("smoke").total, Hm],
     ]],
-    ["1683 (in the browser and the Mac app)", [
+    ["1683 (in the browser and the apps)", [
       ["People", "Different copies of the game that opened it: a browser or an installed app.", W && W["1683"] && W["1683"].today, W && W["1683"] && W["1683"].week, null, null, null, I],
       ["Times opened", "Every time the game was opened. Kept for 90 days.", pv("1683", 0), pv("1683", 6), pv("1683", 13, 7), pv("1683", 29), W && W["1683"] ? span(W["1683"].days, "views", 89) : null, I],
-      ["Opened in the app", "Of the last 7 days' opens, those from the Mac app; the rest were in a browser.", null, (W && W["1683"] && (W["1683"].paths || {})["/app"]) || 0, null, null, null, I],
+      ["Opened in an app", "Of the last 7 days' opens, those from the Mac, Windows and Linux apps; the rest were in a browser.", null, T83(D).apps, null, null, null, I],
+      ["Players", "Different copies that really played, for a minute or more.", play("1683") && ((play("1683").days || []).find(x => x.d === dk(0)) || {}).players, play("1683") && play("1683").players7, null, null, null, I],
+      ["App downloads", "Every computer's app together, from the website.", null, null, null, null, T83(D).dl, I],
       ["Time played", "Minutes of real play: a town open, the window in front and the player at it.", play("1683") && span(play("1683").days, "minutes", 0), play("1683") && span(play("1683").days, "minutes", 6), play("1683") && span(play("1683").days, "minutes", 13, 7), play("1683") && span(play("1683").days, "minutes", 29), play("1683") && play("1683").total, Hm],
     ]],
     ["Forester (in the browser)", [
@@ -500,6 +510,8 @@ function glance(D) {
     ["Players on the full game", P && (P.full + P.demo) ? pc(P.full, P.full + P.demo) : null, P ? `${num(P.full)} full · ${num(P.demo)} demo, each install as it was last started.` : ""],
     ["Starts per player", P && P.installs ? (P.launches / P.installs).toFixed(1) : null, P ? `${num(P.launches)} starts by ${num(P.installs)} players, all time.` : ""],
     ["Play per player, last 7 days", rc && rc.players7 ? hm(rc.week / rc.players7) : null, rc ? `${hm(rc.week)} by ${nn(rc.players7, "player")} in Reckoning.` : ""],
+    ["1683: play per player, last 7 days", PL && PL["1683"] && PL["1683"].players7 ? hm(PL["1683"].week / PL["1683"].players7) : null, PL && PL["1683"] ? `${hm(PL["1683"].week)} by ${nn(PL["1683"].players7, "player")} in 1683.` : ""],
+    ["1683: opened it and played", W && W["1683"] && W["1683"].week && PL && PL["1683"] ? pc(PL["1683"].players7, W["1683"].week) : null, W && W["1683"] && PL && PL["1683"] ? `${num(PL["1683"].players7)} played a minute or more, of ${num(W["1683"].week)} copies that opened it in the last 7 days.` : ""],
     ["Checkouts that were paid", S && S.opened ? pc(S.sold + (S.refunded || 0), S.opened) : null, S ? `${num(S.sold + (S.refunded || 0))} paid of ${num(S.opened)} checkouts opened, all time.` : ""],
     ["Reckoning page → demo download", (() => { const v = (W && W.site && (W.site.paths || {})["/reckoning.html"]) || 0, d = (ev7["demo-mac"] || 0) + (ev7["demo-win"] || 0); return v ? pc(d, v) : null; })(), "Demo clicks against views of the Reckoning page, the last 7 days."],
   ];
@@ -539,25 +551,43 @@ function pkStats(D) {
   const tn = $("tn-peacekeeper"); if (tn) tn.textContent = S.a1 ? S.a1 + " today" : "";
   return { S, sum };
 }
-// 1683: opens and people from the website counts, time played from the play counts, and the Mac app's downloads
+// 1683: opens and people from the website counts, time played from the play counts, and the apps' downloads
+// (an app says which computer it is on: "/app-mac", "/app-win", "/app-linux"; the first Mac apps said only "/app")
+const T83 = D => {
+  const P = D.players && !D.players.error ? D.players : null, W = (P && P.web && P.web["1683"]) || null, PL = (P && P.play && P.play["1683"]) || null, pa = (W && W.paths) || {};
+  const from = { web: pa["/browser"] || 0, mac: (pa["/app"] || 0) + (pa["/app-mac"] || 0), win: pa["/app-win"] || 0, linux: pa["/app-linux"] || 0 };
+  const files = Object.values((D.downloads && D.downloads.games) || {}).flatMap(g => g.files || []).filter(f => f.tag === "1683-app" && /\.(zip|exe|gz|dmg|AppImage)$/i.test(f.name)), on = f => /windows|\.exe$/i.test(f.name) ? "Windows" : /linux|AppImage/i.test(f.name) ? "Linux" : /intel/i.test(f.name) ? "Mac (Intel)" : "Mac (Apple chip)";
+  return { P, W, PL, from, apps: from.mac + from.win + from.linux, files, on, dl: files.reduce((t, f) => t + (f.total || 0), 0) };
+};
 function townStats(D) {
-  const P = D.players && !D.players.error ? D.players : null, W = P && P.web && P.web["1683"], PL = P && P.play && P.play["1683"], el = $("t83Tiles");
+  const { P, W, PL, from, apps, files, on, dl } = T83(D), el = $("t83Tiles");
   if (!P) { el.style.display = "block"; el.innerHTML = `<div class="card muted">${D.players && D.players.error ? "Couldn't reach the game server: " + esc(D.players.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`; return; }
   el.style.display = "";
-  const wd = (W && W.days) || [], pd = (PL && PL.days) || [], v = (n1, n0 = 0) => span(wd, "views", n1, n0) ?? 0, mins = (n1, n0 = 0) => span(pd, "minutes", n1, n0) ?? 0, total = PL ? PL.total || pd.reduce((t, x) => t + (x.minutes || 0), 0) : 0;
+  const wd = (W && W.days) || [], pd = (PL && PL.days) || [], v = (n1, n0 = 0) => span(wd, "views", n1, n0) ?? 0, mins = (n1, n0 = 0) => span(pd, "minutes", n1, n0) ?? 0, total = PL ? PL.total || pd.reduce((t, x) => t + (x.minutes || 0), 0) : 0, p7 = (PL && PL.players7) || 0;
+  const today = pd.find(x => x.d === dk(0)) || {}, began = PL && PL.since ? new Date(PL.since + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
   const tile = (icon, label, per, val, sub, title) => `<div class="tile" title="${esc(title)}"><div class="label"><i>${icon}</i>${label}<span class="per">${per}</span></div><div class="value">${val}</div><div class="sub">${sub}</div></div>`;
-  const paths = (W && W.paths) || {}, app = paths["/app"] || 0, web = paths["/browser"] || 0, files = Object.values((D.downloads && D.downloads.games) || {}).flatMap(g => g.files || []).filter(f => f.tag === "1683-app"), dl = files.reduce((t, f) => t + (f.total || 0), 0);
   el.innerHTML = [
     tile("👥", "People", "today", num(W ? W.today || 0 : 0), `<b>${num(W ? W.week || 0 : 0)}</b> in 7 days`, "Different copies of the game that opened it: a browser or an installed app. One person in both is two."),
+    tile("🎮", "Players", "7 days", num(p7), `<b>${num(today.players || 0)}</b> today`, "Different copies that really played for a minute or more, not only opened the menu."),
     tile("🚪", "Times opened", "today", num(v(0)), `<b>${num(v(6))}</b> in 7 days · ${num(v(29))} in 30`, "Every time the game was opened."),
-    tile("⏱️", "Time played", "today", esc(hm(mins(0))), `<b>${esc(hm(mins(6)))}</b> in 7 days`, "Minutes of real play: a town open, the window in front and the player at it."),
-    tile("🏘️", "Time played", "all time", total >= 600 ? num(Math.round(total / 60)) + " h" : esc(hm(total)), PL && PL.since ? `since ${esc(new Date(PL.since + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }))}` : "no play counted yet", "All the time 1683 has been really played since counting began."),
-    tile("💻", "Mac app", "all time", num(dl), dl === 1 ? "download" : "downloads", "Downloads of the Mac app from the website."),
+    tile("⏱️", "Time played", "today", esc(hm(mins(0))), `<b>${esc(hm(mins(6)))}</b> in 7 days · ${total >= 600 ? num(Math.round(total / 60)) + " h" : esc(hm(total))} in all`, "Minutes of real play: a town open, the window in front and the player at it." + (began ? " Counted since " + began + "." : "")),
+    tile("🧭", "Play per player", "7 days", p7 ? esc(hm(mins(6) / p7)) : "–", p7 ? `${esc(hm(mins(6)))} by ${nn(p7, "player")}` : "nobody has played yet", "The last 7 days' play shared over the players of those days."),
+    tile("💻", "App downloads", "all time", num(dl), files.length ? files.map(f => `${esc(on(f))} <b>${num(f.total)}</b>`).join(" · ") : "none up yet", "Downloads of the apps from the website. Our own fetches are taken off."),
   ].join("");
-  const pad = (days, key) => { if (!days.length) return []; const out = [], a = Date.parse(days[0].d + "T12:00:00Z"), b = Date.parse(dk(0) + "T12:00:00Z"); for (let t = Math.max(a, b - 59 * 864e5); t <= b; t += 864e5) { const k = new Date(t).toISOString().slice(0, 10), f = days.find(x => x.d === k); out.push([t, f ? f[key] || 0 : 0, k]); } return out; };
-  bars($("c83V"), pad(wd, "views"), x => num(Math.round(x)), "Opens", dk(0)); bars($("c83T"), pad(pd, "minutes"), x => x >= 120 ? (Math.round(x / 6) / 10) + " h" : Math.round(x) + " min", "Played", dk(0));
-  $("t83Mix").innerHTML = `<table><tbody><tr><td>In a browser</td><td class="n">${num(web)}</td></tr><tr><td>In the Mac app</td><td class="n">${num(app)}</td></tr></tbody></table>`;
-  $("t83Dl").innerHTML = files.length ? `<table><thead><tr><th>File</th><th class="n">Downloads</th><th>Last put up</th></tr></thead><tbody>${files.map(f => `<tr><td>${esc(f.name)}</td><td class="n">${num(f.total)}</td><td>${esc(new Date(f.updated).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td></tr>`).join("")}</tbody></table>` : '<div class="muted">No numbers yet.</div>';
+  // (from the first day with anything in it, so the charts don't open on weeks before the game was out)
+  const pad = (days, key) => { const first = days.find(x => x[key] > 0); if (!first) return days.length ? [[Date.parse(dk(0) + "T12:00:00"), 0]] : []; const out = [], a = Math.min(Date.parse(first.d + "T12:00:00Z"), Date.parse(dk(6) + "T12:00:00Z")), b = Date.parse(dk(0) + "T12:00:00Z"); for (let t = Math.max(a, b - 59 * 864e5); t <= b; t += 864e5) { const k = new Date(t).toISOString().slice(0, 10), x = days.find(y => y.d === k); out.push([Date.parse(k + "T12:00:00"), x ? x[key] || 0 : 0]); } return out; };
+  bars($("c83P"), pad(wd, "people"), x => num(Math.round(x)), "People", dk(0)); bars($("c83V"), pad(wd, "views"), x => num(Math.round(x)), "Opens", dk(0)); bars($("c83T"), pad(pd, "minutes"), x => x >= 120 ? (Math.round(x / 6) / 10) + " h" : Math.round(x) + " min", "Played", dk(0));
+  // (downloads by day: the rise in this panel's own half-hourly record)
+  { const smp = ((D.history && D.history.samples) || []).filter(x => x.town != null), by = {}; let last = smp.length ? smp[0].town : 0; const key = t => new Date(t).toLocaleDateString("en-CA"); for (const x of smp) { by[key(x.t)] = (by[key(x.t)] || 0) + Math.max(0, x.town - last); last = Math.max(last, x.town); }
+    const ks = Object.keys(by).sort().slice(-60); if (ks.length) bars($("c83D"), ks.map(k => [Date.parse(k + "T12:00:00"), by[k]]), x => num(Math.round(x)), "Downloads", key(Date.now())); else $("c83D").innerHTML = `<div class="empty">Counted by day once the DeadlyDog Admin app has been restarted.<br>${nn(dl, "download")} so far.</div>`; }
+  const all = from.web + apps, row = (n, x) => `<tr><td>${n}</td><td class="n">${num(x)}</td><td class="n">${all ? Math.round(100 * x / all) + "%" : "–"}</td></tr>`;
+  $("t83Mix").innerHTML = `<table><thead><tr><th>Played on</th><th class="n">Opens</th><th class="n">Share</th></tr></thead><tbody>${row("A browser", from.web)}${row("The Mac app", from.mac)}${row("The Windows app", from.win)}${row("The Linux app", from.linux)}</tbody></table>`;
+  $("t83Dl").innerHTML = files.length ? `<table><thead><tr><th>For</th><th>File</th><th class="n">Downloads</th><th>Last put up</th></tr></thead><tbody>${files.slice().sort((a, b) => b.total - a.total || on(a).localeCompare(on(b))).map(f => `<tr><td>${esc(on(f))}</td><td>${esc(f.name)}</td><td class="n">${num(f.total)}</td><td>${esc(new Date(f.updated).toLocaleDateString(undefined, { month: "short", day: "numeric" }))}</td></tr>`).join("")}</tbody></table>` : `<p class="muted">No downloads counted yet.</p>`;
+  // from the page on the website to somebody playing
+  const site = (P.web && P.web.site) || {}, page = (site.paths || {})["/1683.html"] || 0, pc = (a, b) => b ? Math.round(100 * a / b) + "%" : "–", step = (n, x, note) => `<tr><td>${n}<br><span class="muted" style="font-size:12px">${note}</span></td><td class="n">${num(x)}</td></tr>`;
+  $("t83Way").innerHTML = `<table><tbody>${step("Looked at its page", page, "views of 1683.html on the website")}${step("Opened the game", W ? W.week || 0 : 0, "different copies, browser and apps")}${step("Really played", p7, `a minute or more, ${pc(p7, W ? W.week : 0)} of those who opened it`)}${step("Opened it in an app", apps, `${pc(apps, all)} of all opens`)}</tbody></table>`;
+  const wk = [0, 1, 2, 3].map(k => { const n1 = k * 7 + 6, n0 = k * 7, ds = wd.filter(x => x.d >= dk(n1) && x.d <= dk(n0)), came = ds.filter(x => x.people > 0); return { n: k ? (k === 1 ? "The week before" : `${k} weeks ago`) : "The last 7 days", o: ds.reduce((t, x) => t + x.views, 0), a: came.length ? came.reduce((t, x) => t + x.people, 0) / came.length : 0, m: mins(n1, n0) }; });
+  $("t83Weeks").innerHTML = `<table><thead><tr><th></th><th class="n">Opens</th><th class="n">People a day</th><th class="n">Played</th></tr></thead><tbody>${wk.map(x => `<tr><td>${x.n}</td><td class="n">${num(x.o)}</td><td class="n">${x.a ? (Math.round(x.a * 10) / 10) : "–"}</td><td class="n">${esc(hm(x.m))}</td></tr>`).join("")}</tbody></table>`;
   const tn = $("tn-1683"); if (tn) tn.textContent = W && W.today ? W.today + " today" : "";
 }
 // time played in every game, added up: the three on the Reckoning server (minutes, by its UTC days) and Peacekeeper (seconds, by its Central days)
@@ -689,7 +719,7 @@ function render(D) {
     ["Forester: Reckoning", "Desktop app (Mac, Windows)", [R ? nn(R.mac + R.windows, "download") : "", P && !P.error ? nn(P.installs, "player") : "", S && !S.error ? `${num(S.sold)} sold` : "", pl7("reckoning"), O && !O.error ? num(O.players) + " online now" : "", rv("reckoning")].filter(Boolean).join(" · ")],
     ["Forester", "Plays in the browser", [web7("forester"), pl7("forester"), rv("forester"), tv("Forester")].filter(Boolean).join(" · ") || "No numbers yet"],
     ["Standards In Smoke", "Plays in the browser", [web7("smoke"), pl7("smoke"), rv("standards-in-smoke"), tv("Standards-In-Smoke")].filter(Boolean).join(" · ") || "No numbers yet"],
-    ["1683", "Plays in the browser, and a Mac app", [web7("1683"), pl7("1683")].filter(Boolean).join(" · ") || "No numbers yet"],
+    ["1683", "Plays in the browser, and apps for Mac, Windows and Linux", [web7("1683"), pl7("1683")].filter(Boolean).join(" · ") || "No numbers yet"],
     ["Peacekeeper", "Desktop app (Mac, Windows, Linux) and the browser", (() => { const S = D.peacekeeper && D.peacekeeper.stats; return S && !S.error ? [nn(S.total, "player"), `${num(S.a30)} in the last 30 days`, `${hm(S.secs / 60)} played`, D.peacekeeper.online ? num(D.peacekeeper.online) + " in the war now" : ""].filter(Boolean).join(" · ") : "Play counts not reached yet"; })()],
     ["The website", "deadlydog3000.github.io", [web7("site"), tv("deadlydog-productions")].filter(Boolean).join(" · ") || "No numbers yet"],
   ].map(([n, k, v], i) => `<div class="game"><div class="ico">${["⚔️", "🌲", "🚩", "🪖", "🌐"][i]}</div><div><b>${esc(n)}</b><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div></div>`).join("")
@@ -706,7 +736,7 @@ function render(D) {
       const rows = [["Views of the Reckoning page", (st.paths || {})["/reckoning.html"] || 0], ["Free demo downloads", (ev["demo-mac"] || 0) + (ev["demo-win"] || 0), `${num(ev["demo-mac"] || 0)} Mac · ${num(ev["demo-win"] || 0)} Windows`], ["Clicks on Buy", ev.buy || 0], ["Copies sold", S ? S.week || 0 : null]];
       const mx = Math.max(1, ...rows.map(r => r[1] || 0));
       $("funnel").innerHTML = `<h2>Forester: Reckoning, from looking to buying</h2><p class="note">The last 7 days. Clicks are counted on the website only: a copy bought from inside the game shows as a sale, with no click before it.</p><div class="fun">${rows.map((r, i) => { const prev = i ? rows[i - 1][1] : null, pct = r[1] != null && prev ? Math.round(100 * r[1] / prev) + "% of the step above" : ""; return `<div class="fun-row" title="${esc(r[2] || "")}"><span>${esc(r[0])}</span><div class="fun-bar" style="width:${r[1] == null ? 0 : Math.max(0.4, 100 * r[1] / mx)}%"></div><span class="fun-n">${r[1] == null ? "–" : num(r[1])}<small>${esc(pct)}</small></span></div>`; }).join("")}</div><p class="note" style="margin:12px 0 0">Play Now clicks on the browser games (Forester and Standards In Smoke together), the last 7 days: <b>${num(ev.play || 0)}</b></p>`; }
-    const NAMES = { site: "The website", forester: "Forester (browser)", smoke: "Standards In Smoke (browser)", "1683": "1683 (browser and app)" };
+    const NAMES = { site: "The website", forester: "Forester (browser)", smoke: "Standards In Smoke (browser)", "1683": "1683 (browser and apps)" };
     // (the home page arrives as "/" and as "/index.html": one page, counted together)
     const top = o => { const m = {}; for (const [k, v] of Object.entries(o || {})) { const kk = k === "/index.html" ? "/" : k; m[kk] = (m[kk] || 0) + v; } return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6); };
     $("web").innerHTML = Object.entries(NAMES).map(([k, n]) => { const w = W[k] || {}; return `<div class="card"><h2>${esc(n)}</h2><p class="note">${nn(w.today || 0, "person", "people")} today · ${num(w.week || 0)} this week</p><div class="big">${num(w.views7 || 0)}<small>page views · 7 days</small></div><div class="chart" id="web_${k}"></div>${top(w.refs).length ? `<table class="refs"><thead><tr><th>Came from</th><th class="n">Visits</th></tr></thead><tbody>${top(w.refs).map(([r, c]) => `<tr><td>${esc(!r || r === "direct" ? "Typed in / bookmark" : r)}</td><td class="n">${num(c)}</td></tr>`).join("")}</tbody></table>` : ""}${top(w.paths).length > 1 ? `<table class="refs"><thead><tr><th>Page</th><th class="n">Views</th></tr></thead><tbody>${top(w.paths).map(([r, c]) => `<tr><td>${esc(r)}</td><td class="n">${num(c)}</td></tr>`).join("")}</tbody></table>` : ""}</div>`; }).join("");

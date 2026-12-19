@@ -185,6 +185,7 @@ const NATURAL = {
 const styleOf = (name, o) => name.startsWith("P|") ? (o.sheets ? 0 : +name.split("|")[2] || 0) : name.startsWith("farm_") ? (name.startsWith("farm_3") ? 3 : 1) : name === "school_0" ? 2 : name === "school_1" ? 5 : 0;
 const natural = (name, o, k) => { const st = styleOf(name, o), P = NATURAL[st]; if (!P || !o || o.i === undefined) return 0; if (name.startsWith("P|") && name.split("|")[3].length > 1) { const nm = name.split("|"); if (+nm[5] >= 2 || !["england", "france", "austria"].includes(nm[3].replace(/^s/, ""))) return 0; } if (!k && name.startsWith("P|") && (st === 1 && name.endsWith("|4") || st === 2 && name.endsWith("|3"))) return 0; const L = P[k]; return L[Math.floor(hash(o.i * 3 + k, o.j * 5 + k * 7, 41 + k * 13) * L.length) % L.length]; };
 const roofOf = o => o.kind === "wall" ? 5.6 : o.kind === "farm" ? 9 : o.kind === "church" ? 15 : tallOf(o) + 2.5;      // (with the roof on)
+const turnOf = o => o.rot * Math.PI / 2 + (o.skew || 0);      // which way a building is turned, on the grid or square to a slanting street
 const tallOf = o => o.kind === "lot" ? 0.4 : o.plan ? o.plan.f.length * storey(o.kind) + 2.5 : o.kind === "house" ? ([0, 5, 9, 12, 13, 14][o.look?.front || o.level || 1] || 12) * (1 + (o.ext || 0) * 0.14) : ({ farm: 1.5, well: 3, garden: 1, woodcutter: 4, quay: 4, workshop: 6, market: 10, church: 13, station: 8, gasworks: 8 })[o.kind] ?? 11;
 const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], WORKS = { farm: 1, woodcutter: 1, workshop: 1, brickworks: 1, mill: 1, gasworks: 1, factory: 1 };
 export class World {
@@ -882,30 +883,30 @@ export class World {
   look(o) {                                    // a view of one building with the fewest neighbours in the way
     const high = tallOf, w = this.want, dist = Math.min(this.view.dist, 24 + Math.max(o.w, o.d) * 15); let best = null;
     for (const p of [0.5, 0.68, 0.86, 1.02]) for (const t of [0.5, -0.5, 0.2, -0.2, 0.85, -0.85]) {
-      const yaw = o.rot * Math.PI / 2 + t; let hit = 0;
+      const yaw = turnOf(o) + t; let hit = 0;
       for (const y of [2.5, 6, 10]) for (let s = 4; s < dist; s += 1.5) { const h = y + Math.sin(p) * s; if (h > 15) break; const i = Math.floor((o.cx + Math.sin(yaw) * Math.cos(p) * s + HALF) / TILE), j = Math.floor((o.cz + Math.cos(yaw) * Math.cos(p) * s + HALF) / TILE), q = this.sim.at(i, j); if (q && q !== o && high(q) > h) { hit++; break; } }
       const c = hit * 2 + Math.abs(p - 0.5) * 3 + Math.abs(t) * 0.3; if (!best || c < best.c) best = { c, p, yaw };
     }
     const turn = Math.PI * 2; w.x = o.cx; w.z = o.cz; w.dist = dist; w.pitch = best.p; w.yaw = best.yaw + Math.round((this.view.yaw - best.yaw) / turn) * turn;
   }
   // ---- drawing a plan on the building itself
-  lookDown(o, floors) { const w = this.want, turn = Math.PI * 2, yaw = o.rot * Math.PI / 2 + 0.32; w.x = o.cx; w.z = o.cz; w.dist = 20 + Math.max(o.w, o.d) * 11 + floors * 2; w.pitch = 1.08; w.x -= Math.cos(yaw) * w.dist * 0.1; w.z += Math.sin(yaw) * w.dist * 0.1; w.yaw = yaw + Math.round((this.view.yaw - yaw) / turn) * turn; }
+  lookDown(o, floors) { const w = this.want, turn = Math.PI * 2, yaw = turnOf(o) + 0.32; w.x = o.cx; w.z = o.cz; w.dist = 20 + Math.max(o.w, o.d) * 11 + floors * 2; w.pitch = 1.08; w.x -= Math.cos(yaw) * w.dist * 0.1; w.z += Math.sin(yaw) * w.dist * 0.1; w.yaw = yaw + Math.round((this.view.yaw - yaw) / turn) * turn; }
   lookAcross(o, floors) { this.look(o); this.want.dist = 32 + Math.max(o.w, o.d) * 12 + floors * 3; this.want.pitch = Math.max(0.6, this.want.pitch); }
   // where a point on the screen falls on the drawing board, in squares from the back left corner: on the sheets, or the ground
   planPoint(px, py, o, level = null) {
-    const v = new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), rc = this.rc || (this.rc = new THREE.Raycaster()); rc.setFromCamera(v, this.cam); const p = rc.ray.origin, d = rc.ray.direction; if (d.y > -0.02) return null; const L = o.draft || o.plan, a = o.rot * Math.PI / 2, W = L.W, D = L.D;
+    const v = new THREE.Vector2(px / innerWidth * 2 - 1, 1 - py / innerHeight * 2), rc = this.rc || (this.rc = new THREE.Raycaster()); rc.setFromCamera(v, this.cam); const p = rc.ray.origin, d = rc.ray.direction; if (d.y > -0.02) return null; const L = o.draft || o.plan, a = turnOf(o), W = L.W, D = L.D;
     const on = n => { const t = (p.y - (o.y + (n ? BASE + (n - 1) * PLATE : 0.05))) / -d.y, x = p.x + d.x * t - o.cx, z = p.z + d.z * t - o.cz; return [(x * Math.cos(a) - z * Math.sin(a)) / CELL + W / 2, (x * Math.sin(a) + z * Math.cos(a)) / CELL + D / 2, n]; }; if (level !== null) return on(level);
     for (let n = L.f.length; n > 0; n--) { const q = on(n), x = Math.floor(q[0]), z = Math.floor(q[1]); if (x >= 0 && z >= 0 && x < W && z < D && L.f[n - 1].c[z * W + x]) return q; } return on(0);
   }
   // the squares themselves, ruled over the plot while it's being laid out
   planGrid(o) {
     if (this.grid) { this.scene.remove(this.grid); this.grid.geometry.dispose(); this.grid = null; } if (!o) return; const [W, D] = dims(o.kind, o.draft || o.plan), P = [], x = W * CELL / 2, z = D * CELL / 2; for (let i = 0; i <= W; i++) P.push(i * CELL - x, 0, -z, i * CELL - x, 0, z); for (let i = 0; i <= D; i++) P.push(-x, 0, i * CELL - z, x, 0, i * CELL - z);
-    this.gridM ||= new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 }); this.grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), this.gridM); this.grid.position.set(o.cx, o.y + 0.12, o.cz); this.grid.rotation.y = o.rot * Math.PI / 2; this.scene.add(this.grid);
+    this.gridM ||= new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.3 }); this.grid = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(P, 3)), this.gridM); this.grid.position.set(o.cx, o.y + 0.12, o.cz); this.grid.rotation.y = turnOf(o); this.scene.add(this.grid);
   }
   // a marker over squares x0..x1, z0..z1 of a floor
   planMark(o, F, x0, z0, x1, z1, color, high = 0.1) {
     if (!this.mark) { this.mark = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthTest: false })); this.mark.renderOrder = 4; this.scene.add(this.mark); }
-    this.mark.visible = !!o; if (!o) return; const a = o.rot * Math.PI / 2, [W, D] = dims(o.kind, o.draft || o.plan), p = new V3(((x0 + x1) / 2 - W / 2) * CELL, 0, ((z0 + z1) / 2 - D / 2) * CELL).applyAxisAngle(new V3(0, 1, 0), a);
+    this.mark.visible = !!o; if (!o) return; const a = turnOf(o), [W, D] = dims(o.kind, o.draft || o.plan), p = new V3(((x0 + x1) / 2 - W / 2) * CELL, 0, ((z0 + z1) / 2 - D / 2) * CELL).applyAxisAngle(new V3(0, 1, 0), a);
     this.mark.position.set(o.cx + p.x, o.y + (F ? BASE + (F - 1) * PLATE : 0.05) + 0.04, o.cz + p.z); this.mark.rotation.y = a; this.mark.scale.set(Math.max(0.3, (x1 - x0) * CELL), high, Math.max(0.3, (z1 - z0) * CELL)); this.mark.material.color.set(color);
   }
   pick(px, py) {

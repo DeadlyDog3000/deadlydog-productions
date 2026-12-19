@@ -1,5 +1,8 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.23", "Square to the street", [
+    "Drawing on a plot beside a slanting street works again: the squares, the marker and your clicks line up with the plot. Big plots no longer turn if a corner would end up in the neighbour's yard or the river.",
+  ]],
   ["Version 0.22", "Down in the street", [
     "The camera stays out of doors. Zoom right in and it keeps to the street: moving along a row of houses slides along their fronts, and when there is a wall behind you it stops at the wall instead of going through it. Higher up, it rises over a roof that is in its way.",
     "Everyone at work keeps pace with the clock. Builders, farmhands and people at their chores work twice as fast at double speed and five times as fast at the top one, and they stop when you pause.",
