@@ -106,6 +106,19 @@ export function step(p0, a, b, up, max) {
 export function outline(p0, m) { const p = copy(p0); p.f = p.f.map(() => ({ c: m.slice() })); return settle(p, p0); }
 export function addFloor(p0) { const p = copy(p0); p.f.push({ c: p.f.at(-1).c.slice() }); return p; }
 export function dropFloor(p0) { const p = copy(p0); if (p.f.length > 1) p.f.pop(); return p; }
+// another plot of ground let into a plan: a tile's width of squares put in after line `at` (along the front if axis is 0, front to back if it is 1), the building carried on through them, or lawn, or nothing
+function letIn(p, axis, at, fill) {
+  const { W, D } = p, W2 = axis ? W : W + PER, D2 = axis ? D + PER : D, line = n => n <= at ? n : n <= at + PER ? -1 : n - PER;
+  const grow = (a, gap) => Array.from({ length: W2 * D2 }, (_, i) => { const x = i % W2, z = Math.floor(i / W2), n = line(axis ? z : x); return n < 0 ? gap(axis ? x : z) : a[axis ? n * W + x : z * W + n]; });
+  const src = (a, q) => a[axis ? at * W + q : q * W + at], q = { ...p, W: W2, D: D2, f: p.f.map(f => ({ c: grow(f.c, n => fill === "more" ? src(f.c, n) : 0) })), g: grow(p.g, n => { if (fill === "none") return ""; if (fill === "lawn") return "l"; const t = src(p.g, n); return t === "t" ? "l" : t === "g" ? "h" : t; }) };
+  if (p.e) { const m = /^([hv]?)(-?\d+),(-?\d+)$/.exec(p.e); if (m) { const on = +m[axis ? 3 : 2], to = on > at ? on + PER : on; q.e = (m[1] || "h") + (axis ? m[2] + "," + to : to + "," + m[3]); } } return q;
+}
+// the plan with one more row of plots on a side (0 right, 1 left, 2 behind), and the old one on the same squares to price it against
+export function widen(kind, p, side, age) {
+  const axis = side === 2 ? 1 : 0, n = axis ? p.D : p.W, m = axis ? p.W : p.D, sum = Array.from({ length: n }, (_, a) => { let s = 0; for (let b = 0; b < m; b++) { const i = axis ? a * p.W + b : b * p.W + a; for (const f of p.f) s += f.c[i] ? 1 : 0; } return s; }), on = sum.map((s, i) => s ? i : -1).filter(i => i >= 0), mid = on.length ? (on[0] + on.at(-1)) / 2 : (n - 1) / 2; let at = 0, best = -1e9; sum.forEach((s, i) => { const v = s * 10 - Math.abs(i - mid); if (v > best) { best = v; at = i; } });
+  const to = letIn(p, axis, at, "more"), full = p.own ? planted(tidy(to)) : tidy(to); if (!wrong(kind, full, age)) return { plan: full, from: letIn(p, axis, at, "none"), built: true };
+  const edge = side === 0 ? n - 1 : -1; return { plan: tidy(letIn(p, axis, edge, "lawn")), from: letIn(p, axis, edge, "none"), built: false };
+}
 export const withRoof = (p, r) => ({ ...p, r });
 // the street door moved to the front wall of the building in the column clicked (it always faces the street)
 export function withDoor(p0, x, z) {

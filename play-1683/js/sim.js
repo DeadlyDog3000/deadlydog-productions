@@ -1,6 +1,6 @@
 // The town's books. Everything that decides who wins is here, and nothing here draws.
 import { N, idx, inside, hash, rng, Land, tx, tz } from "./land.js";
-import { PER, dims, emptyLot, landPrice, CAN_PLAN, defaultPlan, asLot, stats, sleeps, size, typeOf, wrong, planCost } from "./plan.js";
+import { PER, BIGGEST, widen, dims, emptyLot, landPrice, CAN_PLAN, defaultPlan, asLot, stats, sleeps, size, typeOf, wrong, planCost } from "./plan.js";
 
 export const START = 1683, END = 1900, RUIN = -100000;
 // seven days to the year, one for each season of the picture: 1,519 of them from 1683 to 1900
@@ -27,7 +27,7 @@ export const AGES = [
 
 // w,d in tiles; cost in thalers; wood in loads; jobs; upkeep a year; reach in tiles
 export const KINDS = {
-  road:      { name: "Street", w: 1, d: 1, cost: 5, wood: 0, upkeep: 0.7, age: 1, text: "Drag to lay one. Everything must stand on a street. Over water it becomes a bridge, at eight times the price." },
+  road:      { name: "Street", w: 1, d: 1, cost: 5, wood: 0, upkeep: 0, age: 1, text: "Drag to lay one. Everything must stand on a street. Over water it becomes a bridge, at eight times the price." },
   lot:       { name: "Lot", w: 1, d: 1, cost: 15, wood: 0, upkeep: 0.7, age: 1, text: "Buy the ground first, then draw what stands on it. It must touch a street." },
   house:     { name: "House", w: 1, d: 1, cost: 60, wood: 10, upkeep: 1.4, age: 1, text: "Families settle here and pay tax. With a well, market, church, infirmary and garden in reach, the owners rebuild it bigger." },
   farm:      { name: "Farm", w: 3, d: 3, cost: 140, wood: 15, jobs: 8, upkeep: 8, age: 1, text: "One harvest a year, brought in every autumn. The soil by the river is richer. Its lord puts what the harvest earns him into the open ground beside it, a field at a time, as the town grows: leave it room." },
@@ -117,8 +117,8 @@ export const EXTRAS = {
 // the fronts a building may wear, and the age each came in
 export const FRONTS = { house: [["Cottage", 1], ["Timber", 1], ["Brick", 2], ["Stucco", 3], ["Terrace", 4]], other: [["Baroque", 1], ["Enlightenment", 2], ["Steam", 3], ["Victorian", 4]] };
 export const CAN_FRONT = ["house", "farm", "woodcutter", "market", "workshop", "church", "quay", "townhall", "infirmary", "brickworks"];
-export const CAN_EXTEND = { house: "room for a quarter more", farm: "a third more corn, and hands to reap it", woodcutter: "a third more wood", workshop: "a third more goods", brickworks: "a third more goods", factory: "a third more goods", market: "a third more sold", quay: "a third more sold", church: "heard two streets further", infirmary: "reaches two streets further", gasworks: "reaches two streets further" };
-const PAINT_COST = 5, MAX_EXT = 3;
+export const CAN_EXTEND = { house: "room for a quarter more", farm: "a third more corn, and hands to reap it", woodcutter: "a third more wood", workshop: "a third more goods", brickworks: "a third more goods", factory: "a third more goods", market: "a third more sold", quay: "a third more sold", fishport: "a third more fish", church: "heard two streets further", infirmary: "reaches two streets further", gasworks: "reaches two streets further" };
+const PAINT_COST = 5, MAX_EXT = 6;
 // how many days of work a new building takes (the men work by daylight): nothing for what is only laid out or set down
 export const daysFor = (kind, plan) => { const K = KINDS[kind]; if (!K || K.prop || ["lot", "road", "wall", "garden"].includes(kind)) return 0; const big = plan ? size(kind, plan) : 1; return Math.min(3, 1 + (["townhall", "church", "factory", "barracks", "gasworks", "station", "quay"].includes(kind) || K.wonder ? 1 : 0) + (kind === "house" && plan ? (stats(plan).cells >= 30 ? 1 : 0) + (stats(plan).cells >= 70 ? 1 : 0) : big >= 1.6 ? 1 : 0)); };
 export const mulOf = o => o.rise ? 0 : o.kind === "lot" ? o.plan.W * o.plan.D / (PER * PER) : o.plan ? (o.kind === "house" ? sleeps(o.plan, o.level) / HOUSE[o.level].cap : size(o.kind, o.plan)) : 1 + (o.ext || 0) * (o.kind === "house" ? 0.25 : 0.33);
@@ -456,6 +456,21 @@ export class Sim {
     if (what === "turn") return o.w === o.d && !["quay", "fishport", "farm"].includes(o.kind) ? 0 : null;
     return null;
   }
+  // the next row of plots on one side of a building (0 to the right of it as seen from the street, 1 to the left, 2 behind): what it costs and what it brings, or why it can't be had
+  moreGround(o, side) {
+    if (!CAN_PLAN[o.kind] || o.kind === "lot") return null; const p = asLot(o.kind, this.planOf(o)), [fx, fz] = DIRS[o.rot], [dx, dz] = [[fz, -fx], [-fz, fx], [-fx, -fz]][side]; if ((side === 2 ? p.D : p.W) >= BIGGEST * PER) return { why: "It is as large as a lot may be that way." };
+    const cells = [], lots = new Set(); if (dx) for (let b = 0; b < o.d; b++) cells.push([dx > 0 ? o.i + o.w : o.i - 1, o.j + b]); else for (let a = 0; a < o.w; a++) cells.push([o.i + a, dz > 0 ? o.j + o.d : o.j - 1]);
+    for (const [i, j] of cells) { if (!inside(i, j)) return { why: "That is outside the town's land." }; if (this.isWater(i, j)) return { why: "There is water there." }; const g = this.grid[idx(i, j)]; if (g === -1) return { why: "There is a street there." }; if (g > 0) { const l = this.at(i, j); if (l?.kind !== "lot") return { why: "Something stands there already." }; lots.add(l); } if (this.verge[idx(i, j)]) return { why: "A street cuts across that corner." }; }
+    for (const l of lots) for (let b = 0; b < l.d; b++) for (let a = 0; a < l.w; a++) if (!cells.some(c => c[0] === l.i + a && c[1] === l.j + b)) return { why: "The empty lot there is larger than this would take." };
+    const t = widen(o.kind, p, side, this.age), { gold, need } = this.bill(o.kind, o.level, t.from, t.plan), short = Math.max(0, need - Math.floor(this.wood)), own = cells.filter(([i, j]) => this.grid[idx(i, j)] > 0).length, then = { ...o, plan: t.plan };
+    return { cells, lots, plan: t.plan, built: t.built, gold: Math.round(gold + landPrice({ W: PER, D: PER }) * (cells.length - own) + short * 3), wood: need - short, short, jobs: postsOf(then), beds: o.kind === "house" ? capOf(then) : 0, keep: this.keepOne(then) - this.keepOne(o) };
+  }
+  takeGround(o, side) {
+    if (this.over || !this.b.includes(o) || o.rise || o.fire) return false; const m = this.moreGround(o, side); if (!m || m.why) return false;
+    this.gold -= m.gold; this.wood -= m.wood; this.book("building", -m.gold); if (m.lots.size) this.b = this.b.filter(x => !m.lots.has(x)); for (const [i, j] of m.cells) { this.grid[idx(i, j)] = o.id; this.trees[idx(i, j)] = 0; }
+    o.i = Math.min(o.i, ...m.cells.map(c => c[0])); o.j = Math.min(o.j, ...m.cells.map(c => c[1])); o.plan = m.plan; [o.w, o.d] = this.size(o.kind, o.rot, o.plan); delete o.hire;
+    this.survey(); this.dirty = true; this.on("built", o); this.ruin(); return true;
+  }
   // the plot an extension would be built on, or null if it is hemmed in
   room(o) { const [fx, fz] = DIRS[o.rot], own = (i, j) => i >= o.i && j >= o.j && i < o.i + o.w && j < o.j + o.d || (o.wings || []).some(w => w[0] === i && w[1] === j), cells = []; for (let b = 0; b < o.d; b++) for (let a = 0; a < o.w; a++) cells.push([o.i + a, o.j + b]); for (const w of o.wings || []) cells.push(w);
     for (const [dx, dz] of [[fz, -fx], [-fz, fx], [-fx, -fz]]) for (const [i, j] of cells) { const x = i + dx, z = j + dz; if (!own(x, z) && inside(x, z) && !this.grid[idx(x, z)] && !this.isWater(x, z)) return [x, z]; } return null; }
@@ -484,7 +499,7 @@ export class Sim {
   // what one thing costs to keep, a day
   keepOne(o) { const d = KINDS[o.kind]; return CHEAP * d.upkeep * keepOf(o) * (o.kind === "house" ? o.level : 1 + 0.22 * (this.age - d.age)) / TURNS; }
   // what the whole town costs to keep, a day: every street, bridge, plot and building
-  keep() { let keep = CHEAP * (this.roads * KINDS.road.upkeep * (0.6 + this.age * 0.4) + this.bridges * 2) / TURNS; for (const o of this.b) keep += this.keepOne(o); return keep * this.diff().keep; }
+  keep() { let keep = CHEAP * this.bridges * 2 / TURNS; for (const o of this.b) keep += this.keepOne(o); return keep * this.diff().keep; }
   diff() { return HARD[this.hard] || HARD.fair; }
   // yesterday's money in and out, leaving aside what was spent on building and one-off windfalls
   daily() { const ps = this.books.slice(-3); if (!ps.length) { const out = this.keep() / 3; return { inc: 0, out, net: -out, guess: true }; } let inc = 0, out = 0; for (const p of ps) for (const k in p) if (k !== "building" && k !== "events") p[k] > 0 ? inc += p[k] : out -= p[k]; inc /= ps.length; out /= ps.length; return { inc, out, net: inc - out }; }      // (over three days, since the upkeep falls on one of them)
@@ -548,7 +563,7 @@ export class Sim {
     // the boats bring in fish, except when the river's frozen
     if (S !== WINTER) for (const o of this.b) if (o.kind === "quay" || o.kind === "fishport") this.food += (o.kind === "quay" ? 5 : 3.4) * Q * mulOf(o) * staff * skill;
     // barns and stores hold only so much: old corn spoils, and benches stand idle when nobody is buying
-    { const store = this.store = 120 + pop * 2.5 + this.b.reduce((a, o) => a + (o.kind === "granary" && !o.rise ? 400 : o.kind === "farm" ? 45 * mulOf(o) : 0), 0), over = this.food - store;
+    { const store = this.store = 120 + pop * 2.5 + this.b.reduce((a, o) => a + (o.kind === "granary" && !o.rise ? 400 * Math.max(1, mulOf(o)) : o.kind === "farm" ? 45 * mulOf(o) : 0), 0), over = this.food - store;
       if (over > 0) { this.food = store; this.spoiled = (this.spoiled || 0) + over; }
       if (S === HARVEST) { if (this.rotted > 25 && this.rotted > this.harvested * 0.12) this.say("Corn left standing", `${Math.round(this.rotted)} bushels rotted in the fields: there were not hands enough to bring them in.`, "bad"); this.rotted = 0; }
       if (S === 5) { if (this.spoiled > 30) this.say("Corn spoiled", `${Math.round(this.spoiled)} bushels spoiled for want of a dry floor to keep them on. A granary would have held them.`, "bad"); this.spoiled = 0; } }

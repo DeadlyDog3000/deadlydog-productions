@@ -357,7 +357,7 @@ export class World {
       o.y = y; o.cx = cx; o.cz = cz;
       o.top = null; o.pn = null; for (const [name, dx, dz, t] of shapesFor(o, hash)) { o.pn ||= name;
         if (name === "sails") { mills.push([cx, y, cz, a]); continue; }
-        const g = G[name]; if (!g) continue; const p = new V3(dx, 0, dz).applyAxisAngle(new V3(0, 1, 0), a), drawn = name.startsWith("P|"), sc = drawn ? 1 : (o.kind === "house" ? 0.95 + hash(o.i, o.j, 6) * 0.1 : 1) * (1 + (o.ext || 0) * 0.02), tall = drawn ? 1 : sc * (1 + (o.ext || 0) * 0.1);      // (extended: another half-storey each time)
+        const g = G[name]; if (!g) continue; const p = new V3(dx, 0, dz).applyAxisAngle(new V3(0, 1, 0), a), drawn = name.startsWith("P|"), sc = drawn ? 1 : (o.kind === "house" ? 0.95 + hash(o.i, o.j, 6) * 0.1 : 1) * (1 + (o.ext || 0) * 0.02), tall = drawn ? 1 : sc * (1 + Math.min(3, o.ext || 0) * 0.1);      // (extended: another half-storey each time)
         const m = new THREE.Matrix4().compose(new V3(cx + p.x, y, cz + p.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a + t), new V3(sc, tall, sc)); add(name, m, o); if (!o.top) o.top = new V3(...apex(name)).applyMatrix4(m); if (o.rise) this.siteBox(o, g, m, cx, y, cz, a);
         if (!o.rise) for (const e of g.userData.smoke || []) { const q = new V3(e[0], e[1], e[2]).applyMatrix4(m); smoke.push([q.x, q.y, q.z, e[3], o.kind === "house" || o.kind === "farm" ? 0 : 1]); }
       }

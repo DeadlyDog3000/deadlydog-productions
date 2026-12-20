@@ -165,3 +165,4 @@ body:has(#cmd) #news{top:262px}@media(max-width:760px){#cmd{top:118px}body:has(#
 .townrow { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.06); text-align: left; }
 .townrow > div { flex: 1; display: flex; flex-direction: column; }
 .townrow small { opacity: .7; }
+.lots{display:flex;flex-direction:column;gap:8px;margin-top:10px}.lots .act{text-align:left;color:var(--ink)}.lots .act:disabled{color:var(--faint)}.lots .act small{display:block;color:var(--faint);font-size:12px;margin-top:2px}

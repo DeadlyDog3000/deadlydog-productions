@@ -1,6 +1,10 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
   ["Version 0.27", "Real battles, more land and Liberty", [
+    "The granary's hoist hangs out over its front wall, sack and all, so a flat roof no longer swallows it. The school bell, the stables' cupola and the infirmary's lantern stand up clear of a flat roof too.",
+    "Buy more lots for a building that is already up. Click it, open Buy more lots, and take the ground on its left, its right or behind it. The building is carried on over the new plots, so a workshop has room for more hands and turns out more goods. It costs more to build and more to keep.",
+    "Streets cost nothing to keep. You pay to lay one and that is all; only bridges still have an upkeep.",
+    "Pull down works by dragging along a wall or a street. Start on a wall and only wall comes down, gates and all, with the street left under them. Start on a street and only street is taken up.",
     "A charge no longer jams in the gateway. The men file out through the gate and only then go at the raiders, and they keep an arm's length from one another instead of piling onto one spot.",
     "Told to hold or to stand and fire behind a wall, the company goes up onto it: a man on every tower and a file along the walk between, firing down over the battlements.",
     "A day of fighting takes about a minute, and men fall all through it on both sides. Before, nobody fell until the day was over, which could be five minutes of shooting at nothing.",
