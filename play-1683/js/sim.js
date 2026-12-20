@@ -64,14 +64,14 @@ export const KINDS = {
   tables:    { name: "Tables and Benches", w: 1, d: 1, cost: 90, wood: 8, upkeep: 3, age: 1, reach: 6, text: "Trestle tables on a patch of gravel. People who have bought bread at the market or a jug at the inn come here to sit down and eat it. Homes near by are the happier." },
   rubble:    { name: "Rubble", w: 1, d: 1, cost: 0, wood: 0, upkeep: 0, age: 1, reach: 3, prop: 1, gone: 1, text: "What a fire left. Nothing can be built here until it is cleared away." },
   // the wonders: one of each to a town. Every home in sight of one is prouder for it, and the whole town a little
-  cathedral: { name: "Cathedral", w: 3, d: 5, cost: 9000, wood: 300, jobs: 6, upkeep: 110, age: 1, reach: 26, one: true, wonder: 1, text: "Two towers, a rose window and a roof you can see from the next county. It takes years of anyone's money, and the town is never the same after." },
-  estate:    { name: "Grand Estate", w: 4, d: 3, cost: 6500, wood: 200, jobs: 12, upkeep: 90, age: 1, reach: 18, one: true, wonder: 1, text: "A great house with a portico, two wings and a carriage sweep. Somebody very rich has decided to live here, and keeps a dozen in work." },
-  louvre:    { name: "The Louvre", w: 5, d: 5, cost: 24000, wood: 400, jobs: 20, upkeep: 260, age: 1, reach: 28, one: true, wonder: 1, text: "A palace in the middle of town: four ranges round a square court, a pavilion at every corner and a domed one over the gate." },
-  versailles:{ name: "Versailles", w: 7, d: 4, cost: 38000, wood: 500, jobs: 30, upkeep: 420, age: 1, reach: 30, one: true, wonder: 1, text: "Brick, pale stone and gilt about a marble court, a chapel over one wing and gilded railings to keep the town out. Nothing costs more to build or to keep." },
-  arch:      { name: "Triumphal Arch", w: 2, d: 1, cost: 12000, wood: 40, upkeep: 40, age: 3, reach: 20, one: true, wonder: 1, text: "One great opening, the names of the battles cut in the stone, four bronze horses on top." },
-  crystal:   { name: "Crystal Palace", w: 5, d: 3, cost: 26000, wood: 120, jobs: 24, upkeep: 300, age: 4, reach: 26, one: true, wonder: 1, text: "A hall of iron and glass for a great exhibition: a barrel vault the length of it and another across. Half the country comes by train to see it." },
-  liberty:   { name: "Statue of Liberty", w: 3, d: 3, cost: 18000, wood: 60, upkeep: 90, age: 4, reach: 30, one: true, wonder: 1, text: "A copper figure a hundred and fifty feet high on a granite pedestal inside an old star fort, with a torch held up for every ship that comes in. A gift, and the whole town paid for the pedestal." },
-  opera:     { name: "Opera House", w: 3, d: 4, cost: 22000, wood: 160, jobs: 18, upkeep: 240, age: 4, reach: 24, one: true, wonder: 1, text: "An arcade and a loggia to the street, a green dome over the house and the high gable of the stage behind." },
+  cathedral: { name: "Cathedral", pop: 800, w: 3, d: 5, cost: 9000, wood: 300, jobs: 6, upkeep: 110, age: 1, reach: 26, one: true, wonder: 1, text: "Two towers, a rose window and a roof you can see from the next county. It takes years of anyone's money, and the town is never the same after." },
+  estate:    { name: "Grand Estate", pop: 400, w: 4, d: 3, cost: 6500, wood: 200, jobs: 12, upkeep: 90, age: 1, reach: 18, one: true, wonder: 1, text: "A great house with a portico, two wings and a carriage sweep. Somebody very rich has decided to live here, and keeps a dozen in work." },
+  louvre:    { name: "The Louvre", pop: 3500, w: 5, d: 5, cost: 24000, wood: 400, jobs: 20, upkeep: 260, age: 1, reach: 28, one: true, wonder: 1, text: "A palace in the middle of town: four ranges round a square court, a pavilion at every corner and a domed one over the gate." },
+  versailles:{ name: "Versailles", pop: 5000, w: 7, d: 4, cost: 38000, wood: 500, jobs: 30, upkeep: 420, age: 1, reach: 30, one: true, wonder: 1, text: "Brick, pale stone and gilt about a marble court, a chapel over one wing and gilded railings to keep the town out. Nothing costs more to build or to keep." },
+  arch:      { name: "Triumphal Arch", pop: 1500, w: 2, d: 1, cost: 12000, wood: 40, upkeep: 40, age: 3, reach: 20, one: true, wonder: 1, text: "One great opening, the names of the battles cut in the stone, four bronze horses on top." },
+  crystal:   { name: "Crystal Palace", pop: 4000, w: 5, d: 3, cost: 26000, wood: 120, jobs: 24, upkeep: 300, age: 4, reach: 26, one: true, wonder: 1, text: "A hall of iron and glass for a great exhibition: a barrel vault the length of it and another across. Half the country comes by train to see it." },
+  liberty:   { name: "Statue of Liberty", pop: 3000, w: 3, d: 3, cost: 18000, wood: 60, upkeep: 90, age: 4, reach: 30, one: true, wonder: 1, text: "A copper figure a hundred and fifty feet high on a granite pedestal inside an old star fort, with a torch held up for every ship that comes in. A gift, and the whole town paid for the pedestal." },
+  opera:     { name: "Opera House", pop: 2500, w: 3, d: 4, cost: 22000, wood: 160, jobs: 18, upkeep: 240, age: 4, reach: 24, one: true, wonder: 1, text: "An arcade and a loggia to the street, a green dome over the house and the high gable of the stage behind." },
 };
 // what can happen in the streets, and what the town makes of it
 export const SHOWS = {
@@ -423,7 +423,7 @@ export class Sim {
   }
   // putting a building on a lot, or drawing again the one that's there; null if it can't be done
   work(o, kind, plan) {
-    const k = KINDS[kind]; if (!CAN_PLAN[kind] || k.age > this.age || k.one && this.b.some(x => x !== o && x.kind === kind) || String(dims(kind, plan)) !== String(dims(o.kind, o.plan)) || wrong(kind, plan, this.age)) return null;
+    const k = KINDS[kind]; if (!CAN_PLAN[kind] || k.age > this.age || k.pop > this.pop || k.one && this.b.some(x => x !== o && x.kind === kind) || String(dims(kind, plan)) !== String(dims(o.kind, o.plan)) || wrong(kind, plan, this.age)) return null;
     const was = this.planOf(o), from = o.kind === "lot" ? { f: [], g: was.g } : plan.W ? asLot(o.kind, was) : was, { gold, need } = this.bill(kind, kind === o.kind ? o.level : 1, from, plan), short = Math.max(0, need - Math.floor(this.wood)), refit = o.kind === "lot" || o.kind === kind ? 0 : k.cost * 0.3 * Math.max(0.5, size(kind, plan));
     return { gold: Math.round(gold + refit + short * 3), wood: need - short, short };
   }

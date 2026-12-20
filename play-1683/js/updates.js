@@ -10,6 +10,8 @@ export const UPDATES = [
     "Farms have no fences. The lord of each farm spends what the harvest earns him on the open ground next to it, a field at a time, and every field means more corn. Leave farms some room.",
     "People are drawn properly. Arms and coats used to tear when someone raised a hand; that is mended.",
     "Loading shows how far it has got, and tells you why if it cannot finish.",
+    "Wonders need a town big enough to raise them: 400 people for the Grand Estate, 800 for the Cathedral, and so on up to 5,000 for Versailles.",
+    "Building now starts with drawing it yourself. The ready-made designs are still there beside it, one click away.",
     "Fixed the same day: the bigger land ran slowly, because every tree and tuft of grass on it was drawn in full however far away. Woods out of sight are now skipped and distant ones drawn simply.",
     "Ambitions. Every age now asks four things of the town: a market town, a parish of its own, a lettered town, smoke on the skyline, the railway. Each one earns a purse from the crown. Do all four of an age and the town is given a charter, and is a prouder place for good.",
     "A better start. The first steps are spelled out one at a time, with why each matters, and once they are done the same corner of the screen tells you the one thing your people want most.",
