@@ -27,6 +27,10 @@ export const NATIONS = [
   ["spain", "Spanish Empire", 0xd9c36a], ["portugal", "Kingdom of Portugal", 0x2e6a4a], ["poland", "Polish\u2013Lithuanian Commonwealth", 0xa33a4a], ["venice", "Republic of Venice", 0x8a2a3a],
   ["russia", "Tsardom of Russia", 0x9a3b2a], ["ottoman", "Ottoman Empire", 0x2e6e5a], ["scotland", "Kingdom of Scotland", 0x7a7f86], ["swiss", "Swiss Confederacy", 0x6e2a2a],
 ];
+// what each crown's foot wore in these years: the coat, and the breeches and stockings under it
+export const UNIFORMS = { hre: [0xd9d4c4, 0x8a2a26], england: [0xa82420, 0x8a8478], dutch: [0x2f4a7a, 0xc96a24], france: [0xc9c6ba, 0x2f4a86], sweden: [0x2a4f9a, 0xd9b83a], denmark: [0xa02a28, 0xd8d2c0], brandenburg: [0x1f3266, 0xd8d2c0], austria: [0xdcd8ca, 0xdcd8ca],
+  spain: [0xd8d2c0, 0xa8302a], portugal: [0x2a5f44, 0xd8d2c0], poland: [0x9a2f3e, 0x2f4a86], venice: [0x7a2434, 0xc9a544], russia: [0x2a5a3a, 0x9a2a26], ottoman: [0x9a2a26, 0x2f4a86], scotland: [0x9a2a26, 0x2f5a3a], swiss: [0x6a2424, 0xd9b83a] };
+export const uniformOf = k => UNIFORMS[k] || [0x8a1f1c, 0xd8d2c0];
 export const nationOf = k => NATIONS.find(n => n[0] === k) || null;
 
 export const CITIES = {

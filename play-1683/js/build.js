@@ -11,6 +11,8 @@ import { raiseBuilding, raiseLot, raiseSheets, HAND_COUNT, mannerKey } from "./r
 import { carriage, cart, loadFigures } from "./figures.js";
 import { decorShapes } from "./decor.js";
 import { loadShips } from "./boats.js";
+import { wonderShapes } from "./wonders.js";
+import { rubble } from "./ruins.js";
 export { S };
 
 // ---- made here -------------------------------------------------------------------------------
@@ -333,7 +335,7 @@ export async function loadModels(progress) {
   for (const t of [1, 3]) { for (const v of [0, 1, 2]) G["farm_" + t + "_" + v] = farmstead(t, v); G["quay_" + t] = quay(t); }
   Object.assign(G, decorShapes()); Object.assign(G, { stables: stables(), granary: granary(), wing_0: wing(false), wing_1: wing(true), rick: rick(), sheaf: sheaf() });
   Object.assign(G, props()); G.fishport = fishport(); G.barracks = barracks();
-  Object.assign(G, { monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), station: station(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), loco: loco(), coach: coach(), ...trimmings() });
+  Object.assign(G, { monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), loco: loco(), coach: coach(), ...trimmings() });
   T0.push(Math.round(performance.now())); await Promise.all([loadFigures().then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
 }
 
@@ -358,6 +360,7 @@ export function shapesFor(o, hash) {
     case "house": return [[lv === 1 ? "cottage_" + v : lv === 5 ? "terrace_" + v : "house_" + lv, 0, 0, 0]];
     case "farm": return [["farm_" + (t >= 3 ? 3 : 1) + "_" + Math.floor(hash(o.i, o.j, 9) * 3) % 3, 0, 0, 0]];
     case "woodcutter": return [["sawmill_" + t, 0.4, 0, 0]];
+    case "rubble": { const w = o.w || 1, d = o.d || 1, v = (o.id || 0) % 6, n = `rubble_${w}_${d}_${Math.min(5, o.hi || 2)}_${v}`; G[n] ||= rubble(w, d, v + w * 7 + d * 13, o.hi || 2); return [[n, 0, 0, 0]]; }
     case "bench": return [["p_bench", 0, 0, 0]];
     case "shrub": return [["p_shrub_" + Math.floor(hash(o.i, o.j, 4) * 2) % 2, 0, 0, 0]];
     case "flowers": return [["p_flowers", 0, 0, 0]];

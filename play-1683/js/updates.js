@@ -1,5 +1,24 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.24", "Wonders, parades and rubble", [
+    "Wonders. A new shelf in the Build menu holds the great buildings, one of each to a town: a cathedral with two towers and a rose window, a grand estate, the Louvre, Versailles, a triumphal arch, a crystal palace of iron and glass and an opera house. They cost a fortune. Homes near one are prouder, and the whole town a little.",
+    "The railway station is a grand terminus now: pale stone, three great arched windows between columns, and a clock with statues over the street.",
+    "A house lost to fire comes down in front of you, and leaves rubble: broken walls, a chimney, burnt beams. Click the rubble and send men to clear it. Until then nothing can be built there, and the neighbours don't like it.",
+    "Things happen in the streets, and you can go and watch. Parades with colours and the company in step, weddings, funerals, feast days, a great visitor in a coach, and an angry crowd at the town hall when things are bad. Each one lifts or lowers the town's mood. The town hall can order a parade once a year.",
+    "Tables and benches, in the Build menu beside the inn and the market. People walk over, sit down on a bench and eat. Homes near by like having them.",
+    "A map of Europe, from the Overview panel. It shows which crown holds what in the 1680s and where your town lies inside your own crown's country. A new town's place is picked for it; London, Paris, Vienna and Amsterdam are where they really are.",
+    "Soldiers wear their crown's uniform, coat and breeches both: English red, French grey-white over blue, Swedish blue and yellow, and so on for all sixteen.",
+    "Villas fill up. A new villa in a town where everybody already had a roof used to stand empty for years; now a household from the most crowded house moves in. The same goes for any other house left empty.",
+    "The number out of work is the same everywhere. The town panel used to count children and the old as wanting work, so it could say 522 while the bar at the top said 168.",
+    "Commanding in a raid. From the day riders are seen, a bar of orders is up: Hold the line, Stand and fire, Charge, Fall back, Move them, Recruit 5. Each changes how many raiders fall, how many of your men, and how many fires get past, and the company goes where the order sends it.",
+    "The day cannot be skipped while a fight is on.",
+    "People at work are indoors. They no longer stand about beside the workshop or the mill. Farmhands are still out in the fields.",
+    "A cart waiting by a building stands along the street. It used to point its horse into the wall.",
+    "You can read what people are saying. Come down near the street and whoever is talking has a bubble over their head. They grumble about the bread, the tax and the weather, argue over a borrowed shovel, haggle at the market, and talk about whatever was in the paper. New York has talk of its own. There's a switch for it in Settings.",
+    "Neighbours stop to talk far more often. They were supposed to before, and hardly ever did. People going the same way talk as they walk.",
+    "Hedges that meet, in one yard or across two, no longer leave a hole in the middle.",
+    "1683 now has an app for Windows, for Linux, and for older Macs with an Intel chip, as well as the one for newer Macs. They are on the game's page on the website, and each keeps itself up to date.",
+  ]],
   ["Version 0.23", "Square to the street", [
     "Drawing on a plot beside a slanting street works again: the squares, the marker and your clicks line up with the plot. Big plots no longer turn if a corner would end up in the neighbour's yard or the river.",
   ]],
