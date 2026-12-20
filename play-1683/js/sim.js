@@ -3,8 +3,8 @@ import { N, idx, inside, hash, rng, Land, tx, tz } from "./land.js";
 import { PER, dims, emptyLot, landPrice, CAN_PLAN, defaultPlan, asLot, stats, sleeps, size, typeOf, wrong, planCost } from "./plan.js";
 
 export const START = 1683, END = 1900, RUIN = -100000;
-// four turns to the year: 868 of them from 1683 to 1900. The picture still knows seven seasons; the year walks through four of them
-export const TURNS = 4, HARVEST = 4, WINTER = 6, YEAR = [1, 3, 4, 6], part = s => { const k = YEAR.findIndex(v => v >= s); return k < 0 ? 0 : k; };
+// seven days to the year, one for each season of the picture: 1,519 of them from 1683 to 1900
+export const TURNS = 7, HARVEST = 4, WINTER = 6, YEAR = [0, 1, 2, 3, 4, 5, 6], part = s => { const k = YEAR.findIndex(v => v >= s); return k < 0 ? 0 : k; };
 export const SEASONS = ["Spring", "Spring", "Summer", "Summer", "Harvest", "Winter", "Winter"];
 const Q = 4 / TURNS;            // rates below were set by the quarter; this turns them into a turn's's worth
 
@@ -591,7 +591,7 @@ export class Sim {
     this.peakPop = Math.max(this.peakPop, this.pop);
 
     this.rebuild(R); this.chance(R);
-    for (let k = 0; k < this.trees.length; k++) if (this.trees[k] < this.land.wood[k] && !this.grid[k] && R() < 0.0063) { this.trees[k]++; this.dirty = true; }
+    for (let k = 0; k < this.trees.length; k++) if (this.trees[k] < this.land.wood[k] && !this.grid[k] && R() < 0.0063 * Q) { this.trees[k]++; this.dirty = true; }
 
     this.books.push(this.page || {}); this.page = {}; if (this.books.length > 14) this.books.shift();
     // the year turns
@@ -607,9 +607,9 @@ export class Sim {
     for (const o of this.b) {
       if (o.kind === "house") {
         const w = this.wants(o);
-        if (w && !w.miss.length && this.mood > 40 && this.pop > this.cap * 0.75 && R() < 0.04) { o.level++; ch = true; this.on("rebuilt", o); }
-        else if (o.level > 1 && this.mood < 18 && R() < 0.012) { o.level--; ch = true; }
-      } else if (o.kind !== "lot" && o.tier < this.age && R() < 0.035) { o.tier++; ch = true; this.on("rebuilt", o); }
+        if (w && !w.miss.length && this.mood > 40 && this.pop > this.cap * 0.75 && R() < 0.04 * Q) { o.level++; ch = true; this.on("rebuilt", o); }
+        else if (o.level > 1 && this.mood < 18 && R() < 0.012 * Q) { o.level--; ch = true; }
+      } else if (o.kind !== "lot" && o.tier < this.age && R() < 0.035 * Q) { o.tier++; ch = true; this.on("rebuilt", o); }
     }
     if (ch) { this.survey(); this.dirty = true; }
   }
@@ -634,21 +634,21 @@ export class Sim {
   parade() { if (this.paraded === this.year || this.show) return false; const c = this.paradeCost(), sh = this.stage("parade"); if (!sh) return false; this.gold -= c; this.book("events", -c); this.paraded = this.year; return true; }
   chance(R) {
     const S = this.season; if (this.ask) this.answer(false); this.show = null;
-    if (this.pop > 40 && this.roads > 8 && !this.raid && !this.plague) { const k = this.mood < 34 && R() < 0.12 ? "riot" : R() < 0.035 ? "wedding" : R() < 0.03 ? "funeral" : (this.has("church") || this.has("cathedral")) && S !== 6 && R() < 0.025 ? "feast" : this.troops > 0 && R() < 0.03 ? "parade" : this.pop > 300 && R() < 0.012 ? "visit" : null; if (k) this.stage(k, R); }
+    if (this.pop > 40 && this.roads > 8 && !this.raid && !this.plague) { const k = this.mood < 34 && R() < 0.12 * Q ? "riot" : R() < 0.035 * Q ? "wedding" : R() < 0.03 * Q ? "funeral" : (this.has("church") || this.has("cathedral")) && S !== 6 && R() < 0.025 ? "feast" : this.troops > 0 && R() < 0.03 ? "parade" : this.pop > 300 && R() < 0.012 ? "visit" : null; if (k) this.stage(k, R); }
     { const r = rankOf(this.pop); if (r > (this.rank || 0)) { this.rank = r; const [, n, t, gift] = RANKS[r]; this.gold += gift; if (gift) this.book("events", gift); this.moodShock += 3; this.say(n, t + (gift ? ` The province sends ${gift} thalers to mark it.` : "")); this.on("rank", r); } }
-    if (this.pop > 25 && (this.asked = (this.asked || 0) + 1) > 5 && R() < 0.07) { const ok = PETITIONS.map((p, k) => k).filter(k => k !== this.lastAsk && (!PETITIONS[k].when || PETITIONS[k].when(this))); const k = ok[Math.floor(R() * ok.length)]; this.asked = 0; this.lastAsk = k; this.ask = { k, yes: PETITIONS[k].yes(this) }; this.on("ask", this.ask); }
+    if (this.pop > 25 && (this.asked = (this.asked || 0) + 1) > 5 && R() < 0.07 * Q) { const ok = PETITIONS.map((p, k) => k).filter(k => k !== this.lastAsk && (!PETITIONS[k].when || PETITIONS[k].when(this))); const k = ok[Math.floor(R() * ok.length)]; this.asked = 0; this.lastAsk = k; this.ask = { k, yes: PETITIONS[k].yes(this) }; this.on("ask", this.ask); }
     if (S === 4 && this.pop > 40 && this.has("market")) { const g = Math.round((8 + this.pop * 0.03) * (1 + (this.year - START) / 100)); this.gold += g; this.book("trade", g); this.moodShock += 1.5; this.say("The harvest fair", `Stalls in the market place and half the country in town. The tolls bring ${g} thalers.`); }
     this.burnOn(R);
     this.disasters(R);
     const hs = this.b.filter(o => o.kind === "house");
-    if (hs.length > 5 && R() < 0.007) {
+    if (hs.length > 5 && R() < 0.007 * Q) {
       const o = hs[Math.floor(R() * hs.length)];
       if (o.serv.firehouse && R() < 0.93) this.say("A fire, put out", "The engine was there inside ten minutes. A scorched gable and a wet parlour.", "", o);
       else if (R() < 0.5) this.say("A fire, put out", "The bucket line held. One chimney down and nobody hurt.", "", o);
       else { this.ignite(o); this.say(o.look?.name ? `${o.look.name} is on fire` : "Fire!", "It has the roof. It will catch whatever stands against it until it is put out or burns itself out. An engine house in reach makes short work of a fire.", "bad", o); }
     }
     this.thieves(R, hs); this.arms1(R);
-    if (this.pop > 60 && R() < 0.0034) this.sickness(0.1, ...[["Fever in the town", "It started in the crowded end."], ["Smallpox", "A pedlar brought it, or so people say."], ["The bloody flux", "The wells were low and the weather was hot."], ["A bad winter cough", "It went from house to house, the old first."]][Math.floor(R() * 4)]);
+    if (this.pop > 60 && R() < 0.0034 * Q) this.sickness(0.1, ...[["Fever in the town", "It started in the crowded end."], ["Smallpox", "A pedlar brought it, or so people say."], ["The bloody flux", "The wells were low and the weather was hot."], ["A bad winter cough", "It went from house to house, the old first."]][Math.floor(R() * 4)]);
     if (S === 2 && R() < 0.05) { this.harvestMult *= 1.35; this.say("Fine weather", "The corn stands to a man's chest. It should be a heavy harvest."); }
     if (S === 3 && R() < 0.05) { this.harvestMult *= 0.6; this.say("Blight in the corn", "Expect a thin harvest.", "bad"); }
   }
@@ -675,19 +675,31 @@ export class Sim {
     const pop = this.pop;
     // war comes and goes; while it lasts, and for ever after, there are more armed men on the roads
     if (this.war > 0) { if (--this.war === 0) { this.wars = (this.wars || 0) + 1; this.moodShock += 4; this.say("Peace is signed", "The armies are paid off, and not every man goes home. Broken companies are living off the country: expect raids oftener than before the war.", ""); this.on("peace"); } }
-    else if (pop > 120 && this.year >= 1695 && this.year < END - 8 && R() < 0.0055) { this.war = Math.round((3 + R() * 4) * TURNS); this.moodShock -= 4; this.say("War", "The crown is at war, and the fighting is not far off. Foragers and raiding parties will be on the roads until it ends. Soldiers and walls are what keep a town.", "bad"); this.on("war"); }
+    else if (pop > 120 && this.year >= 1695 && this.year < END - 8 && R() < 0.0055 * Q) { this.war = Math.round((3 + R() * 4) * TURNS); this.moodShock -= 4; this.say("War", "The crown is at war, and the fighting is not far off. Foragers and raiding parties will be on the roads until it ends. Soldiers and walls are what keep a town.", "bad"); this.on("war"); }
     if (this.raid) return this.fight(R);
-    if (this.raidIn > 0) { if (--this.raidIn === 0) { this.raid = { n: this.raidN, n0: this.raidN, men0: this.troops, t: 0, a: this.raidA ?? R() * 6.283 }; this.raids = (this.raids || 0) + 1; this.say("The raiders are here", `${this.raidN} armed men, with torches. ${this.troops ? `${this.troops} soldiers stand to` : "There are no soldiers: the townsmen turn out with what they have"}.`, "bad"); this.on("raid", this.raid); } return; }
+    if (this.raidIn > 0 && this.sally && this.troops > 0) return this.field(R);
+    if (this.raidIn > 0) { this.sally = false; if (--this.raidIn === 0) { this.raid = { n: this.raidN, n0: this.raidN, men0: this.troops, t: 0, a: this.raidA ?? R() * 6.283 }; this.raids = (this.raids || 0) + 1; this.say("The raiders are here", `${this.raidN} armed men, with torches. ${this.troops ? `${this.troops} soldiers stand to` : "There are no soldiers: the townsmen turn out with what they have"}.`, "bad"); this.on("raid", this.raid); } return; }
     if (pop < 90 || this.year < 1690 || this.year >= END - 1) return;
     const p = this.war > 0 ? 0.07 : 0.011 + 0.009 * Math.min(4, this.wars || 0);
-    if (R() < p * this.diff().raid) { this.raidN = Math.max(8, Math.min(420, Math.round((5 + pop * 0.018) * (0.7 + R() * 0.6) * (this.war > 0 ? 1.5 : 1) * (1 + 0.12 * Math.min(4, this.wars || 0)) * (this.raids ? 1 : 0.6)))); this.raidIn = 3; this.raidA = R() * 6.283;
+    if (R() < p * Q * this.diff().raid) { this.raidN = Math.max(8, Math.min(420, Math.round((5 + pop * 0.018) * (0.7 + R() * 0.6) * (this.war > 0 ? 1.5 : 1) * (1 + 0.12 * Math.min(4, this.wars || 0)) * (this.raids ? 1 : 0.6)))); this.raidIn = 3; this.raidA = this.landward(R); this.raidN0 = this.raidN; this.sally = false; this.fieldDead = 0;
       this.say("Riders on the road", `A carter counted about ${this.raidN} armed men three days off to the ${compass(this.raidA)}, burning as they come. ${this.troops ? "" : "The town has no soldiers. "}There is time to recruit and to wall.`, "bad"); this.on("raidwarn", this.raidN); }
   }
+  // the company rides out and meets them on the road: no walls and no townsmen to help, but nothing burns, and while it lasts the raiders come no nearer
+  field(R) {
+    const men = this.troops, n0 = this.raidN0 || (this.raidN0 = this.raidN), od = this.order || "hold", oK = od === "charge" ? 1.4 : od === "fire" ? 0.85 + 0.5 * this.muskets() : 1, oH = od === "charge" ? 1.5 : od === "fire" ? 0.9 : 1;
+    const kill = Math.min(this.raidN, Math.ceil(men * (1 + 0.6 * this.muskets()) * oK * 0.26 * (0.7 + R() * 0.6))), lost = Math.min(men, Math.ceil(this.raidN * 1.3 * 0.17 * (0.7 + R() * 0.6) * 1.1 * oH));
+    this.raidN -= kill; this.troops -= lost; this.pop = Math.max(0, this.pop - lost); this.fallen = (this.fallen || 0) + lost; this.fieldDead = (this.fieldDead || 0) + lost; this.on("field", { kill, lost });
+    if (this.raidN <= Math.max(3, n0 * 0.3)) { const dead = this.fieldDead; this.raidIn = 0; this.raidN = 0; this.raidN0 = 0; this.sally = false; this.fieldDead = 0; this.raids = (this.raids || 0) + 1; this.moodShock += 7; this.say("Beaten on the road", `The company met them a day's march out, and what is left of them has gone back the way it came. ${dead} of ours dead, and not a roof burned.`); this.on("raidend", "won"); return; }
+    if (!this.troops) { this.sally = false; this.fieldDead = 0; this.moodShock -= 4; this.say("The company is lost", `It was cut down on the road. About ${this.raidN} raiders are still coming, ${this.raidIn} day${this.raidIn > 1 ? "s" : ""} off.`, "bad"); return; }
+    this.say("A fight on the road", `${kill} of theirs down and ${lost} of ours. ${this.raidN} raiders are left, and they have come no nearer.`, lost > kill ? "bad" : "");
+  }
+  // raiders come by land: of a handful of roads in, the one with the least water on it
+  landward(R) { const h = this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house") || { i: N / 2, j: N / 2, w: 1, d: 1 }; let best = 0, bw = 1e9; for (let k = 0; k < 10; k++) { const a = R() * 6.283; let w = 0; for (let d = 3; d < 44; d++) { const i = Math.round(h.i + Math.cos(a) * d), j = Math.round(h.j + Math.sin(a) * d); if (!inside(i, j)) break; if (this.isWater(i, j)) w++; } if (w < bw) { bw = w; best = a; } if (!w) break; } return best; }
   // one day of a raid: both sides lose men, whoever gets through burns, and a beaten garrison loses the town hall
   fight(R) {
     const r = this.raid; r.t++;
     // a strong party brings guns: each day they batter down a length or two of the wall on the side they came from (a gate goes the same way)
-    if (r.n >= 30 && this.walls()) { const ws = this.b.filter(o => o.kind === "wall"), sc = o => o.i * Math.cos(r.a) + o.j * Math.sin(r.a) + R() * 3, shots = 1 + (r.n >= 70 ? 1 : 0) + (R() < 0.4 ? 1 : 0); let down = 0; ws.sort((x, y) => sc(y) - sc(x));
+    if (r.n >= 30 && this.walls()) { const ws = this.b.filter(o => o.kind === "wall"), hh = this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house") || { i: N / 2, j: N / 2, w: 1, d: 1 }, sc = o => o.i * Math.cos(r.a) + o.j * Math.sin(r.a) - 3 * Math.abs(-(o.i - hh.i - hh.w / 2 + 0.5) * Math.sin(r.a) + (o.j - hh.j - hh.d / 2 + 0.5) * Math.cos(r.a)) + R() * 1.5, shots = 1 + (r.n >= 70 ? 1 : 0) + (R() < 0.4 ? 1 : 0); let down = 0; ws.sort((x, y) => sc(y) - sc(x));
       for (const o of ws.slice(0, shots)) if (R() < 0.75) { this.on("blast", o); this.clear(o.i, o.j, true); down++; }
       if (!ws.length || R() < 0.25) { let best = -1, bs = -1e9; for (const g of this.gates) { const v = (g % N) * Math.cos(r.a) + Math.floor(g / N) * Math.sin(r.a); if (v > bs) { bs = v; best = g; } } if (best >= 0) { this.on("blast", { i: best % N, j: Math.floor(best / N), w: 1, d: 1 }); this.gates.delete(best); down++; this.dirty = true; } }
       if (down) { r.breach = (r.breach || 0) + down; if (r.breach === down) this.say("The wall is breached", "The raiders have brought guns up and are battering the wall down, a length at a time. What falls will have to be built again.", "bad"); this.survey(); } }
@@ -739,19 +751,19 @@ export class Sim {
     if (P) { P.t++; const lost = Math.max(1, Math.round(this.pop * (0.012 + R() * 0.03) * (1 - 0.75 * cared))); this.pop = Math.max(5, this.pop - lost); P.dead += lost; this.moodShock -= 2.5 * (1 - cared * 0.6); const cost = Math.round(lost * 2); this.gold -= cost; this.book("events", -cost);
       if (P.t >= P.len) { this.plague = null; this.say("The plague has passed", `${P.dead} are in the new ground beyond the last houses, and the bells have stopped.${cared > 0.6 ? " The infirmary kept it from being far worse." : cared ? "" : " There was no infirmary to take the sick."}`, "bad"); }
       else if (P.t === 2) this.say("The plague goes on", `${P.dead} dead so far. Doors are chalked, the market is half empty and nobody comes in by the road.`, "bad"); }
-    else if (this.pop > 150 && R() < 0.0045 * (this.age >= 4 ? 0.35 : this.age === 3 ? 0.7 : 1) * (1 - cared * 0.5)) { this.plague = { t: 0, len: 3 + Math.floor(R() * 4), dead: 0 }; this.moodShock -= 5; this.on("plague", {}); this.say("Plague", "It came in with a carter, or a bale, or the summer. The first houses are shut up and marked. It will run for some seasons before it burns out; an infirmary in reach saves most of those it takes.", "bad"); }
+    else if (this.pop > 150 && R() < 0.0045 * Q * (this.age >= 4 ? 0.35 : this.age === 3 ? 0.7 : 1) * (1 - cared * 0.5)) { this.plague = { t: 0, len: 3 + Math.floor(R() * 4), dead: 0 }; this.moodShock -= 5; this.on("plague", {}); this.say("Plague", "It came in with a carter, or a bale, or the summer. The first houses are shut up and marked. It will run for some seasons before it burns out; an infirmary in reach saves most of those it takes.", "bad"); }
     // a fire in a place of work
     const works = this.b.filter(o => !o.draft && !o.fire && ["workshop", "mill", "granary", "inn", "brickworks", "factory", "woodcutter", "market", "stables"].includes(o.kind));
-    if (works.length > 2 && R() < 0.006) { const o = works[Math.floor(R() * works.length)], why = { workshop: "A pot of size boiled over on the stove", mill: "The stones ran dry and struck sparks", granary: "Damp corn heated in the heap", inn: "A candle in the hayloft", brickworks: "A kiln cracked in the night", factory: "Oily waste under the shafting", woodcutter: "A spark in the sawdust", market: "A brazier under a stall", stables: "A lantern kicked over in the straw" }[o.kind];
+    if (works.length > 2 && R() < 0.006 * Q) { const o = works[Math.floor(R() * works.length)], why = { workshop: "A pot of size boiled over on the stove", mill: "The stones ran dry and struck sparks", granary: "Damp corn heated in the heap", inn: "A candle in the hayloft", brickworks: "A kiln cracked in the night", factory: "Oily waste under the shafting", woodcutter: "A spark in the sawdust", market: "A brazier under a stall", stables: "A lantern kicked over in the straw" }[o.kind];
       if (o.serv.firehouse && R() < 0.7) this.say(`A fire at ${/^[AEIOU]/.test(name(o)) ? "the" : "the"} ${name(o).toLowerCase()}, put out`, `${why}. The engine was there before it had the roof.`, "", o);
       else { if (o.kind === "granary") { const f = Math.round(this.food * 0.25); this.food -= f; } this.ignite(o); this.say(`The ${name(o).toLowerCase()} is on fire`, `${why}, and it has the roof.${o.kind === "granary" ? " A quarter of the corn in store is gone with it." : ""} It will catch what stands against it.`, "bad", o); } }
     // something blows up
     const pow = this.b.filter(o => !o.draft && (o.kind === "mill" || o.kind === "barracks" || o.kind === "brickworks" || o.kind === "factory" || o.kind === "quay" && this.age >= 2));
-    if (pow.length && R() < 0.0035) { const o = pow[Math.floor(R() * pow.length)], big = o.kind !== "mill" && o.kind !== "quay", what = { mill: "Flour dust in the air and a spark off the stones", barracks: "The powder store", brickworks: "A kiln blew its crown", factory: "A boiler let go", quay: "Powder kegs on the quay, and a carter with a pipe" }[o.kind];
+    if (pow.length && R() < 0.0035 * Q) { const o = pow[Math.floor(R() * pow.length)], big = o.kind !== "mill" && o.kind !== "quay", what = { mill: "Flour dust in the air and a spark off the stones", barracks: "The powder store", brickworks: "A kiln blew its crown", factory: "A boiler let go", quay: "Powder kegs on the quay, and a carter with a pipe" }[o.kind];
       const r = this.shock(o, big), dead = Math.min(Math.round(this.pop * 0.01), 1 + Math.floor(R() * (big ? 9 : 3))); this.pop -= dead; this.on("blast", o); if (R() < 0.6) this.ignite(o);
       this.say(`An explosion at the ${name(o).toLowerCase()}`, `${what}. It was heard in the next parish. ${dead} dead, ${r.hit ? `${r.hit} ${r.hit === 1 ? "house" : "houses"} with their windows in` : "and the houses round it shaken"}${r.lost ? `, and ${r.lost} of them alight` : ""}.`, "bad", o); }
     // the river comes up
-    if ((this.season === 1 || this.season === 6) && R() < 0.012) { const low = this.b.filter(o => !o.draft && !KINDS[o.kind].prop && o.kind !== "quay" && o.kind !== "wall" && [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]].some(([a, b]) => this.isWater(o.i + a, o.j + b)));
+    if ((this.season === 1 || this.season === 6) && R() < 0.012 * Q) { const low = this.b.filter(o => !o.draft && !KINDS[o.kind].prop && o.kind !== "quay" && o.kind !== "wall" && [[-1, 0], [1, 0], [0, -1], [0, 1], [-2, 0], [2, 0], [0, -2], [0, 2]].some(([a, b]) => this.isWater(o.i + a, o.j + b)));
       if (low.length > 2) { for (const o of low) if (o.kind === "house") o.shaken = 10; const cost = Math.round(low.length * 14), f = Math.round(this.food * 0.08); this.gold -= cost; this.book("events", -cost); this.food -= f; this.moodShock -= 2 + Math.min(4, low.length / 10); this.on("flood", {});
         this.say("The river is in the streets", `${this.season === 6 ? "A thaw and three days of rain" : "The spring melt came down all at once"}. ${low.length} buildings by the water stood in it to the sills; ${cost} thalers to put right, and some of the corn spoiled.`, "bad"); } }
   }
@@ -790,7 +802,7 @@ export class Sim {
   finish(how) { this.over = how; this.on("over", how); }
 
   save() {
-    const o = {}; for (const k of ["seed", "lv", "place", "name", "nation", "city", "year", "season", "age", "gold", "food", "wood", "goods", "pop", "mood", "moodShock", "tax", "harvestMult", "nextId", "log", "books", "page", "peakPop", "worstDebt", "warned", "roads", "bridges", "ageWait", "over", "asked", "lastAsk", "hist", "stepsOff", "rank", "carved", "levy", "stolen", "arms", "quiet", "troops", "raid", "raidIn", "raidN", "war", "wars", "fallen", "raids", "post", "raidA", "blaze", "days", "hard", "eased", "plague", "show", "paraded", "spot", "order"]) o[k] = this[k];
+    const o = {}; for (const k of ["seed", "lv", "place", "name", "nation", "city", "year", "season", "age", "gold", "food", "wood", "goods", "pop", "mood", "moodShock", "tax", "harvestMult", "nextId", "log", "books", "page", "peakPop", "worstDebt", "warned", "roads", "bridges", "ageWait", "over", "asked", "lastAsk", "hist", "stepsOff", "rank", "carved", "levy", "stolen", "arms", "quiet", "troops", "raid", "raidIn", "raidN", "war", "wars", "fallen", "raids", "post", "raidA", "blaze", "days", "hard", "eased", "plague", "show", "paraded", "spot", "order", "sally", "raidN0", "fieldDead"]) o[k] = this[k];
     o.b = this.b.map(({ id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN }) => ({ id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN }));
     o.diag = [...this.diag]; o.gates = [...this.gates]; o.grid = Array.from(this.grid); o.trees = Array.from(this.trees); o.v = 1; return o;
   }

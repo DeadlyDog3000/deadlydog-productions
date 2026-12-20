@@ -1,5 +1,17 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.26", "Raids you can see and stop", [
+    "A day is a seventh of a year again, so the road to 1900 is the long one it was meant to be.",
+    "Raiders no longer walk through walls. They draw up in front of the first wall, shut gate or house on their road in, and fight from there. Their guns batter the wall where they stand, and when it falls they come on to the next thing in their way.",
+    "You can see them coming. They march in over the days before the raid, a red flag on the screen marks where they are (it sits at the edge when they are out of view), and Show me takes you there.",
+    "Ride out to meet them. While they are still days off, the company can march out and fight on the road. Nothing burns and they come no nearer while it lasts, but there are no walls and no townsmen to help.",
+    "Raiders come by land now, not across open water.",
+    "People stay indoors while the town is fighting.",
+    "A new orders bar: four clear orders with what each one does, the two sides weighed against each other, and it sits at the top so it never covers the build menu.",
+    "Both sides fire, with smoke along the lines.",
+    "Pick a house and you get a house. New buildings come ready built with one click; Draw it yourself is still there beside it.",
+    "Doors are much quieter.",
+  ]],
   ["Version 0.25", "Sunsets", [
     "Sunsets and sunrises. The sun comes down low and red over the roofs, the sky burns orange at the horizon and turns rose and violet above it, long clouds catch fire along their undersides, and the water carries the glitter. After the sun is gone the glow stays a while under the first stars.",
     "Grey and rainy evenings stay grey: the colour is for clear skies.",

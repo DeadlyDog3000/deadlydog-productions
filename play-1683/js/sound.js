@@ -55,7 +55,7 @@ export class Sound {
       if (crowd.stall && season === 4 && sim.pop > 40 && (this.fair = (this.fair ?? 6) - dt) < 0) { this.fair = 14 + Math.random() * 18; this.play(Math.random() < 0.5 ? "cheer" : "laugh", 0.16 * c * c, Math.random() * 1.2 - 0.6); }
       if (!crowd.school) this.rung = 0; else if (!this.rung) { this.rung = 1; this.strokes("handbell", 4, 420, 0.3 * c * c); }
       if (crowd.inn && (this.ale = (this.ale ?? 2) - dt) < 0) { this.ale = 4 + Math.random() * 7; this.voice(pick(["laugh", "talkM", "talkX", "talkF", "talkM"]), 0.2 * c * c, Math.random() * 1.2 - 0.6); }
-      if (crowd.doors) this.play(Math.random() < 0.5 ? "doorShut" : "doorOpen", 0.12 * c, Math.random() - 0.5);
+      if (crowd.doors) this.play(Math.random() < 0.5 ? "doorShut" : "doorOpen", 0.04 * c, Math.random() - 0.5);
     }
     if (dawn && sim.has("church")) this.strokes("bell", 3, 1700, 0.22);
     if (dawn && sim.has("farm") && dist < 220) setTimeout(() => this.play("rooster", 0.16, Math.random() - 0.5), 1800 + Math.random() * 2500);
