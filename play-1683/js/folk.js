@@ -4,7 +4,7 @@ import { N, TILE, HALF, idx, inside, tx } from "./land.js";
 import { KINDS, TURNS, part, capOf, jobsOf, drawOf } from "./sim.js";
 import { typeOf, doorOf, CELL } from "./plan.js";
 // what a day's work brings home, against a farmhand's
-const WAGE = { watch: 1.3, firehouse: 1.3, stables: 1.2, granary: 1.1, school: 1.8, inn: 1.5, mill: 1.4, farm: 1, woodcutter: 1, factory: 0.95, brickworks: 1, gasworks: 1.2, garden: 1, quay: 1.2, station: 1.5, church: 1.3, workshop: 1.7, market: 1.6, house: 1.9, infirmary: 2, townhall: 2.4 };
+const WAGE = { watch: 1.3, firehouse: 1.3, stables: 1.2, granary: 1.1, cemetery: 1.1, school: 1.8, inn: 1.5, mill: 1.4, farm: 1, woodcutter: 1, factory: 0.95, brickworks: 1, gasworks: 1.2, garden: 1, quay: 1.2, station: 1.5, church: 1.3, workshop: 1.7, market: 1.6, house: 1.9, infirmary: 2, townhall: 2.4 };
 export const INCOME = ["poor", "getting by", "comfortable", "rich"];
 
 const MEN = "Johann Hans Peter Jakob Matthias Georg Heinrich Caspar Andreas Martin Christian Lorenz Paul Anton Franz Joachim Conrad Nikolaus Friedrich Ludwig Daniel Tobias Simon Wilhelm".split(" ");
@@ -40,7 +40,7 @@ export class Folk {
   turn() {
     const s = this.sim, now = this.now, n0 = this.all.length, yr = 1 / TURNS, old = p => now - p.b, Y = this.year; if (s.season === 1) this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; const T = this.year;
     const want = Math.round(s.pop), ease = [0, 1, 0.9, 0.8, 0.65][s.age], risk = a => (a < 1 ? 0.14 : a < 14 ? 0.012 : a < 50 ? 0.008 : a < 60 ? 0.025 : a < 70 ? 0.07 : a < 80 ? 0.16 : 0.35) * ease * yr;
-    for (const p of this.all) if (R() < risk(old(p))) { this.drop(p); T.died++; }
+    for (const p of this.all) if (R() < risk(old(p))) { this.drop(p); T.died++; this.sim.bury(); }
     this.all = this.all.filter(p => !p.gone);
     // sweethearts
     const free = [[], []]; for (const p of this.all) if (!p.m && old(p) > 19 && old(p) < 45) free[p.x].push(p);

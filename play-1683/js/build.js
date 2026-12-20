@@ -103,6 +103,19 @@ function sails() {
   return b.done();
 }
 // what stands before an inn: its sign on a post, a bench and table, and the barrels waiting for the drayman
+// the cemetery: a walled yard with a gate to the street, a gravel walk up to a small chapel, and a yew at each front corner
+function cemetery() {
+  const b = new Builder(), ST = 0x9a9383, DK = 0x7f796b, IRON = 0x2b2d30, R = 7.7;
+  for (const s of [-1, 1]) { b.box(0.4, 1.2, R * 2, ST, S.stone, s * R, 0, 0); b.box(0.5, 0.1, R * 2 + 0.1, DK, S.stone, s * R, 1.2, 0); b.box(R - 1.2, 1.2, 0.4, ST, S.stone, s * (R + 1.2) / 2, 0, R); b.box(R - 1.1, 0.1, 0.5, DK, S.stone, s * (R + 1.2) / 2, 1.2, R); b.box(0.6, 2.1, 0.6, ST, S.stone, s * 1.35, 0, R); b.box(0.74, 0.14, 0.74, DK, S.stone, s * 1.35, 2.1, R); b.ball(0.2, DK, S.stone, s * 1.35, 2.42, R); for (let k = 0; k < 4; k++) b.box(0.04, 1.5, 0.04, IRON, S.plain, s * (0.2 + k * 0.28), 0.1, R); b.box(1.1, 0.05, 0.05, IRON, S.plain, s * 0.6, 1.5, R); b.box(1.1, 0.05, 0.05, IRON, S.plain, s * 0.6, 0.3, R);
+    b.cyl(0.16, 0.12, 0.9, 0x4a3a2a, S.wood, s * 6.5, 0, 6.3, 7); b.add(new THREE.ConeGeometry(1.25, 4.6, 9), 0x24391f, S.leaf, s * 6.5, 3.1, 6.3); }
+  b.box(R * 2, 1.2, 0.4, ST, S.stone, 0, 0, -R); b.box(R * 2 + 0.1, 0.1, 0.5, DK, S.stone, 0, 1.2, -R);
+  b.box(4, 3.2, 5, 0xa9a292, S.stone, 0, 0, -4.6); b.box(4.2, 0.4, 5.2, DK, S.stone, 0, 0, -4.6); b.roof(4, 5, 2.4, SLATE, S.roof, 0, 3.2, -4.6, { over: 0.25, gable: 0xa9a292, gsurf: S.stone });
+  b.box(1, 2, 0.1, 0x3b2e24, S.wood, 0, 0.1, -2.06); b.box(1.3, 0.16, 0.16, DK, S.stone, 0, 2.15, -2.04); b.box(0.5, 1, 0.5, 0xa9a292, S.stone, 0, 5.2, -2.5); b.box(0.1, 0.8, 0.1, IRON, S.plain, 0, 6.2, -2.5); b.box(0.44, 0.1, 0.1, IRON, S.plain, 0, 6.65, -2.5);
+  for (const s of [-1, 1]) b.box(0.08, 1.2, 0.7, 0x39424a, S.glass, s * 2.01, 1.2, -4.6);
+  return b.done();
+}
+// one grave: a mound and its stone
+function grave() { const b = new Builder(); b.box(0.62, 0.14, 1.5, 0x55492f, S.plain, 0, 0, 0.1); b.box(0.52, 0.72, 0.12, 0x9c968a, S.stone, 0, 0, -0.72); b.add(new THREE.CylinderGeometry(0.26, 0.26, 0.12, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateY(Math.PI / 2), 0x9c968a, S.stone, 0, 0.72, -0.72); return b.done(); }
 function monument() {
   const b = new Builder(), ST = 0xb9b2a2, DK = 0x8d8778;
   b.box(4.4, 0.22, 4.4, DK, S.stone, 0, 0, 0); b.box(3.4, 0.22, 3.4, ST, S.stone, 0, 0.22, 0); b.box(2.5, 0.22, 2.5, DK, S.stone, 0, 0.44, 0);
@@ -368,7 +381,7 @@ export async function loadModels(progress) {
   for (const t of [1, 3]) { for (const v of [0, 1, 2]) G["farm_" + t + "_" + v] = farmstead(t, v); G["quay_" + t] = quay(t); }
   Object.assign(G, decorShapes()); Object.assign(G, { stables: stables(), granary: granary(), wing_0: wing(false), wing_1: wing(true), rick: rick(), sheaf: sheaf() });
   Object.assign(G, props()); G.fishport = fishport(); G.barracks = barracks();
-  Object.assign(G, { monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), loco: loco(), coach: coach(), ...trimmings() });
+  Object.assign(G, { cemetery: cemetery(), grave: grave(), monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), loco: loco(), coach: coach(), ...trimmings() });
   T0.push(Math.round(performance.now())); await Promise.all([loadFigures(p => progress(1, "Calling in the townsfolk", p)).then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
 }
 

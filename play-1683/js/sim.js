@@ -57,6 +57,7 @@ export const KINDS = {
   brickworks:{ name: "Brickworks", w: 2, d: 1, cost: 1500, wood: 30, jobs: 12, upkeep: 90, age: 2, text: "Fires clay into goods, using far less wood than a workshop. The smoke makes poor neighbours." },
   infirmary: { name: "Infirmary", w: 2, d: 1, cost: 2200, wood: 40, jobs: 8, upkeep: 130, age: 2, reach: 16, text: "Beds and a physician. Sickness takes far fewer of those in its reach." },
   monument:  { name: "Monument", w: 1, d: 1, cost: 5000, wood: 0, upkeep: 12, age: 2, reach: 10, text: "An obelisk of dressed stone to whatever the town is proudest of. Homes in sight of it hold their heads a little higher." },
+  cemetery:  { name: "Cemetery", w: 2, d: 2, cost: 320, wood: 12, jobs: 1, upkeep: 6, age: 1, text: "A walled yard, a small chapel and a sexton to dig. The dead of the town are buried here, each under a stone; it holds 1,500 graves, and then you need another. A town with nowhere to bury its dead is an unhappy one." },
   garden:    { name: "Public Garden", w: 2, d: 2, cost: 900, wood: 0, jobs: 1, upkeep: 30, age: 2, reach: 9, text: "Yours to lay out: lawn, gravel walks, flower beds, hedges, trees and a pond, on a plot of any size. A bigger garden reaches further." },
   factory:   { name: "Factory", w: 3, d: 2, cost: 9000, wood: 80, jobs: 60, upkeep: 620, age: 3, reach: 6, text: "Steam looms. A flood of goods, but nobody is happy living near the soot and the noise." },
   gasworks:  { name: "Gasworks", w: 2, d: 2, cost: 14000, wood: 40, jobs: 14, upkeep: 520, age: 4, reach: 24, text: "Lights the streets after dark. It stinks, so keep it away from houses." },
@@ -82,6 +83,7 @@ export const SHOWS = {
   visit:   { mood: 2.5, gold: -60, t: "A great visitor", s: "A coach and outriders through the middle of town. It costs a dinner and a great deal of bunting, and nobody talks of anything else." },
   riot:    { mood: -1.8, at: 1, t: "A crowd before the town hall", s: "Placards, shouting and a broken window. They want it known how things are." },
 };
+export const GRAVES = 1500;
 export const WONDERS = Object.keys(KINDS).filter(k => KINDS[k].wonder);
 export const HOUSE = [null,
   { name: "Cottage", cap: 5, tax: 1.5 },
@@ -361,6 +363,9 @@ export class Sim {
   }
   // a tree planted by hand: on any empty ground
   canPlant(i, j) { return inside(i, j) && !this.grid[idx(i, j)] && !this.isWater(i, j) && this.trees[idx(i, j)] < 3; }
+  // the cemetery with room for another grave, if there is one; and somebody laid in it
+  graveyard() { return this.b.find(o => o.kind === "cemetery" && !o.rise && (o.graves || 0) < GRAVES); }
+  bury() { const o = this.graveyard(); if (!o) return false; o.graves = (o.graves || 0) + 1; return true; }
   plant(i, j) { if (this.over || !this.canPlant(i, j) || this.gold - 6 <= RUIN) return false; this.trees[idx(i, j)] = 3; this.gold -= 6; this.book("building", -6); this.dirty = true; return true; }
   // who is in reach of what; run when anything is built or pulled down
   survey() {
@@ -405,6 +410,7 @@ export class Sim {
     const hs = this.b.filter(o => o.kind === "house" && !o.draft && !o.rise), L = [], n = hs.length || 1, lack = k => hs.filter(o => !o.serv[k]).length, add = (c, t, fix) => { if (c > 0) L.push([c, t, fix]); }, can = k => KINDS[k] && KINDS[k].age <= this.age;
     if (this.hungry) add(n, "The granary is empty", "More farms, or a quay for fish. Bread is being bought in meanwhile.");
     add(lack("market"), "homes are far from any market", "A market among the houses.");
+    if (this.pop > 150 && !this.graveyard()) add(n * 0.3, this.has("cemetery") ? "The cemetery is full" : "The dead have nowhere to lie", "A cemetery (Build, Public services).");
     if (can("church")) add(lack("church"), "homes hear no church bell", "A church within reach.");
     if (can("school") && this.pop > 150) add(lack("school"), "homes have no school in reach", "A school among the houses.");
     if (can("infirmary")) add(lack("infirmary"), "homes have no infirmary near", "An infirmary; it also blunts every sickness.");
@@ -598,6 +604,7 @@ export class Sim {
     let m = hs.length ? hs.reduce((a, o) => a + this.houseMood(o) * capOf(o), 0) / Math.max(1, this.cap) : 20;
     m += Math.min(8, this.b.reduce((n, o) => n + (KINDS[o.kind].wonder && !o.rise ? 2 : 0), 0));        // (the town is proud of its great buildings)
     m += 1.5 * (this.charters || 0);        // (a chartered town holds its head up)
+    if (this.pop > 150 && !this.graveyard()) m -= 4;        // (the dead have nowhere to lie)
     m += levyMood(levyOf(this)) + salesMood(this.sales || 0) + this.supplied * 8 - idle * 45 - (this.hungry ? 18 : 0) + this.moodShock;
     this.moodShock *= 0.88;
     m = Math.max(0, Math.min(100, m)); this.mood += (m - this.mood) * 0.22;
@@ -837,7 +844,7 @@ export class Sim {
 
   save() {
     const o = {}; for (const k of ["seed", "lv", "place", "name", "nation", "city", "year", "season", "age", "gold", "food", "wood", "goods", "pop", "mood", "moodShock", "tax", "harvestMult", "nextId", "log", "books", "page", "peakPop", "worstDebt", "warned", "roads", "bridges", "ageWait", "over", "asked", "lastAsk", "hist", "stepsOff", "rank", "carved", "levy", "sales", "stolen", "arms", "quiet", "troops", "raid", "raidIn", "raidN", "war", "wars", "fallen", "raids", "post", "raidA", "blaze", "days", "hard", "eased", "plague", "show", "paraded", "spot", "order", "sally", "raidN0", "fieldDead", "amb", "charters", "offJobs"]) o[k] = this[k];
-    o.b = this.b.map(({ id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN, fields, purse, bought }) => ({ fields, purse, bought, id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN }));
+    o.b = this.b.map(({ graves, id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN, fields, purse, bought }) => ({ graves, fields, purse, bought, id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN }));
     o.tiles = N; o.diag = [...this.diag]; o.gates = [...this.gates]; o.grid = Array.from(this.grid); o.trees = Array.from(this.trees); o.v = 1; return o;
   }
   static load(o) {

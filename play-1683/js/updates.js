@@ -10,6 +10,7 @@ export const UPDATES = [
     "Farms have no fences. The lord of each farm spends what the harvest earns him on the open ground next to it, a field at a time, and every field means more corn. Leave farms some room.",
     "People are drawn properly. Arms and coats used to tear when someone raised a hand; that is mended.",
     "Loading shows how far it has got, and tells you why if it cannot finish.",
+    "A new building, the cemetery (Build, Public services): a walled yard with a chapel where the dead of the town are buried, a stone for each. It holds 1,500 graves, and then the town needs another. A town of any size with nowhere to bury its dead is unhappier for it.",
     "A neighbour's hedge now runs right up to your garden gate, with no gap at the plot line.",
     "Entrances can go in a side or back wall of a building you draw: click the ground outside the wall you want the door in.",
     "A sales tax: set it in the town's books, from nothing to 20 in the hundred. The chest takes its cut of everything sold each day; set it high and masters let hands go and the town grumbles.",
