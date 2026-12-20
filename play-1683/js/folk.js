@@ -102,6 +102,7 @@ export class Folk {
           const l1 = by.get(w1.id) || []; let q = null, gain = 1; for (const c of l1) { const hc = at.get(c.h); if (!hc || hc.sends || c.to) continue; const g = d0 + dist(hc, w1) - d1 - dist(hc, w); if (g > gain) { gain = g; q = c; } }
           if (q) { const l = by.get(w.id); l[l.indexOf(p)] = q; l1[l1.indexOf(q)] = p; q.j = w.id; p.j = w1.id; break; } } } }
     const far = new Map(); for (const p of this.all) { const h = at.get(p.h), w = at.get(p.j); if (!h || !w) continue; const d = Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), e = far.get(p.h) || far.set(p.h, [0, 0]).get(p.h); p.far = d; e[0] += d; e[1]++; } for (const o of house) { const e = far.get(o.id); if (e) o.far = e[0] / e[1]; else delete o.far; }
+    for (const o of s.b) if (KINDS[o.kind].jobs || o.kind === "house") o.hands = 0; for (const p of this.all) { const w = p.j && at.get(p.j); if (w) w.hands = (w.hands || 0) + 1; }        // (how many really work at each place: the harvest goes by it)
     this.homes = new Map(); for (const p of this.all) if (p.h) { if (!this.homes.has(p.h)) this.homes.set(p.h, []); this.homes.get(p.h).push(p); }
     for (const o of house) o.kids = (this.homes.get(o.id) || []).filter(p => now - p.b >= 5 && now - p.b < 14).length;
     // what each household has to live on, and so how it lives
