@@ -13,6 +13,7 @@ import { Wild } from "./wild.js";
 import { Weather } from "./weather.js";
 import { Boats } from "./boats.js";
 import { Battle } from "./battle.js";
+const CHUNK = 16;
 const SOFT = { farm: 1, garden: 1, lot: 1, rubble: 1 };              // what a company can march across
 import { BASE, PLATE } from "./raise.js";
 import { Look } from "./look.js";
@@ -304,9 +305,12 @@ export class World {
     // the town's own woods: every tree that could stand, worked out once, drawn as they come and go
     this.slots = { spruce: [], oak: [] };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (let q = 0; q < Math.max(3, L.wood[idx(i, j)]); q++) {      // (three places on every plot, wooded or not: trees can be planted anywhere)
-      const x = tx(i) + ((q % 2) - 0.5) * 4 + (hash(i, j, q * 3 + 1) - 0.5) * 3.4, z = tz(j) + ((q >> 1) - 0.5) * 4 + (hash(i, j, q * 3 + 2) - 0.5) * 3.4, k = kindAt(x, z); this.slots[k].push({ t: idx(i, j), q, m: M(x, z, hash(i, j, q + 50)), i, j, ox: x - tx(i), oz: z - tz(j) });
+      const x = tx(i) + ((q % 2) - 0.5) * 4 + (hash(i, j, q * 3 + 1) - 0.5) * 3.4, z = tz(j) + ((q >> 1) - 0.5) * 4 + (hash(i, j, q * 3 + 2) - 0.5) * 3.4, k = kindAt(x, z); this.slots[k].push({ c: Math.floor(i / CHUNK) + Math.floor(j / CHUNK) * Math.ceil(N / CHUNK), t: idx(i, j), q, m: M(x, z, hash(i, j, q + 50)), i, j, ox: x - tx(i), oz: z - tz(j) });
     }
-    this.near = {}; for (const k of ["spruce", "oak"]) { const im = new THREE.InstancedMesh(this.treeGeo[k][0], this.treeMat[k][0], Math.max(1, this.slots[k].length)); im.customDepthMaterial = this.treeMat[k][1]; im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; this.near[k] = im; grp.add(im); }
+    // the woods in squares of sixteen plots: a square out of sight is not drawn at all, and one a long way off is drawn in few strokes and casts no shadow
+    const NC = Math.ceil(N / CHUNK), ball = c => new THREE.Sphere(new V3((c % NC + 0.5) * CHUNK * TILE - HALF, 8, (Math.floor(c / NC) + 0.5) * CHUNK * TILE - HALF), CHUNK * TILE * 0.72 + 26);
+    this.near = {}; this.chunks = []; for (const k of ["spruce", "oak"]) { const cnt = new Int32Array(NC * NC); for (const sl of this.slots[k]) cnt[sl.c]++; this.near[k] = [];
+      for (let c = 0; c < NC * NC; c++) { if (!cnt[c]) { this.near[k].push(null); continue; } const im = new THREE.InstancedMesh(this.treeGeo[k][0], this.treeMat[k][0], cnt[c]); im.customDepthMaterial = this.treeMat[k][1]; im.castShadow = true; im.receiveShadow = true; im.boundingSphere = ball(c); im.userData = { k, tree: 1 }; this.near[k].push(im); this.chunks.push(im); grp.add(im); } }
     // and the country beyond, which nobody fells
     const far = { spruce: [], oak: [] };
     for (let z = -620; z < 560; z += 7.5) for (let x = -640; x < 640; x += 7.5) {
@@ -319,21 +323,23 @@ export class World {
       const g = this.turfG = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute("aTip", new THREE.Float32BufferAttribute(C, 1));
       const m = this.turfM = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, U); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float aTip; varying float vT,vQ; uniform float uTime,uSnow;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvec3 ip=instanceMatrix[3].xyz; vT=aTip; vQ=fract(sin(dot(ip.xz,vec2(12.98,78.23)))*43758.5); transformed.x+=sin(uTime*1.7+ip.x*.2+ip.z*.13)*.09*aTip; transformed*=(1.-smoothstep(90.,190.,distance(ip,cameraPosition)))*(1.-uSnow);"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vT,vQ; uniform float uAutumn,uSpring,uBare;").replace("#include <color_fragment>", "vec3 gc=mix(vec3(.085,.12,.03),mix(vec3(.21,.25,.07),vec3(.31,.29,.11),vQ),vT); gc=mix(gc,vec3(.33,.26,.1)*(.5+vT*.6),uAutumn*.7); float fl=step(.9,vQ)*step(.5,vT)*(1.-uAutumn)*(1.-uBare); gc=mix(gc,vQ>.965?vec3(.8,.78,.7):vQ>.93?vec3(.75,.55,.08):vec3(.55,.12,.07),fl*smoothstep(.7,1.,vT)); diffuseColor.rgb=gc;").replace("#include <normal_fragment_begin>", "vec3 normal=normalize(vNormal)*(gl_FrontFacing?1.:1.); vec3 nonPerturbedNormal=normal;"); };
     }
-    this.turf = new THREE.InstancedMesh(this.turfG, this.turfM, N * N * 4); this.turf.receiveShadow = true; this.bush = new THREE.InstancedMesh(this.treeGeo.oak[1], this.treeMat.oak[0], N * N); this.bush.customDepthMaterial = this.treeMat.oak[1]; this.bush.castShadow = this.bush.receiveShadow = true; for (const m of [this.turf, this.bush]) { m.frustumCulled = false; grp.add(m); }
+    this.turf = []; this.bush = []; for (let c = 0; c < NC * NC; c++) { const t = new THREE.InstancedMesh(this.turfG, this.turfM, CHUNK * CHUNK * 4); t.receiveShadow = true; t.boundingSphere = ball(c); t.userData = { grass: 1 }; const b = new THREE.InstancedMesh(this.treeGeo.oak[1], this.treeMat.oak[0], CHUNK * CHUNK); b.customDepthMaterial = this.treeMat.oak[1]; b.castShadow = b.receiveShadow = true; b.boundingSphere = ball(c); b.userData = { bush: 1 }; this.turf.push(t); this.bush.push(b); this.chunks.push(t, b); grp.add(t, b); }
     this.placeTrees();
   }
   // long grass, wild flowers and scrub, wherever nothing has been built
   placeTurf() {
-    const s = this.sim, L = this.land, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), p = new V3(), k = new V3(); let n = 0, b = 0;
+    const s = this.sim, L = this.land, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), p = new V3(), k = new V3(), NC = Math.ceil(N / CHUNK), nT = new Int32Array(NC * NC), nB = new Int32Array(NC * NC);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      if (s.grid[idx(i, j)] || s.isWater(i, j)) continue; const thick = fbmish(i, j);
-      for (let c = 0; c < 4; c++) { const h = hash(i, j, 90 + c); if (h > 0.25 + thick * 0.75) continue; p.set(tx(i) + (hash(i, j, 94 + c) - 0.5) * 7.6, 0, tz(j) + (hash(i, j, 98 + c) - 0.5) * 7.6); p.y = L.height(p.x, p.z); if (p.y < 0.5) continue; k.setScalar(0.7 + h * 1.3); this.turf.setMatrixAt(n++, m.compose(p, q.setFromAxisAngle(up, h * 60), k)); }
-      const h = hash(i, j, 71); if (thick > 0.62 && h < (thick - 0.6) * 0.8) { p.set(tx(i) + (hash(i, j, 72) - 0.5) * 5, 0, tz(j) + (hash(i, j, 73) - 0.5) * 5); const z = 0.24 + hash(i, j, 74) * 0.24; p.y = L.height(p.x, p.z) - 3.5 * z; if (p.y + 3.5 * z < 0.6) continue; k.set(z * 1.15, z, z * 1.15); this.bush.setMatrixAt(b++, m.compose(p, q.setFromAxisAngle(up, h * 99), k)); }
+      if (s.grid[idx(i, j)] || s.isWater(i, j)) continue; const thick = fbmish(i, j), ch = Math.floor(i / CHUNK) + Math.floor(j / CHUNK) * NC;
+      for (let c = 0; c < 4; c++) { const h = hash(i, j, 90 + c); if (h > 0.25 + thick * 0.75) continue; p.set(tx(i) + (hash(i, j, 94 + c) - 0.5) * 7.6, 0, tz(j) + (hash(i, j, 98 + c) - 0.5) * 7.6); p.y = L.height(p.x, p.z); if (p.y < 0.5) continue; k.setScalar(0.7 + h * 1.3); this.turf[ch].setMatrixAt(nT[ch]++, m.compose(p, q.setFromAxisAngle(up, h * 60), k)); }
+      const h = hash(i, j, 71); if (thick > 0.62 && h < (thick - 0.6) * 0.8) { p.set(tx(i) + (hash(i, j, 72) - 0.5) * 5, 0, tz(j) + (hash(i, j, 73) - 0.5) * 5); const z = 0.24 + hash(i, j, 74) * 0.24; p.y = L.height(p.x, p.z) - 3.5 * z; if (p.y + 3.5 * z < 0.6) continue; k.set(z * 1.15, z, z * 1.15); this.bush[ch].setMatrixAt(nB[ch]++, m.compose(p, q.setFromAxisAngle(up, h * 99), k)); }
     }
-    this.turf.count = n; this.bush.count = b; this.turf.instanceMatrix.needsUpdate = this.bush.instanceMatrix.needsUpdate = true;
+    for (let c = 0; c < NC * NC; c++) { this.turf[c].count = nT[c]; this.bush[c].count = nB[c]; this.turf[c].instanceMatrix.needsUpdate = this.bush[c].instanceMatrix.needsUpdate = true; }
   }
+  // each square of the woods drawn as its distance deserves
+  treeLod() { const cam = this.cam.position; for (const im of this.chunks || []) { const b = im.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z, cam.y * 0.5) - b.radius * 0.6, u = im.userData; if (u.tree) { const far = d > 240; im.geometry = this.treeGeo[u.k][far ? 1 : 0]; im.castShadow = d < 420; } else if (u.grass) im.visible = d < 300; else { im.visible = d < 520; im.castShadow = d < 260; } } }
   placeTrees() {
-    const S = this.sim, t = S.trees; for (const k of ["spruce", "oak"]) { let n = 0; const im = this.near[k]; for (const s of this.slots[k]) if (s.q < t[s.t] && !(Math.abs(s.ox) > 2.1 && S.isRoad(s.i + Math.sign(s.ox), s.j)) && !(Math.abs(s.oz) > 2.1 && S.isRoad(s.i, s.j + Math.sign(s.oz)))) im.setMatrixAt(n++, s.m); im.count = n; im.instanceMatrix.needsUpdate = true; }
+    const S = this.sim, t = S.trees; for (const k of ["spruce", "oak"]) { const L = this.near[k], n = new Int32Array(L.length); for (const s of this.slots[k]) if (s.q < t[s.t] && !(Math.abs(s.ox) > 2.1 && S.isRoad(s.i + Math.sign(s.ox), s.j)) && !(Math.abs(s.oz) > 2.1 && S.isRoad(s.i, s.j + Math.sign(s.oz)))) L[s.c].setMatrixAt(n[s.c]++, s.m); L.forEach((im, c) => { if (im) { im.count = n[c]; im.instanceMatrix.needsUpdate = true; } }); }
   }
 
   // redraw whatever the town's plan says; called when something is built, felled or pulled down
@@ -1077,6 +1083,7 @@ export class World {
     const y = Math.max(0, this.land.height(v.x, v.z)), cp = Math.cos(v.pitch), c = this.cam; c.position.set(v.x + Math.sin(v.yaw) * cp * v.dist, y + Math.sin(v.pitch) * v.dist, v.z + Math.cos(v.yaw) * cp * v.dist); c.position.y = Math.max(c.position.y, this.land.height(c.position.x, c.position.z) + 3); { const dx = c.position.x - v.x, dy = c.position.y - y - 2, dz = c.position.z - v.z; this.outdoors(dt, c.position, v.x, y + 2, v.z); const b = Math.min(0, this.rig.pull - 1); c.lookAt(v.x + dx * b, y + 2 + dy * b, v.z + dz * b); }      // (brought up short by a wall, it goes on looking the way it was)
     if (this.drop > 0.002) c.setViewOffset(innerWidth, innerHeight, 0, -innerHeight * this.drop, innerWidth, innerHeight); else if (c.view?.enabled) c.clearViewOffset(); c.aspect = innerWidth / innerHeight; c.near = Math.max(0.5, v.dist * 0.04); c.updateProjectionMatrix(); this.dome.position.copy(c.position);
     // the year's look, easing from one turn to the next
+    this.treeLod();
     const S = s.season, e = this.fresh ? 1 : 1 - Math.exp(-dt * (speed > 2 ? 0.5 : 0.35)); this.fresh = false; const to = (u, x) => { u.value += (x - u.value) * e; };
     const f = S + day; to(U.uSnow, S === WINTER ? 1 : 0); if (this.bayM) this.bayM.material.color.set(0x8c7b62).lerp(this.tint.set(0xd9dfe8), Math.min(1, U.uSnow.value) * 0.93); to(U.uAutumn, S === HARVEST ? day * 0.6 : S === 5 ? 1 : 0); to(U.uBare, S === WINTER ? 1 : S === 0 ? 0.85 - day * 0.6 : S === 5 ? 0.25 + day * 0.6 : 0); to(U.uSpring, S === 0 ? 1 : S === 1 ? 1 - day * 0.6 : 0); to(U.uPave, s.age >= 2 ? 1 : 0); to(U.uCrop, S === 0 ? 0 : S === 1 ? 0.6 * day + 0.2 : S === 2 ? 1 : S === 3 ? 1 + day * 0.9 : S === HARVEST ? (day < 0.4 ? 2 : 2.3) : 3);
     if (S === 0 && U.uCrop.value > 2.5) U.uCrop.value = 0; this.smokeU.uDom.value = S >= 5 || S === 0 ? 1 : 0.4; this.smokeU.uH.value = innerHeight * this.r.getPixelRatio() / (2 * Math.tan(c.fov * Math.PI / 360)) * 0.8;
