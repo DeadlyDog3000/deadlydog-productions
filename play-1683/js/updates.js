@@ -1,5 +1,9 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.28.1", "Farms bring in their corn again", [
+    "Farms were working out their harvest and then never putting it in the stores, so however many you had, the town bought its bread. That was my mistake and it is fixed: every farm's corn goes into the granaries at harvest again.",
+    "One farm with all its hands feeds about sixty people for the year. If the news says corn was left standing, the farms are short of hands, not of fields.",
+  ]],
   ["Version 0.28", "A map of Europe, and seats where you want them", [
     "A Map button on the bottom bar opens all of Europe: real coasts, mountains, rivers and seas, every crown's borders, the towns of the day, and your own town ringed in red. Scroll to look closer and drag to move about.",
     "The borders move with the years. The treaties of the real wars redraw them, from the Habsburgs taking Hungary to the partitions of Poland, Napoleon, and the making of Italy and Germany. Under the map is a list of what last changed.",

@@ -591,7 +591,7 @@ export class Sim {
         const got = 7 * mulOf(o) * Q * o.yield * staff * (1 + (skill - 1) * 0.6); this.wood += got; o.made = got;
         if (spots.length && R() < staff * Q) { spots.sort((p, q) => p[0] - q[0]); const k = spots[Math.floor(R() * Math.min(40, spots.length))][1]; this.trees[k]--; this.felled = k; this.on("fell", k); }
       } else if (o.kind === "farm" && S === HARVEST) {
-        const all = 44 * o.site[0] * (mulOf(o) + 0.14 * (o.fields?.length || 0)) * skill * this.harvestMult * (0.88 + R() * 0.24), hands = o.hands != null ? Math.min(1, o.hands / Math.max(1, postsOf(o))) : staff * jobsOf(o) / Math.max(1, postsOf(o)); o.made = all * hands;        // (the hands who really work this farm, where the town's people are known one by one) o.lost = all - o.made; this.rotted = (this.rotted || 0) + o.lost; this.food += o.made; this.harvested += o.made; o.purse = (o.purse || 0) + o.made * 0.45;
+        const all = 44 * o.site[0] * (mulOf(o) + 0.14 * (o.fields?.length || 0)) * skill * this.harvestMult * (0.88 + R() * 0.24), hands = o.hands != null ? Math.min(1, o.hands / Math.max(1, postsOf(o))) : staff * jobsOf(o) / Math.max(1, postsOf(o)); o.made = all * hands; o.lost = all - o.made; this.rotted = (this.rotted || 0) + o.lost; this.food += o.made; this.harvested += o.made; o.purse = (o.purse || 0) + o.made * 0.45;        // (the hands who really work this farm, where the town's people are known one by one)
       } else if (o.kind === "workshop") { o.want = 2.4 * Q * staff; o.out = 4 * Q * skill; }
       else if (o.kind === "brickworks") { o.want = 1.6 * Q * staff; o.out = 11 * Q * skill; }
       else if (o.kind === "factory") { o.want = 8 * Q * staff; o.out = 62 * Q * skill; }
