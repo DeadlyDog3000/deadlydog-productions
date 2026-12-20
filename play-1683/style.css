@@ -166,3 +166,7 @@ body:has(#cmd) #news{top:262px}@media(max-width:760px){#cmd{top:118px}body:has(#
 .townrow > div { flex: 1; display: flex; flex-direction: column; }
 .townrow small { opacity: .7; }
 .lots{display:flex;flex-direction:column;gap:8px;margin-top:10px}.lots .act{text-align:left;color:var(--ink)}.lots .act:disabled{color:var(--faint)}.lots .act small{display:block;color:var(--faint);font-size:12px;margin-top:2px}
+
+.kinds{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:13px}.kinds th{font-weight:600;text-align:right;color:var(--faint);padding:2px 0}.kinds th:first-child{text-align:left}.kinds td{padding:4px 0;border-top:1px solid var(--line);text-align:right;vertical-align:top}.kinds td:first-child{text-align:left}.kinds td small{display:block;color:var(--faint);font-size:11.5px}.kinds tr.loses td:first-child{color:#a8402e}
+.deeds{display:flex;flex-direction:column;gap:6px;margin-top:6px}.deeds div{font-size:13px}.deeds b{display:block;font-weight:600}.deeds span{color:var(--faint)}.deeds .did b{text-decoration:line-through;color:var(--faint)}
+.kinds{table-layout:fixed}.kinds th:not(:first-child),.kinds td:not(:first-child){width:4.6em;white-space:nowrap;padding-left:6px}

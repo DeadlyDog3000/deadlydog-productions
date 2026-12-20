@@ -1,6 +1,15 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
   ["Version 0.27", "Real battles, more land and Liberty", [
+    "Money. The bankers now lend only so much: up to about half a year's income, and never less than 3,000. Past that nothing can be built until the debt comes down, so a town can no longer sink without noticing.",
+    "You are told in time. When the chest is running down you hear how many days it has left; once a year you hear what the town owes, what the interest costs and when it will be paid off; and you hear when the town spends a lot buying in wood or bread.",
+    "The town's books show soldiers' pay, which they were leaving out, and a new table of what every kind of building costs a day against what it brings in. Red is what doesn't pay.",
+    "Bread bought in from outside costs a good deal less than it did.",
+    "Deeds: eight things the town can do at any time, from ringing itself with a wall to holding out a five-day siege or paying off a big debt. The crown pays for each. They are in the town panel.",
+    "Merchants come with contracts: a year to deliver so much goods, corn or timber, for far more than the market pays. Fail, and word gets round.",
+    "In a war the crown asks for things: soldiers, a loan, corn for the army. Say no and its dues go up for a year; lend and it pays back a quarter on top at the peace. Corn and goods fetch more while the war lasts.",
+    "A count on the top bar of the things that need seeing to. Click it for the list.",
+    "The battle orders no longer sit over the screen while you are building. They come back when you put the tools away, or when the company needs an order.",
     "The granary's hoist hangs out over its front wall, sack and all, so a flat roof no longer swallows it. The school bell, the stables' cupola and the infirmary's lantern stand up clear of a flat roof too.",
     "Buy more lots for a building that is already up. Click it, open Buy more lots, and take the ground on its left, its right or behind it. The building is carried on over the new plots, so a workshop has room for more hands and turns out more goods. It costs more to build and more to keep.",
     "Streets cost nothing to keep. You pay to lay one and that is all; only bridges still have an upkeep.",
