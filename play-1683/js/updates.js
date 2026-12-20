@@ -9,7 +9,7 @@ export const UPDATES = [
     "Merchants come with contracts: a year to deliver so much goods, corn or timber, for far more than the market pays. Fail, and word gets round.",
     "In a war the crown asks for things: soldiers, a loan, corn for the army. Say no and its dues go up for a year; lend and it pays back a quarter on top at the peace. Corn and goods fetch more while the war lasts.",
     "A count on the top bar of the things that need seeing to. Click it for the list.",
-    "The battle orders no longer sit over the screen while you are building. They come back when you put the tools away, or when the company needs an order.",
+    "A fight no longer stops the game every day to ask for orders. The captain asks once, when the raiders are sighted and when the fight begins, and keeps to his orders until you change them. If you are building at the time he does not stop you at all, and the orders stay out of the way until you put the tools away.",
     "The granary's hoist hangs out over its front wall, sack and all, so a flat roof no longer swallows it. The school bell, the stables' cupola and the infirmary's lantern stand up clear of a flat roof too.",
     "Buy more lots for a building that is already up. Click it, open Buy more lots, and take the ground on its left, its right or behind it. The building is carried on over the new plots, so a workshop has room for more hands and turns out more goods. It costs more to build and more to keep.",
     "Streets cost nothing to keep. You pay to lay one and that is all; only bridges still have an upkeep.",
