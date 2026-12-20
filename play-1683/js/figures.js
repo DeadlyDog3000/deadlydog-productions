@@ -8,44 +8,72 @@ import { Builder, S } from "./shape.js";
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const FRAMES = 10, AF = 8, V = THREE.Vector3;
 // what a figure can be seen doing besides walking and standing: its step is then −(2 + which) − how far through
-export const ACTS = ["Talk", "Chop", "Hammer", "Saw", "Dig", "Reap", "Sow", "Run", "Sit", "Gather", "Reach", "Eat", "Hold", "Point", "ArmsCrossed"], LEN = {}, HIT = {}, HAND = {};
+export const ACTS = ["Talk", "Chop", "Hammer", "Saw", "Dig", "Reap", "Sow", "Run", "Sit", "Gather", "Reach", "Eat", "Hold", "Point", "ArmsCrossed", "Guard", "Slash", "Overhead", "Hit", "HitChest", "HitHead", "March", "Aim", "Load", "Port", "Charge", "Thrust"], LEN = {}, HIT = {}, HAND = {}, GRIP = {};
 export const act = (name, t) => { const k = ACTS.indexOf(name), l = LEN[name] || 1.5; return -(2 + k) - ((t / l) % 1 + 1) % 1 * 0.999; };                      // ten of the stride, and one standing still
 
 // parts: 1 coat or bodice, 2 breeches or skirt, 3 hair; everything else keeps its own colour
+// the musket drill: the stride, the stand or the run underneath, and both arms brought to where the hands belong on the piece (right, left; metres, the man facing +z with his right at -x)
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const DRILL = {
+  March: { base: "Walk", len: 1, L: () => [0.2, 1.06, 0.1] },
+  Aim: { base: "Idle", len: 4, at: 0.3, R: () => [-0.15, 1.41, 0.2], L: () => [0.0, 1.43, 0.47] },
+  Load: { base: "Idle", len: 2.2, at: 0.3, R: f => [0.09, 1.22 + 0.16 * Math.sin(f * Math.PI * 4), 0.34], L: () => [0.13, 1.04, 0.3] },
+  Port: { base: "Idle", len: 3, R: () => [-0.2, 1.0, 0.13], L: () => [0.13, 1.3, 0.24] },
+  Charge: { base: "Run", len: 1, R: () => [-0.21, 1.03, 0.0], L: () => [0.02, 1.13, 0.4] },
+  Thrust: { base: "Guard", len: 0.95, R: f => lerp3([-0.21, 1.06, 0.0], [-0.1, 1.27, 0.26], Math.sin(Math.min(1, f * 1.15) * Math.PI)), L: f => lerp3([0.04, 1.17, 0.36], [0.02, 1.3, 0.6], Math.sin(Math.min(1, f * 1.15) * Math.PI)) },
+};
+// where the hands are in an action at a moment: right palm, left palm, right elbow
+export function grip(name, t) { const G = GRIP[name]; if (!G) return null; const l = LEN[name] || 1.5, g = ((t / l) % 1 + 1) % 1 * 0.999 * AF, a = Math.floor(g), b = (a + 1) % AF, k = g - a, o = []; for (let i = 0; i < 9; i++) o.push(G[a][i] + (G[b][i] - G[a][i]) * k); return o; }
+const breath = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => ok(); c.port2.postMessage(0); });
 const GLB = {}, POSED = {};           // (and one skinning of each pose of it: the same townsman is cut a dozen ways, and working out where every point of him is in 131 poses was most of the wait at the end of loading)           // one parse of each model, however many figures are cut from it
-async function figure(url, { cell = 0.03, part = () => 0, skip = () => false, tint = (n, c) => c, hat = null, bare = false, walk = "Walk", rest = "Idle", height = 0, only = null, acts = [] } = {}) {
+async function figure(url, { cell = 0.03, part = () => 0, skip = () => false, tint = (n, c) => c, hat = null, bare = false, walk = "Walk", rest = "Idle", height = 0, only = null, acts = [], tick = null } = {}) {
   const gltf = await (GLB[url] ||= loader.loadAsync(url)), mix = new THREE.AnimationMixer(gltf.scene), clip = n => gltf.animations.find(a => a.name === n), meshes = []; gltf.scene.traverse(o => { if (o.isMesh && !skip(o.material.name.toLowerCase(), o.name.toLowerCase())) meshes.push(o); });
   const cells = new Map(), tri = [], cols = [], parts = [], members = []; let hatSrc = [];
-  const pose = (n, t) => { mix.stopAllAction(); const a = mix.clipAction(clip(n)); a.reset().play(); mix.setTime(t * clip(n).duration); gltf.scene.updateMatrixWorld(true); meshes.forEach(m => m.skeleton?.update()); }; pose(rest, 0);
+  const pose = (n, t) => { mix.stopAllAction(); const a = mix.clipAction(clip(n)); a.reset().play(); mix.setTime(t * clip(n).duration); gltf.scene.updateMatrixWorld(true); meshes.forEach(m => m.skeleton?.update()); };
+  const bone = n => { let b = null; gltf.scene.traverse(o => { if (o.isBone && o.name.replace(/[._]/g, "").toLowerCase() === n) b = o; }); return b; }, wp = b => new V().setFromMatrixPosition(b.matrixWorld), wq = b => b.getWorldQuaternion(new THREE.Quaternion());
+  const turn = (b, R) => { const pq = wq(b.parent).invert(); b.quaternion.copy(pq.multiply(R.clone().multiply(wq(b)))); b.updateMatrixWorld(true); };
+  // one arm bent so that its palm comes to a point: the elbow's angle first, then the whole arm swung onto the line, then the elbow let hang down and out
+  const reach = (side, T) => { const U = bone("upperarm" + side), Fo = bone("forearm" + side), H = bone("hand" + side); if (!U || !Fo || !H) return; const tg = new V(...T), q = new THREE.Quaternion();
+    let S = wp(U), E = wp(Fo), W = wp(H); const l1 = S.distanceTo(E), l2 = E.distanceTo(W) + 0.07, d = Math.min(l1 + l2 - 0.004, Math.max(0.12, S.distanceTo(tg))), want = Math.acos(Math.max(-1, Math.min(1, (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2)))), a = S.clone().sub(E).normalize(), b = W.clone().sub(E).normalize(), now = Math.acos(Math.max(-1, Math.min(1, a.dot(b))));
+    let ax = a.clone().cross(b); if (ax.lengthSq() < 1e-6) ax.set(side === "l" ? -1 : 1, 0, 0); ax.normalize(); turn(Fo, q.setFromAxisAngle(ax, want - now));
+    S = wp(U); W = wp(H); const hd = W.clone().sub(S).normalize(), td = tg.clone().sub(S).normalize(); turn(U, q.setFromUnitVectors(hd, td));
+    S = wp(U); E = wp(Fo); const axis = tg.clone().sub(S).normalize(), pole = new V(side === "l" ? 0.5 : -0.5, -1, -0.15), pe = E.clone().sub(S), pj = v => v.clone().addScaledVector(axis, -v.dot(axis)), e1 = pj(pe), p1 = pj(pole); if (e1.lengthSq() > 1e-6 && p1.lengthSq() > 1e-6) { e1.normalize(); p1.normalize(); const ang = Math.atan2(e1.clone().cross(p1).dot(axis), e1.dot(p1)); turn(U, q.setFromAxisAngle(axis, ang)); }
+    meshes.forEach(m => m.skeleton?.update()); };
+  const drill = (n, f) => { const D = DRILL[n]; pose(D.base === "Walk" ? walk : D.base === "Idle" ? rest : D.base, D.at ?? f); if (D.R) reach("r", D.R(f)); if (D.L) reach("l", D.L(f)); gltf.scene.updateMatrixWorld(true); meshes.forEach(m => m.skeleton?.update()); };
+  const doAct = (n, f) => DRILL[n] ? drill(n, f) : pose(n, f);
+  const palms = () => { const o = []; for (const sd of ["r", "l"]) { const Fo = bone("forearm" + sd), H = bone("hand" + sd); if (!Fo || !H) { o.push(0, 1, 0); continue; } const e = wp(Fo), h = wp(H), d = h.clone().sub(e).normalize(); o.push(h.x + d.x * 0.07, h.y + d.y * 0.07, h.z + d.z * 0.07); } const E = bone("forearmr"); const e = E ? wp(E) : new V(0, 1.2, 0); o.push(e.x, e.y, e.z); return o; };
+  pose(rest, 0);
   const at = (m, i, v) => { m.getVertexPosition(i, v); return v.applyMatrix4(m.matrixWorld); }, v = new V(), c = new THREE.Color();
   // every layer of clothing kept clear of the one beneath, or thinning lets the under one show through as holes
   const both = k => meshes.some(m => m.name.toLowerCase().endsWith("_" + k)) && meshes.some(m => /_body/.test(m.name.toLowerCase()) && m.material.name.toLowerCase().endsWith("_" + k));
-  const OFF = meshes.map(m => { const n = m.material.name.toLowerCase(), body = /_body/.test(m.name.toLowerCase()); return /hat/.test(n) ? 0.016 : /apron/.test(n) ? 0.02 : /linen/.test(n) ? 0.013 : /hair/.test(n) ? -0.012 : body && /skirt/.test(n) && both("skirt") ? -0.035 : body && /coat/.test(n) && both("coat") ? -0.012 : !body && /coat/.test(n) ? 0.005 : /skin/.test(n) ? -0.004 : 0; });
+  const OFF = meshes.map(m => { const n = m.material.name.toLowerCase(), body = /_body/.test(m.name.toLowerCase()); return /hat/.test(n) ? 0.016 : /apron/.test(n) ? 0.02 : /linen/.test(n) ? 0.013 : /hair/.test(n) ? -0.012 : body && /skirt/.test(n) && both("skirt") ? -0.035 : body && /coat/.test(n) && both("coat") ? -0.012 : !body && /coat/.test(n) ? 0.014 : /legs|vest/.test(n) && meshes.some(q => /coat/.test(q.material.name.toLowerCase())) ? -0.014 : /skin/.test(n) ? -0.004 : 0; });
   const PC = POSED[url] ||= new Map(), have = key => meshes.every(m => PC.has(key + m.uuid));
-  const posed = (key, set) => { if (!have(key)) set(); return meshes.map((m, mi) => { let e = PC.get(key + m.uuid); if (!e) { const c = m.geometry.attributes.position.count, a = new Float32Array(c * 3); for (let i = 0; i < c; i++) { at(m, i, v); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; } const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.BufferAttribute(a, 3)); t.setIndex(m.geometry.index); t.computeVertexNormals(); PC.set(key + m.uuid, e = [a, t.attributes.normal.array]); }
+  const posed = (key, set) => { if (!have(key)) { set(); PC.set(key + "palms", palms()); } return meshes.map((m, mi) => { let e = PC.get(key + m.uuid); if (!e) { const c = m.geometry.attributes.position.count, a = new Float32Array(c * 3); for (let i = 0; i < c; i++) { at(m, i, v); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; } const t = new THREE.BufferGeometry(); t.setAttribute("position", new THREE.BufferAttribute(a, 3)); t.setIndex(m.geometry.index); t.computeVertexNormals(); PC.set(key + m.uuid, e = [a, t.attributes.normal.array]); }
     const o = OFF[mi]; if (!o) return e; const a = new Float32Array(e[0]), b = e[1]; for (let i = 0; i < a.length; i++) a[i] += b[i] * o; return [a, b]; }); };
   const SN0 = posed(rest + "@0|", () => pose(rest, 0));
   meshes.forEach((m, mi) => {
     const g = m.geometry, n = m.material.name.toLowerCase(), q = part(n), C = g.attributes.color, uv = g.attributes[m.material.map?.channel ? "uv" + m.material.map.channel : "uv"], ids = []; let px = null, iw = 0, ih = 0;
     if (m.material.map) { const im = m.material.map.image, cv = document.createElement("canvas"); iw = cv.width = Math.min(512, im.width); ih = cv.height = Math.min(512, im.height); const x = cv.getContext("2d", { willReadFrequently: true }); x.drawImage(im, 0, 0, iw, ih); px = x.getImageData(0, 0, iw, ih).data; }
     for (let i = 0; i < g.attributes.position.count; i++) {
-      v.fromArray(SN0[mi][0], i * 3); const k = [n, OFF[mi], Math.round(v.x / cell), Math.round(v.y / cell), Math.round(v.z / cell)].join(); let id = cells.get(k); if (id === undefined) { cells.set(k, id = members.length); members.push([]); cols.push([0, 0, 0]); parts.push(q); } members[id].push([mi, i]); ids.push(id); if (/hat/.test(n)) hatSrc.push([mi, i]);
+      v.fromArray(SN0[mi][0], i * 3); const sk = g.attributes.skinIndex, sw = g.attributes.skinWeight; let bn = 0; if (sk && sw) { let bw = -1; for (let q4 = 0; q4 < 4; q4++) { const wv = sw.getComponent(i, q4); if (wv > bw) { bw = wv; bn = sk.getComponent(i, q4); } } } const k = [n, OFF[mi], bn, Math.round(v.x / cell), Math.round(v.y / cell), Math.round(v.z / cell)].join(); let id = cells.get(k); if (id === undefined) { cells.set(k, id = members.length); members.push([]); cols.push([0, 0, 0]); parts.push(q); } members[id].push([mi, i]); ids.push(id); if (/hat/.test(n)) hatSrc.push([mi, i]);
       if (px) { const x = Math.floor(((uv.getX(i) % 1) + 1) % 1 * (iw - 1)), y = Math.floor(((uv.getY(i) % 1) + 1) % 1 * (ih - 1)), o = (y * iw + x) * 4; c.setRGB(px[o] / 255, px[o + 1] / 255, px[o + 2] / 255, THREE.SRGBColorSpace); } else { c.copy(q ? new THREE.Color(1, 1, 1) : m.material.color); if (C) c.multiply(new THREE.Color(C.getX(i), C.getY(i), C.getZ(i))); if (q) { const l = Math.min(1, 0.55 + (c.r + c.g + c.b) / 6); c.setRGB(l, l, l); } }
       tint(n, c); cols[id][0] += c.r; cols[id][1] += c.g; cols[id][2] += c.b;
     }
     const I = g.index; for (let i = 0; i < I.count; i += 3) { const a = ids[I.getX(i)], b = ids[I.getX(i + 1)], d = ids[I.getX(i + 2)]; if (a !== b && b !== d && a !== d && !(bare && /hat/.test(n))) tri.push(a, b, d); }
   });
   const nv0 = members.length; let hatG = null, hat0 = null; if (hat) { hatG = hat(); const n = hatG.attributes.position.count; for (let i = 0; i < n; i++) { members.push(null); const hc = hatG.attributes.color; cols.push([hc.getX(i), hc.getY(i), hc.getZ(i)]); parts.push(0); tri.push(nv0 + i); } }
-  for (const a of acts) LEN[a] = clip(a).duration;
+  for (const a of acts) LEN[a] = DRILL[a] ? DRILL[a].len : clip(a).duration; const GR = {}; let lastB = performance.now();
   const nv = members.length, rows = FRAMES + 1 + acts.length * AF, P = new Float32Array(nv * rows * 4), Q = new Float32Array(nv * rows * 4), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idxA = new THREE.BufferAttribute(new Uint32Array(tri), 1); let lift = 0, tall = 0;
   for (let f = 0; f < rows; f++) {
-    const setPose = () => f < FRAMES ? pose(walk, f / FRAMES) : f === FRAMES ? pose(rest, 0.3) : pose(acts[Math.floor((f - FRAMES - 1) / AF)], ((f - FRAMES - 1) % AF) / AF), key = (f < FRAMES ? walk + "#" + f : f === FRAMES ? rest + "@.3" : acts[Math.floor((f - FRAMES - 1) / AF)] + "#" + ((f - FRAMES - 1) % AF)) + "|";
-    const SN = posed(key, setPose), A = new Float32Array(nv * 3), hc = new V(); if (hat) { for (const [mi, i] of hatSrc) { const a = SN[mi][0]; hc.x += a[i * 3]; hc.y += a[i * 3 + 1]; hc.z += a[i * 3 + 2]; } hc.divideScalar(hatSrc.length || 1); }
+    const setPose = () => f < FRAMES ? pose(walk, f / FRAMES) : f === FRAMES ? pose(rest, 0.3) : doAct(acts[Math.floor((f - FRAMES - 1) / AF)], ((f - FRAMES - 1) % AF) / AF), key = (f < FRAMES ? walk + "#" + f : f === FRAMES ? rest + "@.3" : acts[Math.floor((f - FRAMES - 1) / AF)] + "#" + ((f - FRAMES - 1) % AF)) + "|";
+    if (performance.now() - lastB > 30) { await breath(); lastB = performance.now(); tick?.(f / rows); }
+    const SN = posed(key, setPose), A = new Float32Array(nv * 3), hc = new V(); if (f > FRAMES) { const an = acts[Math.floor((f - FRAMES - 1) / AF)]; (GR[an] ||= []).push(PC.get(key + "palms")); } if (hat) { for (const [mi, i] of hatSrc) { const a = SN[mi][0]; hc.x += a[i * 3]; hc.y += a[i * 3 + 1]; hc.z += a[i * 3 + 2]; } hc.divideScalar(hatSrc.length || 1); }
     const TN = new Float32Array(nv * 3);
     for (let i = 0; i < nv; i++) { if (members[i]) { let x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0, fx = 0, fy = 0, fz = 0; for (const [mi, k] of members[i]) { const [a, b] = SN[mi], o = k * 3; x += a[o]; y += a[o + 1]; z += a[o + 2]; if (!fx && !fy && !fz) { fx = b[o]; fy = b[o + 1]; fz = b[o + 2]; } const s = b[o] * fx + b[o + 1] * fy + b[o + 2] * fz < 0 ? -1 : 1; nx += b[o] * s; ny += b[o + 1] * s; nz += b[o + 2] * s; } const nl = Math.hypot(nx, ny, nz) || 1; TN[i * 3] = nx / nl; TN[i * 3 + 1] = ny / nl; TN[i * 3 + 2] = nz / nl; const n = members[i].length; A[i * 3] = x / n; A[i * 3 + 1] = y / n; A[i * 3 + 2] = z / n; } else { const h = hatG.attributes.position, k = i - nv0; A[i * 3] = h.getX(k) + hc.x; A[i * 3 + 1] = h.getY(k) + hc.y; A[i * 3 + 2] = h.getZ(k) + hc.z; } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(A, 3)); g.setIndex(idxA); g.computeVertexNormals(); const N = g.attributes.normal; for (let i = 0; i < nv0; i++) for (let k = 0; k < 3; k++) N.array[i * 3 + k] = TN[i * 3 + k]; if (f === FRAMES) { g.computeBoundingBox(); tall = g.boundingBox.max.y; lift = g.boundingBox.min.y; }
     for (let i = 0; i < nv; i++) { const o = (f * nv + i) * 4; for (let k = 0; k < 3; k++) { P[o + k] = A[i * 3 + k]; Q[o + k] = N.array[i * 3 + k]; } } if (f === FRAMES) { pos.set(A); nor.set(N.array); }
   }
+  if (acts.length && !GRIP[acts[0]]) for (const a in GR) GRIP[a] = GR[a];
   const k = height ? height / tall : 1; if (k !== 1) { for (let i = 0; i < P.length; i++) P[i] *= k; for (let i = 0; i < pos.length; i++) pos[i] *= k; }
   // the working hand in each action (the point that travels furthest up and down), and the moment in it that the blow lands
   for (let ai = 0; ai < acts.length; ai++) { const a = acts[ai]; if (HAND[a]) continue; const f0 = FRAMES + 1 + ai * AF; let best = 0, br = -1; for (let i = 0; i < nv0; i++) { let lo = 1e9, hi = -1e9; for (let f = 0; f < AF; f++) { const y = P[((f0 + f) * nv + i) * 4 + 1]; if (y < lo) lo = y; if (y > hi) hi = y; } if (hi - lo > br) { br = hi - lo; best = i; } } const tr = []; let low = 0; for (let f = 0; f < AF; f++) { const o = ((f0 + f) * nv + best) * 4; tr.push([P[o], P[o + 1], P[o + 2]]); if (P[o + 1] < tr[low][1]) low = f; } HAND[a] = tr; HIT[a] = low / AF; }
@@ -81,19 +109,19 @@ const cocked = () => {
 };
 export const F = {};
 // The cut figures are kept in the browser's own store, so only the first start after an update has to make them.
-const KEPT = "figures 2|" + FRAMES + "|" + AF + "|" + ACTS.join(), store = () => new Promise((ok, no) => { const r = indexedDB.open("1683-figures", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
+const KEPT = "figures 5|" + FRAMES + "|" + AF + "|" + ACTS.join(), store = () => new Promise((ok, no) => { const r = indexedDB.open("1683-figures", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
 async function recall() {
   try { const db = await store(), all = await new Promise((ok, no) => { const t = db.transaction("f").objectStore("f"), out = {}; const c = t.openCursor(); c.onsuccess = () => { const q = c.result; if (q) { out[q.key] = q.value; q.continue(); } else ok(out); }; c.onerror = () => no(c.error); }); db.close();
-    if (all["?"]?.key !== KEPT || !all["?"].names.every(n => all[n])) return false; Object.assign(LEN, all["?"].LEN); Object.assign(HIT, all["?"].HIT); Object.assign(HAND, all["?"].HAND);
+    if (all["?"]?.key !== KEPT || !all["?"].names.every(n => all[n])) return false; Object.assign(LEN, all["?"].LEN); Object.assign(HIT, all["?"].HIT); Object.assign(HAND, all["?"].HAND); Object.assign(GRIP, all["?"].GRIP);
     for (const n of all["?"].names) { const r = all[n], geo = new THREE.BufferGeometry(); for (const [k, a, sz] of r.attrs) geo.setAttribute(k, new THREE.BufferAttribute(a, sz)); geo.setIndex(new THREE.BufferAttribute(r.index, 1)); geo.computeBoundingSphere(); const pic = a => { const t = new THREE.DataTexture(a, r.w, r.h, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; }; F[n] = { geo, pos: pic(r.P), nor: pic(r.Q), tris: r.tris }; }
     return true; } catch { return false; }
 }
 async function keep() {
   try { const db = await store(), t = db.transaction("f", "readwrite"), st = t.objectStore("f"); st.clear(); const names = Object.keys(F);
     for (const n of names) { const f = F[n], g = f.geo; st.put({ attrs: Object.entries(g.attributes).map(([k, a]) => [k, a.array, a.itemSize]), index: g.index.array, P: f.pos.image.data, Q: f.nor.image.data, w: f.pos.image.width, h: f.pos.image.height, tris: f.tris }, n); }
-    st.put({ key: KEPT, names, LEN: { ...LEN }, HIT: { ...HIT }, HAND: { ...HAND } }, "?"); t.oncomplete = () => db.close(); } catch {}
+    st.put({ key: KEPT, names, LEN: { ...LEN }, HIT: { ...HIT }, HAND: { ...HAND }, GRIP: { ...GRIP } }, "?"); t.oncomplete = () => db.close(); } catch {}
 }
-export async function loadFigures() {
+export async function loadFigures(progress = () => {}) {
   const gone = n => /eyes|iris|handgrip|metal|tash/.test(n), man = n => /coat/.test(n) ? 1 : /legs|vest/.test(n) ? 2 : 0, late = n => /coat/.test(n) ? 1 : /legs|stockings/.test(n) ? 2 : 0, woman = n => /coat/.test(n) ? 1 : /skirt/.test(n) ? 2 : 0;
   const jobs = {
     man: ["townsman", { part: man, skip: gone, acts: ACTS }], burgher: ["townsman", { part: man, skip: gone, hat: cocked, acts: ACTS }], woman: ["townswoman", { part: woman, skip: gone, acts: ACTS }],
@@ -102,9 +130,10 @@ export async function loadFigures() {
     horse: ["horse", { cell: 0.055, height: 2.15 }], hare: ["hare", { cell: 0.016, height: 0.34, walk: "Running", rest: "Sitting.000" }], fox: ["fox", { cell: 0.022, height: 0.5 }], dog: ["dog", { cell: 0.03, height: 0.74, tint: (n, c) => c.lerp(new THREE.Color(0.4, 0.29, 0.18), 0.5) }], deer: ["deer", { cell: 0.05, height: 1.75, rest: "Eat.001", tint: (n, c) => c.lerp(new THREE.Color(0.36, 0.25, 0.16), 0.7) }],
   };
   if (await recall()) return;
-  await Promise.all(Object.entries(jobs).map(async ([k, [f, o]]) => { F[k] = await figure(`models/${f}.glb`, { cell: 0.026, ...o }); }));
+  const todo = Object.keys(jobs).length + 12; let done = 0; const tick = p => progress((done + p) / todo);
+  for (const [k, [f, o]] of Object.entries(jobs)) { F[k] = await figure(`models/${f}.glb`, { cell: 0.026, ...o, tick }); done++; tick(0); }
   // the same people cut much coarser, for the far end of the street
-  for (const k of ["man", "burgher", "woman", "hand", "gent", "lady"]) { const [f, o] = jobs[k]; F[k + "_far"] = await figure(`models/${f}.glb`, { ...o, cell: 0.075 }); F[k + "_wee"] = await figure(`models/${f}.glb`, { ...o, cell: 0.15 }); }
+  for (const k of ["man", "burgher", "woman", "hand", "gent", "lady"]) { const [f, o] = jobs[k]; F[k + "_far"] = await figure(`models/${f}.glb`, { ...o, cell: 0.075, tick }); done++; F[k + "_wee"] = await figure(`models/${f}.glb`, { ...o, cell: 0.15, tick }); done++; }
   for (const k in POSED) delete POSED[k];
   keep();
 }

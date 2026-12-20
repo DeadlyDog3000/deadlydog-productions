@@ -1,7 +1,10 @@
 // The land: its shape, its river and its woods. Pure numbers, no drawing, so the
 // simulation, the 3D view and the headless tests all stand on the same ground.
 
-export const N = 88;            // tiles a side
+// tiles a side: the old towns and the historical cities on 88, a new town on a county four times the size. The page is laid out for one or the other when it opens.
+export const SMALL = 88, BIG = 176;
+const asked = (() => { try { return +globalThis.__1683size || +globalThis.sessionStorage?.getItem("1683.size") || +new URLSearchParams(globalThis.location?.search || "").get("size") || 0; } catch { return 0; } })();
+export const N = asked === BIG ? BIG : SMALL;
 export const TILE = 8;          // metres a tile
 export const HALF = (N * TILE) / 2;
 export const WATER_Y = -1;
@@ -80,7 +83,9 @@ export class Land {
   // still water with no way out: a lake, where the river is further off than the lake is
   // the main water's reach, on the same measure: a river's band, or at New York the sea all round the island's tip
   flow(x, z) { const P = this.P; if (!this.place) return Math.abs(z - this.river(x)) / P.w;
-    if (this.place === "newyork") { const a = Math.abs(x) / 228, sl = 5.9 * Math.pow(a, 2.2); return Math.max(0, 22 + (262 - 420 * Math.pow(a, 3.2) - z) / Math.sqrt(1 + sl * sl) + (fbm(x / 34, z / 34, 77) - 0.5) * 12); }
+    if (this.place === "newyork") { const a = Math.abs(x) / 228, sl = 5.9 * Math.pow(a, 2.2); let d = 22 + (262 - 420 * Math.pow(a, 3.2) - z) / Math.sqrt(1 + sl * sl) + (fbm(x / 34, z / 34, 77) - 0.5) * 12;
+      for (const [cx, cz, ra, rb] of [[392, 150, 104, 150], [420, -60, 96, 330], [-452, -40, 124, 400], [-248, 284, 40, 32], [118, 318, 34, 22]]) { const e = Math.hypot((x - cx) / ra, (z - cz) / rb) + (fbm(x / 22, z / 22, 78) - 0.5) * 0.12; if (e < 1) d = Math.max(d, 22 + (1 - e) * 110); }      // Brooklyn and the rest of Long Island over the East River, the Jersey shore over the Hudson, Bedloe's Island and Governors Island out in the bay
+      return Math.max(0, d); }
     if (this.place === "amsterdam") { const cz = -215, r = Math.hypot(x, z - cz); let d = 22 + (z - cz);                         // the IJ; the Damrak into the Dam; three canals in half rings round it; the Amstel coming up from the south
       if (z > cz - 4) { for (const q of [92, 132, 172]) d = Math.min(d, 22 + Math.abs(r - q) - 7.5); if (z < -148) d = Math.min(d, 22 + Math.abs(x) - 8); if (r > 92) d = Math.min(d, 22 + Math.abs(x - 62 - (z + 80) * 0.22) - 9 + Math.max(0, -40 - z)); }
       return Math.max(0, d); }

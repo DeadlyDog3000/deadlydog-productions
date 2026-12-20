@@ -180,5 +180,60 @@ function tables() {
   for (const [x, z] of [[-3, -3], [3, 3]]) { b.cyl(0.3, 0.28, 0.7, 0x6b4a2c, S.wood, x * 0.92, 0, z * 0.92, 10); b.cyl(0.31, 0.31, 0.05, 0x3a3530, S.plain, x * 0.92, 0.2, z * 0.92, 10); b.cyl(0.31, 0.31, 0.05, 0x3a3530, S.plain, x * 0.92, 0.5, z * 0.92, 10); }
   return b.done();
 }
-export const WONDERS = ["cathedral", "louvre", "versailles", "estate", "arch", "crystal", "opera"];
-export const wonderShapes = () => ({ cathedral: cathedral(), louvre: louvre(), versailles: versailles(), estate: estate(), arch: gate(), crystal: crystal(), opera: opera(), station: terminus(), tables: tables(), ...carried() });
+// ---- Liberty: a copper figure with a torch held up, on a granite pedestal over a star-shaped fort
+function liberty() {
+  const b = new Builder(), GRAN = 0xa39a89, GRAND = 0x8d8475, FORT = 0x8a8375, CU = 0x74ad98, CUD = 0x5f9684, CUL = 0x86bca8;
+  // the fort: eleven points of old masonry with a walk along the top, and the lawn inside it
+  { const sh = new THREE.Shape(), n = 11; for (let k = 0; k < n * 2; k++) { const a = k / (n * 2) * Math.PI * 2, r = k % 2 ? 8.5 : 11.6; k ? sh.lineTo(Math.sin(a) * r, Math.cos(a) * r) : sh.moveTo(Math.sin(a) * r, Math.cos(a) * r); } sh.closePath();
+    const wall = (d, y, col, k) => b.add(flat(new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }).rotateX(-Math.PI / 2).scale(k, 1, k)), col, S.stone, 0, y, 0);
+    wall(2.3, 0, FORT, 1); wall(0.3, 2.3, 0x9a9384, 1.03); wall(0.45, 2.6, FORT, 0.93); b.add(new THREE.CylinderGeometry(7.7, 7.7, 0.1, 26).translate(0, 0.05, 0), 0x6f8a4e, S.lawn, 0, 3.02, 0);
+    // the sally port and the steps up through the wall, a walk of flags to the door, the flagstaff, and two old guns left on the rampart
+    arch(b, 0, 0, 9.42, 2, 2.6, { col: DOOR, surf: S.wood, frame: 0xa9a292 }); b.box(2.2, 0.08, 4.2, 0xa9a292, S.flags, 0, 3.1, 5.6); for (let k = 0; k < 5; k++) b.box(3, 0.3, 0.5, 0x9a9384, S.stone, 0, k * 0.3 - 0.3, 11.6 - k * 0.45);
+    b.cyl(0.09, 0.05, 9.5, 0xe6e0d0, S.wood, -5.6, 3.05, 4.6, 7); b.ball(0.1, GOLD, S.plain, -5.6, 12.6, 4.6); for (let k = 0; k < 7; k++) b.box(1.9, 0.11, 0.03, k % 2 ? 0xe9e4d6 : 0xa3301c, S.cloth, -4.6, 11.5 + k * 0.11, 4.6); b.box(0.8, 0.44, 0.04, 0x25365f, S.cloth, -5.15, 11.83, 4.6);
+    for (const sx of [-1, 1]) { const x = sx * 6.2, z = -4.2; b.add(new THREE.CylinderGeometry(0.16, 0.22, 2.2, 8).rotateZ(Math.PI / 2 * sx).rotateY(-0.6 * sx), 0x2a2623, S.plain, x, 3.75, z); b.box(0.9, 0.5, 1.3, 0x4c3926, S.wood, x - sx * 0.3, 3.05, z + 0.1, -0.6 * sx); } }
+  // the pedestal: a stepped base, a battered shaft with a loggia of pillars on each face, a balcony, and the plinth she stands on
+  const taper = (w0, w1, h, y, col = GRAN) => b.add(flat(new THREE.CylinderGeometry(0.7071 * w1, 0.7071 * w0, h, 4, 1).rotateY(Math.PI / 4).translate(0, h / 2, 0)), col, S.stone, 0, y, 0);
+  b.box(8.4, 0.7, 8.4, GRAND, S.stone, 0, 3, 0); b.box(7.6, 0.7, 7.6, GRAN, S.stone, 0, 3.7, 0); taper(7, 6.5, 2.6, 4.4, GRAND); b.box(6.9, 0.35, 6.9, 0xb3aa98, S.stone, 0, 7, 0); taper(6.1, 5.3, 6.2, 7.35); b.box(5.9, 0.4, 5.9, 0xb3aa98, S.stone, 0, 13.55, 0); b.box(6.4, 0.3, 6.4, GRAN, S.stone, 0, 13.95, 0); b.box(4.9, 1.5, 4.9, GRAN, S.stone, 0, 14.25, 0); b.box(5.3, 0.3, 5.3, 0xb3aa98, S.stone, 0, 15.75, 0);
+  for (let q = 0; q < 4; q++) { const ry = q * Math.PI / 2, sn = Math.sin(ry), cs = Math.cos(ry), put = (u, d) => [sn * d + cs * u, cs * d - sn * u];
+    { const [x, z] = put(0, 3.3); arch(b, x, 4.5, z, 1.5, 2.3, { col: DOOR, surf: S.wood, frame: 0xb3aa98, ry }); } { const [x, z] = put(0, 2.72); b.box(3.6, 3.5, 0.3, 0x2b2824, S.plain, x, 8.6, z, ry); }
+    for (const u of [-1.5, -0.5, 0.5, 1.5]) { const [x, z] = put(u, 2.98); b.cyl(0.17, 0.15, 3.5, 0xb3aa98, S.stone, x, 8.6, z, 8); } { const [x, z] = put(0, 3.0); b.box(4.2, 0.3, 0.5, 0xb3aa98, S.stone, x, 12.1, z, ry); b.box(4.2, 0.25, 0.5, 0xb3aa98, S.stone, x, 8.35, z, ry); }
+    for (const u of [-2.2, 2.2]) { const [x, z] = put(u, 3.02); b.add(new THREE.CylinderGeometry(0.5, 0.5, 0.12, 12).rotateX(Math.PI / 2), 0x8d8475, S.stone, x, 10.3, z, ry); }
+    for (let k = -4; k <= 4; k++) { const [x, z] = put(k * 0.72, 3.12); b.box(0.08, 0.75, 0.08, IRON, S.plain, x, 14.25, z); } { const [x, z] = put(0, 3.12); b.box(6.3, 0.08, 0.08, IRON, S.plain, x, 15, z, ry); } }
+  // the figure, in sheets of copper gone green: the robe in folds to the feet, the stole over the left shoulder, the tablet, the crown, the torch
+  const y0 = 16.05, robe = new THREE.LatheGeometry([[1.95, 0], [1.9, 0.25], [1.62, 1.4], [1.42, 3.2], [1.3, 5], [1.22, 6.4], [1.12, 7.6], [1.0, 8.6], [0.8, 9.2]].map(([r, y]) => new THREE.Vector2(r, y)), 26);
+  { const P = robe.attributes.position; for (let k = 0; k < P.count; k++) { const x = P.getX(k), y = P.getY(k), z = P.getZ(k), a = Math.atan2(x, z), f = 1 + (0.085 * Math.sin(a * 9 + y * 0.35) + 0.04 * Math.sin(a * 17 + 1)) * Math.max(0.15, 1 - y / 9.5); P.setXYZ(k, x * f * 1.04, y, z * f * 0.86); } }
+  b.add(flat(robe), CU, S.plain, 0, y0, 0); b.add(new THREE.CylinderGeometry(2.05, 2.15, 0.3, 14).translate(0, 0.15, 0), CUD, S.plain, 0, y0 - 0.05, 0);
+  b.add(new THREE.SphereGeometry(1, 14, 10).scale(1.32, 0.9, 0.82), CU, S.plain, 0, y0 + 9.2, 0);                                                    // the shoulders
+  b.add(flat(new THREE.TorusGeometry(1.25, 0.3, 6, 16, Math.PI * 1.1).rotateZ(-0.9).rotateY(0.25).scale(1, 1.75, 0.8)), CUL, S.plain, -0.15, y0 + 7.6, 0.12);          // the stole, shoulder to hip
+  b.cyl(0.36, 0.32, 0.75, CU, S.plain, 0, y0 + 9.85, 0.05, 10); b.add(new THREE.SphereGeometry(0.6, 14, 10).scale(0.95, 1.18, 1.02), CU, S.plain, 0, y0 + 11.1, 0.08);      // neck, head
+  b.add(new THREE.SphereGeometry(0.42, 10, 8).scale(1, 0.9, 0.8), CUD, S.plain, 0, y0 + 11.15, -0.5); b.add(new THREE.BoxGeometry(0.13, 0.3, 0.16), CUL, S.plain, 0, y0 + 11.02, 0.68);        // hair knotted behind, the nose
+  b.add(flat(new THREE.CylinderGeometry(0.66, 0.63, 0.24, 14, 1, true, -Math.PI * 0.62, Math.PI * 1.24).translate(0, 0, 0).rotateX(-0.42)), CUL, S.plain, 0, y0 + 11.52, 0.06);          // the diadem, with its windows
+  for (let k = 0; k < 7; k++) { const a = (k - 3) * 0.44; b.add(flat(new THREE.ConeGeometry(0.1, 1.5, 4).translate(0, 0.75 + 0.6, 0).rotateZ(-a).rotateX(-0.42)), CUL, S.plain, 0, y0 + 11.22, 0.02); }
+  // the right arm straight up with the torch; the left bent across with the tablet
+  const limb = (r0, r1, len, rz, rx, x, y, z, col = CU) => b.add(new THREE.CylinderGeometry(r1, r0, len, 9).translate(0, len / 2, 0).rotateX(rx).rotateZ(rz), col, S.plain, x, y, z);
+  limb(0.4, 0.3, 2.5, -0.2, 0.05, 1.05, y0 + 9.3, 0); limb(0.3, 0.23, 2.3, -0.04, 0.03, 1.56, y0 + 11.72, 0.12); b.ball(0.27, CU, S.plain, 1.66, y0 + 14.1, 0.18);
+  b.add(new THREE.SphereGeometry(0.62, 10, 8).scale(1, 1.15, 0.9), CUL, S.plain, 1.0, y0 + 9.3, 0);           // the sleeve fallen back at the shoulder
+  b.cyl(0.1, 0.13, 1.0, CUD, S.plain, 1.68, y0 + 13.7, 0.2, 8); b.cyl(0.16, 0.42, 0.42, CUD, S.plain, 1.68, y0 + 14.7, 0.2, 10); b.cyl(0.5, 0.5, 0.07, CUL, S.plain, 1.68, y0 + 15.1, 0.2, 12); for (let k = 0; k < 8; k++) b.box(0.03, 0.26, 0.03, CUD, S.plain, 1.68 + Math.sin(k * 0.785) * 0.47, y0 + 15.15, 0.2 + Math.cos(k * 0.785) * 0.47);
+  b.add(new THREE.SphereGeometry(0.3, 9, 8).scale(1, 1.5, 1), GOLD, S.lamp, 1.68, y0 + 15.55, 0.2); b.add(flat(new THREE.ConeGeometry(0.22, 0.85, 6).translate(0.05, 0.42, 0).rotateZ(0.12)), GOLD, S.lamp, 1.68, y0 + 15.75, 0.2);
+  limb(0.38, 0.3, 1.9, 0.35, 0.25, -1.1, y0 + 9.05, 0.05); limb(0.3, 0.24, 1.7, 2.2, -0.9, -1.72, y0 + 7.35, 0.5); b.ball(0.24, CU, S.plain, -1.2, y0 + 6.45, 1.02);
+  b.add(new THREE.BoxGeometry(1.0, 1.9, 0.2).rotateX(-0.3).rotateZ(0.16).rotateY(-0.25), CUL, S.plain, -1.42, y0 + 6.75, 0.98); b.add(new THREE.BoxGeometry(1.08, 0.14, 0.26).rotateX(-0.3).rotateZ(0.16).rotateY(-0.25), CUD, S.plain, -1.57, y0 + 7.66, 0.7);
+  return b.done();
+}
+// ---- what a long bridge is given in the age of iron: a granite tower with two pointed openings for the road, a lattice rail, hangers, cables (each one unit long, to be stretched and tilted between two points)
+function spanParts() {
+  const GRAN = 0x9d9280, GRAND = 0x877d6d, PALEG = 0xb1a794, DARKI = 0x2f2c29, t = new Builder();
+  { const W = 4.9, sh = new THREE.Shape(); sh.moveTo(-W, 0); sh.lineTo(W, 0); sh.lineTo(W, 20.6); sh.lineTo(-W, 20.6); sh.closePath();
+    for (const s of [-1, 1]) { const a = s * 0.75, c = s * 3.55, m = (a + c) / 2, h = new THREE.Path(); h.moveTo(a, 0); h.lineTo(a, 9.6); h.quadraticCurveTo(a, 12.6, m, 14.4); h.quadraticCurveTo(c, 12.6, c, 9.6); h.lineTo(c, 0); h.closePath(); sh.holes.push(h); }
+    t.add(flat(new THREE.ExtrudeGeometry(sh, { depth: 2.7, bevelEnabled: false, curveSegments: 7 }).translate(0, 0, -1.35).rotateY(Math.PI / 2)), GRAN, S.stone, 0, 0.6, 0); }
+  t.box(4.6, 3.6, 11.6, GRAND, S.stone, 0, -3, 0); t.box(4, 0.5, 11, PALEG, S.stone, 0, 0.6, 0); for (const s of [-1, 0, 1]) t.box(3.3, 9, s ? 1.7 : 1.9, GRAND, S.stone, 0, 0.6, s * 4.25);          // the caisson, the plinth, the buttresses to the springing
+  t.box(2.9, 0.3, 10.1, PALEG, S.stone, 0, 9.9, 0); t.box(2.9, 0.3, 10.1, PALEG, S.stone, 0, 16.4, 0); t.box(3.1, 0.5, 10.4, PALEG, S.stone, 0, 20.7, 0); t.box(3.5, 0.4, 10.8, GRAN, S.stone, 0, 21.2, 0); t.box(3.1, 0.5, 10.3, PALEG, S.stone, 0, 21.6, 0);
+  for (const s of [-1, 1]) t.box(1.5, 0.5, 0.9, DARKI, S.plain, 0, 22.1, s * 2.75);                       // the saddles the cables ride over
+  const r = new Builder(); for (const s of [-1, 1]) r.add(new THREE.CylinderGeometry(0.035, 0.035, 1, 5).translate(0, 0.5, 0), DARKI, S.plain, 0, 0, s * 2.75);
+  const c = new Builder(); for (const s of [-1, 1]) c.add(new THREE.CylinderGeometry(0.13, 0.13, 1, 7).rotateZ(Math.PI / 2), DARKI, S.plain, 0, 0, s * 2.75);
+  const y = new Builder(); for (const s of [-1, 1]) y.add(new THREE.CylinderGeometry(0.03, 0.03, 1, 4).rotateZ(Math.PI / 2), DARKI, S.plain, 0, 0, s * 2.75);
+  // a square's length of stiffening truss either side of the roadway
+  const l = new Builder(); for (const s of [-1, 1]) { l.box(8, 0.12, 0.12, DARKI, S.plain, 0, 0, s * 2.95); l.box(8, 0.12, 0.12, DARKI, S.plain, 0, 1.25, s * 2.95); for (let k = 0; k < 4; k++) for (const q of [-1, 1]) l.add(new THREE.BoxGeometry(2.36, 0.07, 0.07).rotateZ(q * 0.56), DARKI, S.plain, -3 + k * 2, 0.68, s * 2.95); for (let k = 0; k <= 4; k++) l.box(0.09, 1.25, 0.09, DARKI, S.plain, -4 + k * 2, 0.06, s * 2.95); }
+  return { span_tower: t.done(), span_rod: r.done(), span_cable: c.done(), span_stay: y.done(), span_rail: l.done() };
+}
+export const WONDERS = ["cathedral", "louvre", "versailles", "estate", "arch", "crystal", "opera", "liberty"];
+export const wonderShapes = () => ({ cathedral: cathedral(), louvre: louvre(), versailles: versailles(), estate: estate(), arch: gate(), crystal: crystal(), opera: opera(), station: terminus(), tables: tables(), liberty: liberty(), ...spanParts(), ...carried() });

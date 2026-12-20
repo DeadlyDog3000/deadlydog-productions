@@ -64,8 +64,6 @@ function farmstead(t, v = 0) {
   b.box(6, v === 2 ? 3.8 : 3, 4.6, v === 1 ? (late ? BRICK : 0x7d6a52) : 0x6e553a, v === 1 && late ? S.brick : S.wood, 7, 0, -8.5); if (v === 2) b.box(0.9, 0.9, 0.1, 0x3b2e24, S.wood, 7, 2.6, -6.15); if (v === 1) { b.box(2.6, 2.1, 2.4, 0x6e553a, S.wood, 10.2, 0, -9.4); b.add(new THREE.BoxGeometry(3, 0.12, 2.9), late ? 0x7d4534 : THATCH, late ? S.roof : S.thatch, 10.3, 2.35, -9.4, 0, 0, -0.3); } b.roof(6, 4.6, v === 2 ? 3.1 : 2.4, late ? 0x7d4534 : THATCH, late ? S.roof : S.thatch, 7, v === 2 ? 3.8 : 3, -8.5, { gable: 0x6e553a, gsurf: S.wood, thick: 0.25 }); b.box(2.2, 2.4, 0.1, 0x4c3926, S.wood, 7, 0, -6.15);
   if (v === 2) { b.cyl(0.09, 0.07, 3.6, 0x6f5a3e, S.wood, 10.6, 0, -4.4, 6); b.box(0.9, 0.7, 0.9, 0xcdbf9f, S.wood, 10.6, 3.5, -4.4); b.add(new THREE.ConeGeometry(0.85, 0.7, 4).rotateY(Math.PI / 4), 0x5d4534, S.wood, 10.6, 4.55, -4.4); }
   for (const [x, z, s] of v === 1 ? [[2.8, -9.6, 1.1], [2.6, -6.4, 0.9], [3.4, -8, 0.7]] : v === 2 ? [[2.8, -9.4, 1.25]] : [[2.8, -9.6, 1.1], [2.6, -6.4, 0.9]]) { b.cyl(1.2 * s, 1.35 * s, 1.8 * s, 0xb79b58, S.thatch, x, 0, z, 10); b.cyl(1.45 * s, 0.05, 1.3 * s, 0xa58a4e, S.thatch, x, 1.8 * s, z, 10); }
-  for (let i = 0; i < 12; i++) for (const s of [-1, 1]) { b.box(0.1, 1, 0.1, 0x6f5a3e, S.wood, s * 11.6, 0, -11 + i * 2); b.box(0.06, 0.1, 2, 0x7a6446, S.wood, s * 11.6, 0.65, -10 + i * 2); }
-  for (let i = 0; i < 12; i++) { b.box(0.1, 1, 0.1, 0x6f5a3e, S.wood, -11.6 + i * 2.1, 0, 11.6); b.box(2.1, 0.1, 0.06, 0x7a6446, S.wood, -10.6 + i * 2.1, 0.65, 11.6); }
   return b.done();
 }
 function factory() {
@@ -230,14 +228,48 @@ function barracks() {
   return b.done();
 }
 function quay(t) {
-  const b = new Builder(), late = t >= 3, wall = late ? BRICK : PLASTER;
-  // faces the water (+z)
-  b.box(15.6, 2.6, 5.4, late ? 0x8d8778 : 0x6b5238, late ? S.stone : S.wood, 0, -1.9, 5.9); for (let i = 0; i < 9; i++) b.cyl(0.2, 0.2, 4.4, 0x46352a, S.wood, -7.4 + i * 1.85, -3.2, 8.7, 7);
-  b.box(10, 6, 6.4, wall, late ? S.brick : S.plaster, -2, 0, -3); if (!late) { const c = new Builder(); timbers(c, 10, 6, 6.4, 7); for (const p of c.parts) { p.translate(-2, 0, -3); b.parts.push(p); } }
-  b.roof(10, 6.4, 4, 0x8b4935, S.roof, -2, 6, -3, { gable: wall, gsurf: late ? S.brick : S.plaster }); b.box(2.4, 2.8, 0.1, 0x4c3926, S.wood, -2, 0, 0.26); b.box(1.6, 1.8, 0.1, 0x4c3926, S.wood, -2, 3.6, 0.26); b.windows(2, 6.4, 3.7, 0.22, { x: -2, ww: 0.8, wh: 1, frame: OAK });
-  b.cyl(0.3, 0.22, 7, 0x5b442d, S.wood, 5, 0.7, 5.6, 8); b.add(new THREE.BoxGeometry(0.24, 6.4, 0.24), 0x5b442d, S.wood, 5, 6.7, 7.8, 0, 1.0); b.box(0.04, 4.2, 0.04, 0x8a7a58, S.plain, 5, 4.1, 10.3); b.box(0.9, 0.8, 0.9, 0x7a5d3d, S.wood, 5, 3.3, 10.3);
-  for (const [x, z] of [[1.4, 5], [2.4, 5.2], [1.9, 6.2], [-4, 5], [-4.9, 5.5]]) b.cyl(0.38, 0.38, 1, 0x6e5034, S.wood, x, 0.7, z, 10);
-  for (const [x, z, y] of [[-6.5, 5, 0], [-6.5, 6.2, 0], [-6.5, 5.5, 1]]) b.box(1.1, 1, 1.1, 0x7f6443, S.wood, x, 0.7 + y, z);
+  const b = new Builder(), late = t >= 3, wall = late ? BRICK : PLASTER, TIM = 0x6b5238, PILE = 0x46352a, TAR = 0x3a2d24, ROPE = 0x9a8a62, IRONC = 0x2b2a29, D = 0.7;
+  const G = (g, col, surf, x, y, z) => b.add(g, col, surf, x, y, z), lean = (w, h, d, rx, rz) => new THREE.BoxGeometry(w, h, d).rotateX(rx || 0).rotateZ(rz || 0);
+  // faces the water (+z). The wharf: in timber on piles with a planked face to the bank, or later a wall of dressed stone with a coping
+  if (late) { b.box(15.6, 2.5, 5.4, 0x8d8778, S.stone, 0, -1.9, 5.9); b.box(15.8, 0.22, 0.7, 0xa9a292, S.stone, 0, D - 0.1, 8.4); for (let i = 0; i < 6; i++) b.box(0.3, 2.2, 0.26, PILE, S.wood, -6.6 + i * 2.64, -1.7, 8.72); for (let i = 0; i < 3; i++) G(new THREE.TorusGeometry(0.16, 0.035, 5, 10), IRONC, S.plain, -5.3 + i * 5.3, -0.1, 8.63); }
+  else { b.box(15.6, 0.3, 5.4, TIM, S.wood, 0, D - 0.3, 5.9); b.box(15.6, 2.4, 0.2, TAR, S.wood, 0, -1.9, 3.3); for (let i = 0; i < 9; i++) for (const z of [4.6, 8.4]) b.cyl(0.19, 0.17, z > 8 ? 5.2 : 4.4, PILE, S.wood, -7.4 + i * 1.85, -4, z, 7); for (let i = 0; i < 8; i++) G(lean(0.12, 0.14, 4.3, 0.62), PILE, S.wood, -6.5 + i * 1.85, -0.9, 6.5); b.box(15.6, 0.22, 0.22, PILE, S.wood, 0, D - 0.52, 8.4); for (let i = 0; i < 26; i++) b.box(0.03, 0.02, 5.4, 0x4c3926, S.plain, -7.5 + i * 0.6, D, 5.9); }
+  // a finger jetty out from it, a ladder, and mooring posts along the edge
+  { const x = -5.2; b.box(3, 0.26, 5.2, late ? 0x7a6a50 : TIM, S.wood, x, D - 0.26, 11.2); for (const z of [9.6, 11.4, 13.5]) for (const u of [-1.3, 1.3]) b.cyl(0.18, 0.16, 5.4, PILE, S.wood, x + u, -4, z, 7); for (const z of [9.6, 13.5]) G(lean(2.9, 0.1, 0.12, 0, 0.45), PILE, S.wood, x, -0.5, z); for (const u of [-1.38, 1.38]) b.box(0.14, 0.14, 5.2, PILE, S.wood, x + u, D, 11.2);
+    for (const u of [-0.2, 0.2]) b.box(0.06, 2.4, 0.06, PILE, S.wood, x + 1.56, -1.5, 12.4 + u); for (let k = 0; k < 6; k++) b.box(0.05, 0.05, 0.4, PILE, S.wood, x + 1.56, -1.3 + k * 0.4, 12.4); }
+  for (const x of [-7.2, -2.4, 2.4, 7.2]) late ? (b.cyl(0.17, 0.13, 0.5, IRONC, S.plain, x, D, 8), b.cyl(0.24, 0.24, 0.1, IRONC, S.plain, x, D + 0.5, 8, 9)) : (b.cyl(0.16, 0.15, 0.95, PILE, S.wood, x, D, 8.1, 7), G(new THREE.TorusGeometry(0.2, 0.05, 5, 9).rotateX(Math.PI / 2), ROPE, S.plain, x, D + 0.55, 8.1));
+  // the warehouse on the bank: doors to the wharf on every floor, a cathead in the gable and its fall hanging
+  const H = late ? 7.6 : 6; b.box(10, H, 6.4, wall, late ? S.brick : S.plaster, -2, 0, -3); if (!late) { const c = new Builder(); timbers(c, 10, 6, 6.4, 7); for (const p of c.parts) { p.translate(-2, 0, -3); b.parts.push(p); } }
+  b.roof(10, 6.4, 4, late ? 0x4f5358 : 0x8b4935, S.roof, -2, H, -3, { gable: wall, gsurf: late ? S.brick : S.plaster }); b.box(10.3, 0.6, 6.7, late ? 0x8d8778 : 0x6f6a5e, S.stone, -2, 0, -3);
+  for (let f = 0; f * 2.9 + 2.4 < H + 0.4; f++) { const y = f * 2.9 + (f ? 0.5 : 0); b.box(f ? 1.6 : 2.4, f ? 1.9 : 2.7, 0.1, 0x4c3926, S.wood, -2, y, 0.26); if (late) b.box(f ? 2 : 2.8, 0.28, 0.16, 0xa9a292, S.stone, -2, y + (f ? 1.9 : 2.7), 0.27); for (const u of [-3.1, 3.1]) { b.box(0.85, 1.15, 0.08, 0x1c2026, S.glass, -2 + u, y + (f ? 0.5 : 1.2), 0.24); b.box(1.0, 0.1, 0.14, late ? 0xa9a292 : OAK, late ? S.stone : S.wood, -2 + u, y + (f ? 0.4 : 1.1), 0.26); } }
+  b.box(0.22, 0.22, 1.7, PILE, S.wood, -2, H + 1.9, 0.9); b.box(0.03, H - 0.6, 0.03, ROPE, S.plain, -2, 2.6, 1.6); G(new THREE.TorusGeometry(0.1, 0.03, 4, 8), IRONC, S.plain, -2, 2.5, 1.6); if (late) for (const x of [-5.6, 1.6]) b.stack(1.4, BRICK, x, H + 2.2, -3);
+  if (late) {
+    // a steam crane on its rails: the carriage, the boiler and its funnel, the cab, a lattice jib out over the water with a sling of crates on the hook
+    for (const z of [5.3, 6.9]) b.box(15.4, 0.07, 0.09, IRONC, S.plain, 0, D, z); for (let i = 0; i < 11; i++) b.box(0.2, 0.05, 2.1, 0x4a3a2a, S.wood, -7 + i * 1.4, D - 0.01, 6.1);
+    const cx = 4.6, cz = 6.1; b.box(2.4, 0.4, 2.1, IRONC, S.plain, cx, D + 0.28, cz); for (const u of [-0.8, 0.8]) for (const z of [5.3, 6.9]) G(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 10).rotateX(Math.PI / 2), IRONC, S.plain, cx + u, D + 0.26, z);
+    b.cyl(0.9, 0.9, 0.22, 0x3a3a38, S.plain, cx, D + 0.68, cz, 12); b.box(1.7, 1.9, 1.5, 0x4d5a4a, S.wood, cx, D + 0.9, cz - 0.35); b.box(1.9, 0.12, 1.7, 0x35332f, S.plain, cx, D + 2.8, cz - 0.35); b.box(0.7, 0.7, 0.06, 0x1c2026, S.glass, cx, D + 1.7, cz + 0.42);
+    b.cyl(0.42, 0.42, 1.7, IRONC, S.plain, cx - 0.2, D + 0.9, cz - 1.5, 10); b.cyl(0.14, 0.17, 1.6, IRONC, S.plain, cx - 0.2, D + 2.6, cz - 1.5, 8); b.smoke.push([cx - 0.2, D + 4.3, cz - 1.5, 0.5]);
+    const jl = 7.6, ja = 0.86; for (const u of [-0.32, 0.32]) G(lean(0.1, jl, 0.1, ja), IRONC, S.plain, cx + u, D + 1.2 + Math.cos(ja) * jl / 2, cz + 0.5 + Math.sin(ja) * jl / 2); for (let k = 1; k < 7; k++) { const q = k / 7 * jl; G(lean(0.7, 0.05, 0.05, ja, k % 2 ? 0.5 : -0.5), IRONC, S.plain, cx, D + 1.2 + Math.cos(ja) * q, cz + 0.5 + Math.sin(ja) * q); }
+    const tx2 = cz + 0.5 + Math.sin(ja) * jl, ty = D + 1.2 + Math.cos(ja) * jl; G(lean(0.03, Math.hypot(ty - D - 2.8, tx2 - cz + 0.3), 0.03, Math.atan2(tx2 - cz + 0.3, ty - D - 2.8)), ROPE, S.plain, cx, (ty + D + 2.8) / 2, (tx2 + cz - 0.3) / 2);
+    b.box(0.03, ty - 3.3, 0.03, ROPE, S.plain, cx, 3.3, tx2); b.box(1.1, 0.9, 1.1, 0x7f6443, S.wood, cx, 2.4, tx2); b.box(1.16, 0.06, 1.16, IRONC, S.plain, cx, 2.8, tx2);
+    // a flat truck on the rails, bales and crates under a sheet, coal for the crane, a lamp
+    b.box(2.2, 0.16, 1.7, 0x5a4632, S.wood, -1.2, D + 0.36, 6.1); for (const u of [-0.7, 0.7]) for (const z of [5.3, 6.9]) G(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 9).rotateX(Math.PI / 2), IRONC, S.plain, -1.2 + u, D + 0.2, z); for (const [u, v, w] of [[-0.5, 0, 0], [0.5, 0, 0], [0, 0, 0.72]]) b.box(0.9, 0.7, 1.2, 0xb7a780, S.cloth, -1.2 + u, D + 0.52 + w, 6.1 + v);
+    G(new THREE.SphereGeometry(1, 9, 6).scale(1.2, 0.55, 1), 0x1d1c1b, S.plain, 7, D, 4.4); b.cyl(0.07, 0.05, 3.4, IRONC, S.plain, -7.3, D, 4.2, 7); b.box(0.3, 0.42, 0.3, 0xe8d9a0, S.lamp, -7.3, D + 3.4, 4.2); b.box(0.4, 0.07, 0.4, IRONC, S.plain, -7.3, D + 3.82, 4.2);
+    for (const [x, z, n] of [[-6.6, 6.3, 2], [-5.4, 6.2, 1], [1.6, 4.3, 2], [2.8, 4.4, 1]]) for (let k = 0; k < n; k++) b.box(1.05, 0.95, 1.05, k ? 0x8a6d49 : 0x7f6443, S.wood, x + k * 0.1, D + k * 0.95, z);
+  } else {
+    // a wooden crane: a post in a frame of struts, a jib that slews, the windlass at its foot and a cask on the fall
+    const cx = 5, cz = 6.2; b.cyl(0.26, 0.2, 6.6, 0x5b442d, S.wood, cx, D, cz, 8); for (const [u, v] of [[-1.5, -1.2], [1.5, -1.2], [0, 1.4]]) G(lean(0.16, 3.6, 0.16, Math.atan2(-v, 3.1), Math.atan2(u, 3.1)), 0x5b442d, S.wood, cx + u / 2, D + 1.55, cz + v / 2); b.box(3.4, 0.16, 0.2, 0x5b442d, S.wood, cx, D, cz - 1.2);
+    const jl = 6.2, ja = 0.95; G(lean(0.22, jl, 0.22, ja), 0x5b442d, S.wood, cx, D + 3.6 + Math.cos(ja) * jl / 2, cz + Math.sin(ja) * jl / 2); G(lean(0.12, 3.4, 0.12, 2.0), 0x5b442d, S.wood, cx, D + 5.8, cz + 1.5);
+    const jz = cz + Math.sin(ja) * jl, jy = D + 3.6 + Math.cos(ja) * jl; b.box(0.035, jy - 3.1, 0.035, ROPE, S.plain, cx, 3.1, jz); G(new THREE.CylinderGeometry(0.4, 0.4, 1, 10).rotateZ(Math.PI / 2), 0x6e5034, S.wood, cx, 2.7, jz); for (const u of [-0.3, 0.3]) G(new THREE.TorusGeometry(0.41, 0.025, 4, 10).rotateY(Math.PI / 2), IRONC, S.plain, cx + u, 2.7, jz);
+    G(new THREE.CylinderGeometry(0.24, 0.24, 1.1, 8).rotateZ(Math.PI / 2), 0x4c3926, S.wood, cx, D + 0.9, cz - 0.55); for (const u of [-0.65, 0.65]) b.box(0.1, 1.1, 0.5, 0x5b442d, S.wood, cx + u, D, cz - 0.55);
+    // what is waiting to go aboard: casks standing and lying, chests, sacks in a heap, a coil of rope, a plank out to the ship
+    for (const [x, z] of [[1.4, 5], [2.4, 5.2], [1.9, 6.2], [-4, 5]]) { b.cyl(0.36, 0.36, 1, 0x6e5034, S.wood, x, D, z, 10); for (const y of [0.2, 0.8]) b.cyl(0.375, 0.375, 0.05, IRONC, S.plain, x, D + y, z, 10); }
+    for (const z of [4.4, 5.3]) G(new THREE.CylinderGeometry(0.36, 0.36, 1, 10).rotateX(Math.PI / 2).rotateY(0.3), 0x6e5034, S.wood, -1.2, D + 0.36, z);
+    for (const [x, z, y] of [[-6.5, 5, 0], [-6.5, 6.2, 0], [-6.5, 5.5, 1]]) b.box(1.1, 1, 1.1, 0x7f6443, S.wood, x, D + y, z);
+    for (const [x, z, y] of [[7, 4.3, 0], [6.3, 4.5, 0], [6.7, 5, 0], [6.6, 4.5, 0.38]]) G(new THREE.SphereGeometry(0.42, 8, 6).scale(1.3, 0.55, 0.9), 0xb9a77c, S.cloth, x, D + 0.22 + y, z); G(new THREE.TorusGeometry(0.36, 0.1, 5, 12).rotateX(Math.PI / 2), ROPE, S.plain, -3, D + 0.1, 7.4); G(new THREE.TorusGeometry(0.3, 0.09, 5, 12).rotateX(Math.PI / 2), ROPE, S.plain, -3, D + 0.26, 7.4);
+    G(lean(0.7, 0.07, 4.6, -0.12), 0x7a5d3d, S.wood, 1.2, D + 0.3, 10.6);
+  }
+  // a skiff made fast under the jetty
+  { const x = -2.6, z = 11.2; G(new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.75, 0.55, 2.1), TAR, S.wood, x, -0.2, z); G(new THREE.CylinderGeometry(1, 1, 0.05, 10).scale(0.7, 1, 2.02), 0x5a4632, S.wood, x, -0.33, z); for (const u of [-0.9, 0.2, 1.1]) b.box(1.3, 0.06, 0.22, 0x7a5d3d, S.wood, x, -0.28, z + u); G(lean(0.03, 1.9, 0.03, 0, 0.9), ROPE, S.plain, x - 0.8, 0.1, z + 1.6); }
   return b.done();
 }
 function bridge(late) {
@@ -266,7 +298,8 @@ function props() {
   // a field gun on its carriage, muzzle to +z
   const gun = new Builder(), BRZ = 0x4a4436; gun.add(new THREE.CylinderGeometry(0.16, 0.22, 2.3, 10).rotateX(Math.PI / 2 - 0.12), BRZ, S.plain, 0, 1.05, 0.35); gun.box(0.5, 0.22, 2.6, OAK, S.wood, 0, 0.62, -0.75); gun.box(1.5, 0.12, 0.12, IRON, S.plain, 0, 0.72, 0.1);
   for (const x of [-0.8, 0.8]) { gun.add(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 14).rotateZ(Math.PI / 2), OAK, S.wood, x, 0.06, 0.1); gun.add(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 8).rotateZ(Math.PI / 2), IRON, S.plain, x, 0.62, 0.1); }
-  return { p_cannon: gun.done(), p_gate: gate.done(), p_gate_shut: leaves.done(), p_wall_post: post.done(), p_wall_arm: arm.done(), p_bench: bench.done(), p_shrub_0: shrub(0), p_shrub_1: shrub(1), p_flowers: fl.done(), p_statue: st.done() };
+  const leaf = new Builder(); leaf.box(2.36, 4.0, 0.2, OAK, S.wood, 1.18, 0.05, 0); for (const y of [0.7, 2.0, 3.3]) leaf.box(2.36, 0.16, 0.26, IRON, S.plain, 1.18, y, 0); leaf.box(0.16, 4.1, 0.3, IRON, S.plain, 0.05, 0.02, 0);          // one leaf, hung from its edge
+  return { p_cannon: gun.done(), p_gate: gate.done(), p_gate_shut: leaves.done(), p_gate_leaf: leaf.done(), p_wall_post: post.done(), p_wall_arm: arm.done(), p_bench: bench.done(), p_shrub_0: shrub(0), p_shrub_1: shrub(1), p_flowers: fl.done(), p_statue: st.done() };
 }
 function stalls(list = [[-5.6, -5.3, 0xa58d62], [5.6, -5.3, 0x7d4a3c], [-6, 1.4, 0xb8a98a], [6, 1.4, 0x5c6b57]]) {
   const b = new Builder();
@@ -330,13 +363,13 @@ export async function loadModels(progress) {
   for (const t of [1, 2, 3, 4]) { jobs["sawmill_" + t] = [T + `sawmill_${t}.glb`, { scale: 0.92 }]; jobs["forge_" + t] = [T + `forge_${t}.glb`, { scale: 0.95, smoke: 0.9 }]; jobs["bakery_" + t] = [T + `bakery_${t}.glb`, { scale: 0.95, smoke: 0.7 }]; }
   const ks = Object.keys(jobs); let n = 0;
   await Promise.all(ks.map(async k => { G[k] = await bake(...jobs[k]); progress(++n / ks.length); }));
-  const T0 = window.__loadT = [Math.round(performance.now())];
+  const T0 = window.__loadT = [Math.round(performance.now())]; progress(1, "Raising the town's buildings"); await new Promise(ok => setTimeout(ok, 0));
   for (let v = 0; v < 3; v++) { G["cottage_" + v] = cottage(v); G["terrace_" + v] = terrace(v); }
   for (const t of [1, 3]) { for (const v of [0, 1, 2]) G["farm_" + t + "_" + v] = farmstead(t, v); G["quay_" + t] = quay(t); }
   Object.assign(G, decorShapes()); Object.assign(G, { stables: stables(), granary: granary(), wing_0: wing(false), wing_1: wing(true), rick: rick(), sheaf: sheaf() });
   Object.assign(G, props()); G.fishport = fishport(); G.barracks = barracks();
   Object.assign(G, { monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), loco: loco(), coach: coach(), ...trimmings() });
-  T0.push(Math.round(performance.now())); await Promise.all([loadFigures().then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
+  T0.push(Math.round(performance.now())); await Promise.all([loadFigures(p => progress(1, "Calling in the townsfolk", p)).then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
 }
 
 // a drawn building's own shape, made once and shared by every building with the same plan

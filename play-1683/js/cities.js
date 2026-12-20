@@ -185,6 +185,6 @@ export const CITIES = {
 export function raise(sim, key) {
   const C = CITIES[key], keep = { survey: sim.survey, conform: sim.conform, on: sim.on }; sim.survey = () => {}; sim.conform = () => []; sim.on = () => {};
   try { C.build(hands(sim, 1683), sim); } finally { delete sim.survey; delete sim.conform; sim.on = keep.on; }
-  sim.city = key; sim.stepsOff = 1; sim.name = C.name; sim.nation = C.nation; sim.gold = C.gold; sim.food = C.food; sim.wood = C.wood; sim.goods = C.goods; sim.mood = 46; sim.troops = C.troops || 0; sim.arms = sim.troops;
-  sim.conform(); sim.survey(); sim.pop = Math.round(sim.cap * 0.9); sim.peakPop = sim.pop; sim.survey(); sim.log.length = 0; sim.dirty = true; return sim;
+  sim.city = key; sim.stepsOff = 1; sim.name = C.name; sim.nation = C.nation; sim.gold = C.gold; sim.food = C.food; sim.wood = C.wood; sim.goods = C.goods; sim.mood = 60; sim.troops = C.troops || 0; sim.arms = sim.troops;
+  sim.conform(); sim.survey(); sim.pop = Math.round(sim.cap * 0.9); sim.peakPop = sim.pop; sim.survey(); sim.offJobs = Math.max(0, Math.round(sim.cap * 0.58 * 0.96 - sim.jobs)); sim.log.length = 0; sim.dirty = true; return sim;
 }

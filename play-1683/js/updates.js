@@ -1,5 +1,25 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.27", "Real battles, more land and Liberty", [
+    "Battles are fought in front of you. Every soldier marches with his musket on his shoulder, loads, presents and fires by ranks, and goes in with the bayonet when you order the charge. Men fall where they are hit and lie there, with blood on the grass. You hear the words of command, the volleys and the cries.",
+    "The captain asks for orders on every day of a fight, and nothing moves until he has them. Riding out now means a battle in open fields, away from the houses.",
+    "Soldiers keep to the streets. They go out by the gates, which open for them and shut behind them, and nobody walks through a wall.",
+    "Every soldier is a man taken from the town. The ones without work go first; recruit past that and the workshops go short of hands.",
+    "A new town is founded on four times the land, so a city can keep growing long after the old edge. The historical cities and towns you already have stay as they are.",
+    "Several towns can be kept at once, up to six. The menu has a list of them to play or delete.",
+    "Farms have no fences. The lord of each farm spends what the harvest earns him on the open ground next to it, a field at a time, and every field means more corn. Leave farms some room.",
+    "People are drawn properly. Arms and coats used to tear when someone raised a hand; that is mended.",
+    "Loading shows how far it has got, and tells you why if it cannot finish.",
+    "Ambitions. Every age now asks four things of the town: a market town, a parish of its own, a lettered town, smoke on the skyline, the railway. Each one earns a purse from the crown. Do all four of an age and the town is given a charter, and is a prouder place for good.",
+    "A better start. The first steps are spelled out one at a time, with why each matters, and once they are done the same corner of the screen tells you the one thing your people want most.",
+    "Riders on horseback, carts and coaches now pass along the streets on business of their own, more of them as the town grows.",
+    "The Statue of Liberty is a new wonder for the Victorian age: a copper figure with her torch up, on a granite pedestal inside an old star fort with its flagstaff and guns.",
+    "Long bridges are rebuilt in the Victorian age as suspension bridges: two granite towers and the roadway hung from cables between them.",
+    "New York has its real surroundings: Brooklyn and Long Island across the East River, the Jersey shore over the Hudson, Governors Island and Bedloe's Island out in the bay. You can build the bridge and put Liberty where she belongs.",
+    "Quays are rebuilt: a planked wharf on piles with a jetty, a wooden crane, casks, sacks and a skiff tied up; later a stone quay with a steam crane on rails, a goods truck and a taller brick warehouse.",
+    "The historical cities have work for their people. London, Paris, New York, Vienna and Amsterdam used to open with a quarter of the town idle and the mood uneasy; a great city lives by a hundred trades nobody builds a house for, and they are counted now.",
+    "Forests grow back faster and are felled more evenly, so one woodcutter can live off the same wood for good.",
+  ]],
   ["Version 0.26", "Raids you can see and stop", [
     "A day is a seventh of a year again, so the road to 1900 is the long one it was meant to be.",
     "Raiders no longer walk through walls. They draw up in front of the first wall, shut gate or house on their road in, and fight from there. Their guns batter the wall where they stand, and when it falls they come on to the next thing in their way.",
