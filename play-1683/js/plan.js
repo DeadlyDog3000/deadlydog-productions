@@ -58,7 +58,7 @@ export function planted(p0) {
   if (W > 5 || D > 5) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (!z || !x || x === W - 1) set(x, z, "h");
   let back = 0; while (back < D && !c.slice(back * W, back * W + W).some(Boolean)) back++;
   if (back > 3) { for (let z = 1; z < Math.min(back - 1, 5); z++) for (let x = 1; x < Math.floor(W / 2); x++) if (z % 3) set(x, z, "v"); for (let z = 2; z < back - 1; z += 3) for (let x = Math.floor(W / 2) + 2; x < W - 1; x += 3) set(x, z, "t"); }
-  const door = [...edges("house", p, 0).values()].find(w => w.s === "door"); if (door) for (let z = door.z; z < D; z++) { set(door.x, z, "w"); if (z < D - 1 && z - door.z < 2) for (const s of [-1, 1]) set(door.x + s, z, "f"); }
+  const door = [...edges("house", p, 0).values()].find(w => w.s === "door" && !w.v && w.b); if (door) for (let z = door.z; z < D; z++) { set(door.x, z, "w"); if (z < D - 1 && z - door.z < 2) for (const s of [-1, 1]) set(door.x + s, z, "f"); }
   return p;
 }
 
@@ -108,7 +108,13 @@ export function addFloor(p0) { const p = copy(p0); p.f.push({ c: p.f.at(-1).c.sl
 export function dropFloor(p0) { const p = copy(p0); if (p.f.length > 1) p.f.pop(); return p; }
 export const withRoof = (p, r) => ({ ...p, r });
 // the street door moved to the front wall of the building in the column clicked (it always faces the street)
-export function withDoor(p0, x, z) { const p = copy(p0), W = p.W, D = p.D, c = p.f[0].c, at = (a, b) => b >= 0 && b < D && c[b * W + a]; let zz = z; if (!at(x, zz)) { while (zz >= 0 && !at(x, zz)) zz--; if (zz < 0) return p0; } while (at(x, zz + 1)) zz++; p.e = x + "," + (zz + 1); return p; }
+export function withDoor(p0, x, z) {
+  const p = copy(p0), W = p.W, D = p.D, c = p.f[0].c, at = (a, b) => a >= 0 && a < W && b >= 0 && b < D && !!c[b * W + a], was = p.e ? (/^[hv]/.test(p.e) ? p.e : "h" + p.e) : "";
+  // open ground beside a wall: the door goes in the wall that looks onto it (in front first, then either side, then behind); a second click moves it round to the next
+  if (!at(x, z)) { const opts = [at(x, z - 1) && "h" + x + "," + z, at(x + 1, z) && "v" + (x + 1) + "," + z, at(x - 1, z) && "v" + x + "," + z, at(x, z + 1) && "h" + x + "," + (z + 1)].filter(Boolean); if (opts.length) { p.e = opts[(opts.indexOf(was) + 1) % opts.length]; return p; } }
+  // a square of the building itself: one of its own outside walls, the front first
+  else { const opts = [!at(x, z + 1) && "h" + x + "," + (z + 1), !at(x - 1, z) && "v" + x + "," + z, !at(x + 1, z) && "v" + (x + 1) + "," + z, !at(x, z - 1) && "h" + x + "," + z].filter(Boolean); if (opts.length) { p.e = opts[(opts.indexOf(was) + 1) % opts.length]; return p; } }
+  let zz = z; if (!at(x, zz)) { while (zz >= 0 && !at(x, zz)) zz--; if (zz < 0) return p0; } while (at(x, zz + 1)) zz++; p.e = "h" + x + "," + (zz + 1); return p; }
 export const withType = (p, k) => ({ ...p, k });
 
 // the outside walls of a floor, and what's in them
@@ -120,7 +126,7 @@ export function edges(kind, p, F) {
     if (v ? z >= D : x >= W) continue; const a = at(x, z), b = v ? at(x - 1, z) : at(x, z - 1); if (a === b) continue; const k = (v ? "v" : "h") + x + "," + z; m.set(k, { v, x, z, a, b, s: (v ? z : x) % PER % 2 === 0 ? "win" : "wall" });
     if (!F && !v && b) { const s = z * 10 - Math.abs(x - (W - 1) / 2); if (!best || s > best.s) best = { s, k }; }      // the front door: in the foremost wall, as near the middle as may be
   }
-  if (!F && p.e) { const w = m.get("h" + p.e); if (w && !w.v && w.b) best = { k: "h" + p.e }; }                 // (or where its owner has said it is to be)
+  if (!F && p.e) { const k = /^[hv]/.test(p.e) ? p.e : "h" + p.e; if (m.has(k)) best = { k }; }                 // (or where its owner has said it is to be)
   if (best) m.get(best.k).s = "door"; walls.set(f, { key, m }); return m;
 }
 // a whole lot at one go: an outline on it, so many storeys, a roof, a garden
@@ -128,9 +134,9 @@ export function ready(w, d, name, floors = 1, roof = "side", k) { let p = outlin
 // what a type looks like on a lot of its own, for its picture
 export const sample = (kind, k) => k ? ready(...{ mud: [1, 1, "block", 1, "side"], cottage: [1, 1, "block", 1, "side"], house: [1, 1, "block", 2, "side"], shop: [1, 1, "full", 3, "front"], lodging: [1, 1, "full", 4, "side"], villa: [2, 2, "block", 2, "hip"], terrace: [1, 1, "full", 3, "side"] }[k], k) : defaultPlan(kind);
 
-// where the street door of a building is, in its own space: [along the front, out from the middle], metres. Null if it has none we know.
+// where the street door of a building is, in its own space: [along the front, out from the middle, which way it looks (0 to the street, a quarter turn either way for a side wall)], metres. Null if it has none we know.
 const doors = new WeakMap();
 export function doorOf(o) {
   const p = o.plan || (o.kind === "house" ? defaultPlan("house", Math.min(5, Math.max(1, o.look?.front || o.level || 1))) : null); if (!p || !CAN_PLAN[o.kind]) return null; if (doors.has(p)) return doors.get(p);
-  const [W, D] = dims(o.kind, p); let d = null; for (const w of edges(o.kind, p, 0).values()) if (w.s === "door" && !w.v && w.b) d = [(w.x + 0.5 - W / 2) * CELL, (w.z - D / 2) * CELL]; doors.set(p, d); return d;
+  const [W, D] = dims(o.kind, p); let d = null; for (const w of edges(o.kind, p, 0).values()) if (w.s === "door") d = w.v ? [(w.x - W / 2) * CELL, (w.z + 0.5 - D / 2) * CELL, w.a ? -Math.PI / 2 : Math.PI / 2] : [(w.x + 0.5 - W / 2) * CELL, (w.z - D / 2) * CELL, w.b ? 0 : Math.PI]; doors.set(p, d); return d;
 }

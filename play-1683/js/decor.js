@@ -100,7 +100,7 @@ const seen = new WeakMap();
 function anchors(kind, plan) {
   let a = seen.get(plan); if (a) return a; const [W, D] = dims(kind, plan), front = [], side = []; let row = -1;
   for (const F of [0, 1]) if (plan.f[F]) for (const w of edges(kind, plan, F).values()) { if (!w.v && w.b) { front.push({ x: (w.x + 0.5 - W / 2) * C, z: (w.z - D / 2) * C, ry: 0, s: w.s, F, row: w.z }); if (!F) row = Math.max(row, w.z); } else if (w.v && !F) side.push({ x: (w.x - W / 2) * C, z: (w.z + 0.5 - D / 2) * C, ry: w.a ? -PI / 2 : PI / 2, s: w.s, F }); }
-  a = { front: front.filter(e => e.row === row), side, door: front.find(e => e.s === "door"), H: storey(kind), floors: plan.f.length }; seen.set(plan, a); return a;
+  a = { front: front.filter(e => e.row === row), side, door: front.find(e => e.s === "door") || side.find(e => e.s === "door") || (front.length ? { x: 0, z: 0 } : undefined), H: storey(kind), floors: plan.f.length }; seen.set(plan, a); return a;
 }
 
 const COL = [0x9c2a22, 0x27477a, 0x2f6a3c, 0x1e1c1c, 0x5b2f66, 0x6e2a3a, 0x1f5a66, 0x8a4a1c], MET = [0xc9a030, 0xe4e0d4];
