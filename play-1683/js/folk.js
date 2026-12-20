@@ -110,15 +110,15 @@ export class Folk {
   // the player ties a house to a place of work: its hands go there, and whoever held those places from elsewhere looks again
   assign(h, w) {
     const mine = this.all.filter(p => p.h === h.id && this.able(p)), idle = mine.filter(p => !p.j && !p.to), go = idle.length ? idle : mine.filter(p => !p.to || p.to === w.id); if (!idle.length) h.sends = w.id;
-    let n = 0; for (const p of go) if (this.seat(p, w)) { n++; if (idle.length) p.to = w.id; }
+    let n = 0; for (const p of go) if (this.takeJob(p, w)) { n++; if (idle.length) p.to = w.id; }
     this.settle(); return n;
   }
   // of an age to work, and free to
   able(p) { const now = this.now; return now - p.b >= 14 && now - p.b < 66 && !(p.x && p.m && this.sim.age < 3 && !p.j); }
   // one person into one place: if it is full, somebody nobody chose for it gives theirs up
-  seat(p, w) { if (p.j === w.id) return true; const held = this.all.filter(q => q.j === w.id); if (held.length >= jobsOf(w)) { const q = held.filter(q => q.to !== w.id && this.at.get(q.h)?.sends !== w.id).pop() || held.filter(q => q.to !== w.id).pop(); if (!q) return false; q.j = 0; } p.j = w.id; return true; }
+  takeJob(p, w) { if (p.j === w.id) return true; const held = this.all.filter(q => q.j === w.id); if (held.length >= jobsOf(w)) { const q = held.filter(q => q.to !== w.id && this.at.get(q.h)?.sends !== w.id).pop() || held.filter(q => q.to !== w.id).pop(); if (!q) return false; q.j = 0; } p.j = w.id; return true; }
   // the player names where one person works (or, with nothing, leaves them to find the nearest work again)
-  place(p, w) { if (!w) { delete p.to; this.settle(); return true; } if (!this.able(p)) return false; const was = p.to; p.to = w.id; if (!this.seat(p, w)) { if (was) p.to = was; else delete p.to; return false; } this.settle(); return true; }
+  place(p, w) { if (!w) { delete p.to; this.settle(); return true; } if (!this.able(p)) return false; const was = p.to; p.to = w.id; if (!this.takeJob(p, w)) { if (was) p.to = was; else delete p.to; return false; } this.settle(); return true; }
   // grown, able, wanting work and without it
   jobless() { let n = 0; for (const p of this.all) { if (p.j) continue; const a = this.age(p); if (a >= 16 && a < 62 && !(p.x && p.m && this.sim.age < 3)) n++; } return Math.max(0, n - (this.sim.offJobs || 0)); }
   trade(p) { const o = this.at.get(p.j); if (o) return TRADE[o.kind]?.[p.x] || "labourer"; const a = this.age(p); return a < 1 ? "a baby" : a < 14 ? "a child" : a >= 66 ? "past working" : p.x && p.m ? "keeps house" : "out of work"; }
