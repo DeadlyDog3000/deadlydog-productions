@@ -1,5 +1,9 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.25", "Sunsets", [
+    "Sunsets and sunrises. The sun comes down low and red over the roofs, the sky burns orange at the horizon and turns rose and violet above it, long clouds catch fire along their undersides, and the water carries the glitter. After the sun is gone the glow stays a while under the first stars.",
+    "Grey and rainy evenings stay grey: the colour is for clear skies.",
+  ]],
   ["Version 0.24", "Wonders, parades and rubble", [
     "Wonders. A new shelf in the Build menu holds the great buildings, one of each to a town: a cathedral with two towers and a rose window, a grand estate, the Louvre, Versailles, a triumphal arch, a crystal palace of iron and glass and an opera house. They cost a fortune. Homes near one are prouder, and the whole town a little.",
     "The railway station is a grand terminus now: pale stone, three great arched windows between columns, and a clock with statues over the street.",
