@@ -92,6 +92,8 @@ export const HOUSE = [null,
 ];
 // the levy, as a share of the fair rate: what it brings and what people think of it
 export const levyOf = s => s.levy ?? TAXES[s.tax].mult;
+// the sales tax: a share of every sale in the town's shops and works, and what people make of it
+export const salesMood = r => -r * 55 - Math.max(0, r - 0.1) * 60;
 export const levyMood = m => m <= 1 ? (1 - m) * 20 : m <= 1.5 ? -(m - 1) * 30 : -15 - (m - 1.5) * 32;
 // how much a house is wanted by people looking for one: a short walk to work and a light levy fill it at once; smoke, noise or a farmyard next door leave it standing empty
 export const drawOf = (o, s) => { const lv = levyOf(s), near = !o.toWork ? 0 : o.toWork <= 6 ? 1 : o.toWork <= 12 ? 0.4 : o.toWork <= 20 ? 0 : -0.3; return Math.max(0.2, Math.min(4, 1 + near * (lv <= 0.8 ? 2.6 : lv <= 1.1 ? 1.2 : 0.4) + (lv <= 0.8 ? 0.4 : lv > 1.5 ? -0.3 : 0) - (o.foul || 0) * 0.13)); };
@@ -364,10 +366,13 @@ export class Sim {
   survey() {
     // a building that fronts only a slanting street turns to face it square: an eighth of a turn off the grid
     { const links = [...this.diag].map(k => { const c = k >> 1, i = c % N, j = (c - i) / N; return [i + 1, j + 1, k & 1]; });
-      for (const o of this.b) { const K = KINDS[o.kind]; o.skew = 0; if (!links.length || K.prop || K.north || K.shore || o.kind === "farm" || o.kind === "garden") continue;
+      for (const o of this.b) { const K = KINDS[o.kind]; o.skew = 0; if (!links.length || K.prop || K.north || K.shore || o.kind === "garden") continue;
         const real = (a, b) => inside(a, b) && this.grid[idx(a, b)] === -1; let front = 0; for (let a = 0; a < o.w; a++) front += real(o.i + a, o.j + o.d) + real(o.i + a, o.j - 1); for (let a = 0; a < o.d; a++) front += real(o.i + o.w, o.j + a) + real(o.i - 1, o.j + a); if (front) continue;
         const cx = o.i + o.w / 2, cz = o.j + o.d / 2, reach = Math.max(o.w, o.d) / 2 + 1.6; let best = null, bd = reach; for (const l of links) { const d = Math.hypot(l[0] - cx, l[1] - cz); if (d < bd) { bd = d; best = l; } } if (!best) continue;
         let nx = 1, nz = best[2] ? 1 : -1; const dot = nx * (best[0] - cx) + nz * (best[1] - cz); if (Math.abs(dot) < 0.2) continue; if (dot < 0) { nx = -nx; nz = -nz; }
+        // (a farm keeps its own lie of house and field, and turns the whole of it: the yard to the road)
+        if (o.kind === "farm") { let fs = 0, fb = -1e9; for (const q of [Math.PI / 4, -Math.PI / 4]) { const t = o.rot * Math.PI / 2 + q, v = -Math.sin(t) * (best[0] - cx) - Math.cos(t) * (best[1] - cz); if (v > fb) { fb = v; fs = q; } }
+          const t = o.rot * Math.PI / 2 + fs, c = Math.cos(t), s = Math.sin(t), h = 1.38; if (![[-h, -h], [h, -h], [h, h], [-h, h]].some(([u, v]) => { const a = Math.floor(cx + u * c + v * s), b = Math.floor(cz - u * s + v * c); if (!inside(a, b)) return true; const g = this.grid[idx(a, b)]; return g !== 0 && g !== o.id || this.isWater(a, b); })) o.skew = fs; continue; }
         const A = Math.atan2(nx, nz), n = this.sides(o.i, o.j, o.w, o.d); let pick = -1, sk = 0; for (let r = 0; r < 4; r++) { let df = A - r * Math.PI / 2; df = Math.atan2(Math.sin(df), Math.cos(df)); if (Math.abs(Math.abs(df) - Math.PI / 4) > 0.01 || o.w !== o.d && (r - o.rot) % 2 !== 0) continue; if (pick < 0 || n[r] > n[pick]) { pick = r; sk = df; } }
         // (a big plot stays square to the grid if turning it would push a corner into a neighbour or the water)
         if (pick >= 0 && o.w + o.d > 2) { const t = pick * Math.PI / 2 + sk, c = Math.cos(t), s = Math.sin(t), swap = pick % 2, hw = (swap ? o.d : o.w) / 2 - 0.12, hd = (swap ? o.w : o.d) / 2 - 0.12; if ([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].some(([u, v]) => { const a = Math.floor(cx + u * c + v * s), b = Math.floor(cz - u * s + v * c); if (!inside(a, b)) return true; const g = this.grid[idx(a, b)]; return g > 0 && g !== o.id || this.isWater(a, b); })) pick = -1; }
@@ -500,15 +505,15 @@ export class Sim {
     const R = this.rand, S = this.season, pop = this.pop, A = this.age;
     this.harvested = 0;
     // every master looks at his till: is another hand worth his wage, and can I pay him?
-    { const custom = Math.max(0.97, Math.min(1.25, 0.65 + this.mood / 110)) * (this.glut ? 0.96 : 1) * (this.hungry ? 0.93 : 1); let jobs = 0;
+    { const custom = Math.max(0.97, Math.min(1.25, 0.65 + this.mood / 110)) * (this.glut ? 0.96 : 1) * (this.hungry ? 0.93 : 1); let jobs = 0, sold = 0;
       for (const o of this.b) { const v0 = TAKES[o.kind], posts = v0 ? postsOf(o) : 0; if (!posts) { jobs += jobsOf(o); continue; }
         const site = o.kind === "house" ? 1 : Math.sqrt(Math.max(0.45, Math.min(1.3, o.site?.[0] ?? 1))), v = v0 * custom, w = wageOf(o), n = jobsOf(o), filled = n * (this.staff ?? 1);
-        const took = v * site * posts * Math.pow(filled / posts, 0.75) / 0.68, paid = w * filled; o.took = took; o.paid = paid; o.till = Math.max(-w * 7, (o.till ?? w * posts * 6) + took - paid); if (o.till > w * posts * 30) o.till = w * posts * 30;
+        const took = v * site * posts * Math.pow(filled / posts, 0.75) / 0.68, paid = w * filled; o.took = took; o.paid = paid; const st = took * (this.sales || 0); sold += st; o.till = Math.max(-w * 7, (o.till ?? w * posts * 6) + took - st - paid); if (o.till > w * posts * 30) o.till = w * posts * 30;
         const want = Math.max(Math.ceil(posts * 0.5), Math.min(posts, Math.round(posts * Math.pow(v / w, 2)))); let hire = n, why = "";
         if (o.till <= -w * 6) { hire = Math.max(Math.ceil(posts * 0.5), n - 1); why = "The till has been empty a good while: a hand has to go."; } else if (want < n) { hire = n - 1; why = "Trade is thin: a hand is not earning his wage."; } else if (want > n) { if (o.till >= w * 7) { hire = n + 1; why = "Taking on another hand."; } else why = "Could use another hand, but cannot pay one yet."; }
         o.why = why; if (hire === posts) delete o.hire; else o.hire = hire; jobs += jobsOf(o); }
       if (this.city && this.offJobs == null) this.offJobs = Math.max(0, Math.round(Math.max(pop, this.cap) * 0.58 * 0.96 - jobs));        // (a great city lives by a hundred trades nobody builds a house for: porters, clerks, servants, hawkers)
-      this.jobs = jobs + (this.offJobs || 0); }
+      this.jobs = jobs + (this.offJobs || 0); this.salesDue = sold * 0.25; }
     const workers = Math.max(0, pop * 0.58 - (this.troops || 0)), staff = this.jobs ? Math.min(1, workers / this.jobs) : 1;
     const idle = workers > 0 ? Math.max(0, workers - this.jobs) / workers : 0;
     this.staff = staff; this.idle = idle;
@@ -580,7 +585,7 @@ export class Sim {
     const occ = this.cap ? Math.min(1, pop / this.cap) : 0;
     let tax = 0; for (const o of this.b) if (o.kind === "house") tax += taxOf(o) * occ * (o.robbed > 0 ? 0.6 : 1) * (o.shaken > 0 ? 0.75 : 1);
     tax *= levyOf(this) / TURNS * (this.has("townhall") ? 1.2 : 1) * Math.min(1.14, Math.max(0.9, 0.6 + this.mood / 130)) * 1.1;
-    this.gold += tax; this.book("taxes", tax);
+    this.gold += tax; this.book("taxes", tax); if (this.salesDue > 0) { this.gold += this.salesDue; this.book("sales tax", this.salesDue); }
     this.growFarms(); this.days = (this.days || 0) + 1; if (this.days % 3 === 0) { const keep = this.keep(); this.gold -= keep; this.book("upkeep", -keep); }      // (the upkeep falls due every third day)
     if (this.troops) { const pay = this.troops * PAY; this.gold -= pay; this.book("soldiers", -pay); }
     // watchmen, lamps, drains, poor relief: a bigger town costs more a head, and more in every age
@@ -593,7 +598,7 @@ export class Sim {
     let m = hs.length ? hs.reduce((a, o) => a + this.houseMood(o) * capOf(o), 0) / Math.max(1, this.cap) : 20;
     m += Math.min(8, this.b.reduce((n, o) => n + (KINDS[o.kind].wonder && !o.rise ? 2 : 0), 0));        // (the town is proud of its great buildings)
     m += 1.5 * (this.charters || 0);        // (a chartered town holds its head up)
-    m += levyMood(levyOf(this)) + this.supplied * 8 - idle * 45 - (this.hungry ? 18 : 0) + this.moodShock;
+    m += levyMood(levyOf(this)) + salesMood(this.sales || 0) + this.supplied * 8 - idle * 45 - (this.hungry ? 18 : 0) + this.moodShock;
     this.moodShock *= 0.88;
     m = Math.max(0, Math.min(100, m)); this.mood += (m - this.mood) * 0.22;
     const target = this.cap * Math.max(0, Math.min(1, (this.mood - 14) / 30));
@@ -831,7 +836,7 @@ export class Sim {
   finish(how) { this.over = how; this.on("over", how); }
 
   save() {
-    const o = {}; for (const k of ["seed", "lv", "place", "name", "nation", "city", "year", "season", "age", "gold", "food", "wood", "goods", "pop", "mood", "moodShock", "tax", "harvestMult", "nextId", "log", "books", "page", "peakPop", "worstDebt", "warned", "roads", "bridges", "ageWait", "over", "asked", "lastAsk", "hist", "stepsOff", "rank", "carved", "levy", "stolen", "arms", "quiet", "troops", "raid", "raidIn", "raidN", "war", "wars", "fallen", "raids", "post", "raidA", "blaze", "days", "hard", "eased", "plague", "show", "paraded", "spot", "order", "sally", "raidN0", "fieldDead", "amb", "charters", "offJobs"]) o[k] = this[k];
+    const o = {}; for (const k of ["seed", "lv", "place", "name", "nation", "city", "year", "season", "age", "gold", "food", "wood", "goods", "pop", "mood", "moodShock", "tax", "harvestMult", "nextId", "log", "books", "page", "peakPop", "worstDebt", "warned", "roads", "bridges", "ageWait", "over", "asked", "lastAsk", "hist", "stepsOff", "rank", "carved", "levy", "sales", "stolen", "arms", "quiet", "troops", "raid", "raidIn", "raidN", "war", "wars", "fallen", "raids", "post", "raidA", "blaze", "days", "hard", "eased", "plague", "show", "paraded", "spot", "order", "sally", "raidN0", "fieldDead", "amb", "charters", "offJobs"]) o[k] = this[k];
     o.b = this.b.map(({ id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN, fields, purse, bought }) => ({ fields, purse, bought, id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, fire, rise, riseN, hi, of, sweep, sweepN }));
     o.tiles = N; o.diag = [...this.diag]; o.gates = [...this.gates]; o.grid = Array.from(this.grid); o.trees = Array.from(this.trees); o.v = 1; return o;
   }

@@ -10,6 +10,8 @@ export const UPDATES = [
     "Farms have no fences. The lord of each farm spends what the harvest earns him on the open ground next to it, a field at a time, and every field means more corn. Leave farms some room.",
     "People are drawn properly. Arms and coats used to tear when someone raised a hand; that is mended.",
     "Loading shows how far it has got, and tells you why if it cannot finish.",
+    "A sales tax: set it in the town's books, from nothing to 20 in the hundred. The chest takes its cut of everything sold each day; set it high and masters let hands go and the town grumbles.",
+    "A farm beside a slanting road turns to sit square to it, yard to the road and field behind.",
     "Fixed: choosing where people work did nothing. It works again, for one person and for a whole house.",
     "Wonders need a town big enough to raise them: 400 people for the Grand Estate, 800 for the Cathedral, and so on up to 5,000 for Versailles.",
     "Building now starts with drawing it yourself. The ready-made designs are still there beside it, one click away.",
