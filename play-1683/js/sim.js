@@ -220,7 +220,7 @@ export class Sim {
   linked(i, j, a, b) { return this.diag.has(this.dkey([i, j], [i + a, j + b])); }
   canLink(a, b) { if (Math.abs(a[0] - b[0]) !== 1 || Math.abs(a[1] - b[1]) !== 1 || !inside(...a) || !inside(...b) || this.isWater(...a) || this.isWater(...b)) return false; for (const [x, z] of [[a[0], b[1]], [b[0], a[1]]]) if (!inside(x, z) || this.grid[idx(x, z)] !== 0 || this.isWater(x, z)) return false; return true; }
   link(a, b) { if (!this.isRoad(...a) || !this.isRoad(...b) || !this.canLink(a, b)) return false; this.diag.add(this.dkey(a, b)); this.reverge(); this.conform(); this.survey(); this.dirty = true; return true; }
-  reverge() { this.verge.fill(0); for (const k of [...this.diag]) { const c = k >> 1, i = c % N, j = (c - i) / N, t = k & 1, ends = t ? [[i + 1, j], [i, j + 1]] : [[i, j], [i + 1, j + 1]], cor = t ? [[i, j], [i + 1, j + 1]] : [[i + 1, j], [i, j + 1]]; if (!ends.every(p => this.isRoad(...p)) || cor.some(p => this.grid[idx(...p)] !== 0)) { this.diag.delete(k); continue; } for (const p of cor) this.verge[idx(...p)] = 1; } }
+  reverge() { this.verge.fill(0); for (const k of [...this.diag]) { const c = k >> 1, i = c % N, j = (c - i) / N, t = k & 1, ends = t ? [[i + 1, j], [i, j + 1]] : [[i, j], [i + 1, j + 1]], cor = t ? [[i, j], [i + 1, j + 1]] : [[i + 1, j], [i, j + 1]]; if (!ends.every(p => this.isRoad(...p)) || cor.some(p => this.grid[idx(...p)] !== 0 && this.at(...p)?.kind !== "wall")) { this.diag.delete(k); continue; } for (const p of cor) if (!this.grid[idx(...p)]) this.verge[idx(...p)] = 1; } }
   onStreet(i, j) { return inside(i, j) && (this.grid[idx(i, j)] === -1 || this.verge[idx(i, j)] === 1); }
   // is there a street a new piece of street at i, j could run on from: beside it, or corner to corner
   roadBy(i, j) { return [[1, 0], [0, 1], [-1, 0], [0, -1]].some(([a, b]) => this.isRoad(i + a, j + b)) || [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => this.isRoad(i + a, j + b) && this.canLink([i, j], [i + a, j + b])); }
@@ -253,7 +253,7 @@ export class Sim {
     for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) {
       if (!inside(i + a, j + b)) return "Outside the town's land";
       if (this.grid[idx(i + a, j + b)]) return "Something stands here already";
-      if (kind !== "road" && this.verge[idx(i + a, j + b)]) return "A street cuts across this corner";
+      if (kind !== "road" && kind !== "wall" && this.verge[idx(i + a, j + b)]) return "A street cuts across this corner";        // (a wall runs right up to a slanting street, so it can meet its gate)
       if (this.isWater(i + a, j + b)) wet = true;
     }
     if (wet && kind !== "road") return "That's water";
@@ -648,17 +648,23 @@ export class Sim {
     const far = from => { const seen = new Map([[idx(...from), null]]), q = [from]; let last = from; for (let h = 0; h < q.length && h < 900; h++) { const c = q[h]; last = c; for (const n of this.streetSteps(c[0], c[1])) { const k = idx(n[0], n[1]); if (seen.has(k) || this.isWater(n[0], n[1])) continue; seen.set(k, c); q.push(n); } } const path = []; for (let c = last; c; c = seen.get(idx(c[0], c[1]))) path.push(c); return path; };
     const a = far(st), p = far(a[0]); return p.length > 44 ? p.slice(0, 44) : p.length >= 5 ? p : null;
   }
+  // the way a funeral goes: through the streets to the cemetery gate, from as far off as they run
+  toGrave(o) {
+    let st = null, bd = 1e9; const ci = o.i + o.w / 2 - 0.5, cj = o.j + o.d / 2 - 0.5; for (let j = Math.max(0, o.j - 3); j < Math.min(N, o.j + o.d + 3); j++) for (let i = Math.max(0, o.i - 3); i < Math.min(N, o.i + o.w + 3); i++) if (this.isRoad(i, j) && !this.isWater(i, j)) { const d = Math.hypot(i - ci, j - cj); if (d < bd) { bd = d; st = [i, j]; } } if (!st) return null;
+    const seen = new Map([[idx(...st), null]]), q = [st]; let last = st; for (let h = 0; h < q.length && h < 900; h++) { const c = q[h]; last = c; for (const n of this.streetSteps(c[0], c[1])) { const k = idx(n[0], n[1]); if (seen.has(k) || this.isWater(n[0], n[1])) continue; seen.set(k, c); q.push(n); } }
+    const path = []; for (let c = last; c; c = seen.get(idx(c[0], c[1]))) path.push(c); return path.length < 5 ? null : path.slice(-44);
+  }
   stage(kind, R = Math.random) {
-    const E = SHOWS[kind], route = E.at ? null : this.march(); if (!E.at && !route) return null; const hall = this.b.find(b => b.kind === "townhall") || this.b.find(b => b.kind === "market"); if (E.at && !hall) return null;
+    const E = SHOWS[kind], yard = kind === "funeral" && this.b.find(b => b.kind === "cemetery" && !b.rise), route = E.at ? null : yard && this.toGrave(yard) || this.march(); if (!E.at && !route) return null; const hall = this.b.find(b => b.kind === "townhall") || this.b.find(b => b.kind === "market"); if (E.at && !hall) return null;
     this.show = { kind, id: this.nextId++, route, at: E.at ? [hall.i + hall.w / 2, hall.j + hall.d] : null, seed: Math.floor(R() * 1000) }; this.moodShock += E.mood; if (E.gold) { const g = Math.round(E.gold * (1 + this.pop / 400)); this.gold += g; this.book("events", g); }
-    this.say(E.t, typeof E.s === "function" ? E.s(this, R) : E.s, E.mood < 0 ? "bad" : "", route ? { i: route[0][0], j: route[0][1], w: 1, d: 1 } : hall); this.on("show", this.show); return this.show;
+    this.say(E.t, yard ? ["An old neighbour is walked to the cemetery, the cross in front and the street behind. The shutters along the way are closed.", "Black crape and a slow cart to the cemetery gate. The street stands still while it goes by."][Math.floor(R() * 2)] : typeof E.s === "function" ? E.s(this, R) : E.s, E.mood < 0 ? "bad" : "", route ? { i: route[0][0], j: route[0][1], w: 1, d: 1 } : hall); this.on("show", this.show); return this.show;
   }
   paradeCost() { return Math.round(30 + this.pop * 0.25); }
   // the town can order one itself, once a year
   parade() { if (this.paraded === this.year || this.show) return false; const c = this.paradeCost(), sh = this.stage("parade"); if (!sh) return false; this.gold -= c; this.book("events", -c); this.paraded = this.year; return true; }
   chance(R) {
     const S = this.season; if (this.ask) this.answer(false); this.show = null;
-    if (this.pop > 40 && this.roads > 8 && !this.raid && !this.plague) { const k = this.mood < 34 && R() < 0.12 * Q ? "riot" : R() < 0.035 * Q ? "wedding" : R() < 0.03 * Q ? "funeral" : (this.has("church") || this.has("cathedral")) && S !== 6 && R() < 0.025 ? "feast" : this.troops > 0 && R() < 0.03 ? "parade" : this.pop > 300 && R() < 0.012 ? "visit" : null; if (k) this.stage(k, R); }
+    if (this.pop > 40 && this.roads > 8 && !this.raid && !this.plague) { const k = this.mood < 34 && R() < 0.12 * Q ? "riot" : R() < 0.035 * Q ? "wedding" : R() < (this.b.some(b => b.kind === "cemetery" && !b.rise) ? 0.08 : 0.03) * Q ? "funeral" : (this.has("church") || this.has("cathedral")) && S !== 6 && R() < 0.025 ? "feast" : this.troops > 0 && R() < 0.03 ? "parade" : this.pop > 300 && R() < 0.012 ? "visit" : null; if (k) this.stage(k, R); }
     { const r = rankOf(this.pop); if (r > (this.rank || 0)) { this.rank = r; const [, n, t, gift] = RANKS[r]; this.gold += gift; if (gift) this.book("events", gift); this.moodShock += 3; this.say(n, t + (gift ? ` The province sends ${gift} thalers to mark it.` : "")); this.on("rank", r); } }
     if (this.pop > 25 && (this.asked = (this.asked || 0) + 1) > 5 && R() < 0.07 * Q) { const ok = PETITIONS.map((p, k) => k).filter(k => k !== this.lastAsk && (!PETITIONS[k].when || PETITIONS[k].when(this))); const k = ok[Math.floor(R() * ok.length)]; this.asked = 0; this.lastAsk = k; this.ask = { k, yes: PETITIONS[k].yes(this) }; this.on("ask", this.ask); }
     if (S === 4 && this.pop > 40 && this.has("market")) { const g = Math.round((8 + this.pop * 0.03) * (1 + (this.year - START) / 100)); this.gold += g; this.book("trade", g); this.moodShock += 1.5; this.say("The harvest fair", `Stalls in the market place and half the country in town. The tolls bring ${g} thalers.`); }
@@ -748,7 +754,7 @@ export class Sim {
     const D = (men * (1 + 0.6 * this.muskets()) * oK + milD) * (1 + wf) * (side > 0 ? 1.15 : side < 0 ? 0.88 : 1);
     const kill = Math.min(r.n, Math.ceil(D * 0.26 * (0.7 + R() * 0.6))), hurt = Math.ceil(A * 0.17 * (0.7 + R() * 0.6) / (1 + wf) * oH);
     const lostMen = Math.min(men, hurt), lostFolk = Math.min(mil, Math.max(0, Math.round((hurt - lostMen) * 0.6)) + (milD && R() < 0.5 ? 1 + Math.floor(R() * mil * 0.06) : 0));
-    r.n -= kill; this.troops -= lostMen; this.pop = Math.max(0, this.pop - lostFolk - lostMen); this.fallen = (this.fallen || 0) + lostMen + lostFolk; r.dead = (r.dead || 0) + lostMen + lostFolk;
+    r.was = r.n; r.wasMen = men; r.n -= kill; this.troops -= lostMen; this.pop = Math.max(0, this.pop - lostFolk - lostMen); this.fallen = (this.fallen || 0) + lostMen + lostFolk; r.dead = (r.dead || 0) + lostMen + lostFolk;
     // the fires
     const through = Math.max(0, 1 - D / (A + 1) * 0.75) / (1 + wf) * (side > 0 ? 0.55 : side < 0 ? 1.3 : 1) * oT, fires = r.n > 0 ? Math.min(6, Math.floor(r.n / 14 * through + R() * (0.5 + through))) : 0;
     const prey = this.b.filter(o => !KINDS[o.kind].prop && o.kind !== "townhall" && o.kind !== "barracks" && o.kind !== "lot" && !o.draft);

@@ -57,7 +57,7 @@ export class Battle {
       for (const a of list) {
         if (a.st === "dying") { a.t += dt; continue; }
         if (a.doom != null && (a.doom -= dt) <= 0) { a.st = "dying"; a.t = 0; a.doom = null; if (a.opp) a.opp.opp = null; a.fa = a.a + rnd(-0.5, 0.5); c.fell?.(a); continue; }
-        let [sx, sz, rank] = this.slot(side, k, live.length, u, col); if (c.free && !c.free(sx, sz)) { if (!side) [sx, sz] = this.slot(0, k, live.length, u, true); else for (let h = 0; h < 4 && !c.free(sx, sz); h++) { sx = (sx + u.x) / 2; sz = (sz + u.z) / 2; } } k++;
+        let [sx, sz, rank] = this.slot(side, k, live.length, u, col); if (c.free && !c.free(sx, sz)) { if (!side) [sx, sz] = this.slot(0, k, live.length, u, true); for (let h = 0; h < 5 && !c.free(sx, sz); h++) { sx = (sx + u.x) / 2; sz = (sz + u.z) / 2; } } k++;
         a.rank = rank; let gx = sx, gz = sz, sp = side ? 2.4 : col ? (u.sp || 2.4) * 1.25 : 3, face = u.a, fight = false;
         if (c.melee && enemy.length) {
           if (!a.opp || a.opp.st === "dying") { let best = null, bd = 1e9; for (const e of enemy) { if (e.st === "dying") continue; const d = Math.hypot(e.x - a.x, e.z - a.z) + (e.opp && e.opp !== a ? 5 : 0); if (d < bd) { bd = d; best = e; } } a.opp = best; if (best && !best.opp) best.opp = a; }
