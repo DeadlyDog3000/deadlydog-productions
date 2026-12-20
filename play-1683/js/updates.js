@@ -1,5 +1,13 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.28", "A map of Europe, and seats where you want them", [
+    "A Map button on the bottom bar opens all of Europe: real coasts, mountains, rivers and seas, every crown's borders, the towns of the day, and your own town ringed in red. Scroll to look closer and drag to move about.",
+    "The borders move with the years. The treaties of the real wars redraw them, from the Habsburgs taking Hungary to the partitions of Poland, Napoleon, and the making of Italy and Germany. Under the map is a list of what last changed.",
+    "Your own crown's wars move them too. A war is now against a named neighbour, and at the peace a piece of the frontier changes hands, for or against. Answering the crown's calls during the war tips it your way.",
+    "Seating: when you draw a market, an inn or a public garden there is a new kind of ground, a table and two benches, and you lay it wherever you like. People who come there sit down at them.",
+    "The Tables and Benches building is gone from the menu. Any you have already built stay.",
+    "Buy more lots: choose how many, from one to four, and buy them with one click. The list stays open so you can go on buying.",
+  ]],
   ["Version 0.27", "Real battles, more land and Liberty", [
     "Money. The bankers now lend only so much: up to about half a year's income, and never less than 3,000. Past that nothing can be built until the debt comes down, so a town can no longer sink without noticing.",
     "You are told in time. When the chest is running down you hear how many days it has left; once a year you hear what the town owes, what the interest costs and when it will be paid off; and you hear when the town spends a lot buying in wood or bread.",

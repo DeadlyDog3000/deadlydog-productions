@@ -141,7 +141,7 @@ body.loading #cover { background: radial-gradient(120% 90% at 50% 78%, #3a4a3e, 
 #map .mapcard{position:relative;width:min(1040px,94vw);max-height:94vh;overflow:auto;padding:22px 26px 24px;background:var(--paper,#ece5cf);color:var(--ink,#23201b);border-radius:14px;box-shadow:0 18px 60px #0008}
 #map .mapcard h2{font-family:inherit;margin:0;padding-right:30px}#map .mapcard .sub{margin:6px 0 14px;color:var(--faint,#6a6354)}
 #map .x{position:absolute;right:14px;top:12px;width:32px;height:32px;font-size:22px;line-height:1;color:var(--faint,#6a6354)}#map .x:hover{color:var(--ink,#23201b)}
-#map .mapsheet svg{display:block;width:100%;height:auto;max-height:76vh;font-family:"IM Fell English",Georgia,serif}
+#map .mapcard{width:min(96vw,calc(70vh*1.081 + 52px))}#map .mapsheet{position:relative;overflow:hidden;aspect-ratio:400/370;width:100%;border-radius:8px;background:#16304c;cursor:grab;touch-action:none;box-shadow:inset 0 0 0 1px #0005}#map .mapsheet.grab{cursor:grabbing}#map .mapsheet canvas{position:absolute;left:0;top:0;height:100%;width:auto;transform-origin:0 0;display:block}#map .maplog{margin-top:12px;display:grid;gap:4px;font-size:13.5px;color:var(--ink,#23201b)}#map .maplog p{margin:0}#map .maplog b{font-weight:700}
 
 #cmd{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:6;width:min(600px,94vw);padding:12px 14px 10px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--edge);border-radius:14px;box-shadow:0 6px 24px #0004;color:#fff}
 #cmd .hd{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px}#cmd .hd b{color:#ffb9a3;font-size:15px}#cmd .hd span{opacity:.85}
@@ -170,3 +170,4 @@ body:has(#cmd) #news{top:262px}@media(max-width:760px){#cmd{top:118px}body:has(#
 .kinds{width:100%;border-collapse:collapse;margin:8px 0 4px;font-size:13px}.kinds th{font-weight:600;text-align:right;color:var(--faint);padding:2px 0}.kinds th:first-child{text-align:left}.kinds td{padding:4px 0;border-top:1px solid var(--line);text-align:right;vertical-align:top}.kinds td:first-child{text-align:left}.kinds td small{display:block;color:var(--faint);font-size:11.5px}.kinds tr.loses td:first-child{color:#a8402e}
 .deeds{display:flex;flex-direction:column;gap:6px;margin-top:6px}.deeds div{font-size:13px}.deeds b{display:block;font-weight:600}.deeds span{color:var(--faint)}.deeds .did b{text-decoration:line-through;color:var(--faint)}
 .kinds{table-layout:fixed}.kinds th:not(:first-child),.kinds td:not(:first-child){width:4.6em;white-space:nowrap;padding-left:6px}
+.lotsn{display:flex;align-items:center;gap:6px;margin:6px 0 8px}.lotsn span{font-size:13px;color:var(--faint);margin-right:4px}

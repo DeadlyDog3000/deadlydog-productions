@@ -29,9 +29,9 @@ export const dims = (kind, p) => p?.W ? [p.W, p.D] : [SIZE[kind][0] * PER, SIZE[
 export const storey = kind => kind === "factory" ? 3.8 : CAN_PLAN[kind] && kind !== "house" ? 3.3 : 2.9;
 export const GARDEN = {
   l: { name: "Lawn", ink: 0x86a35a, cost: 0.2 }, a: { name: "Gravel", ink: 0xc3ae84, cost: 0.5 }, w: { name: "Paving", ink: 0x9b958a, cost: 1 }, f: { name: "Flowers", ink: 0xb8566a, cost: 1 },
-  v: { name: "Vegetables", ink: 0x6d7a35, cost: 0.6 }, h: { name: "Hedge", ink: 0x3f5f33, cost: 1 }, t: { name: "Tree", ink: 0x2f4a26, cost: 3 }, o: { name: "Pond", ink: 0x4f7f90, cost: 2 }, g: { name: "Gate", ink: 0x9a7848, cost: 2 },
+  v: { name: "Vegetables", ink: 0x6d7a35, cost: 0.6 }, h: { name: "Hedge", ink: 0x3f5f33, cost: 1 }, t: { name: "Tree", ink: 0x2f4a26, cost: 3 }, o: { name: "Pond", ink: 0x4f7f90, cost: 2 }, g: { name: "Gate", ink: 0x9a7848, cost: 2 }, s: { name: "Seating", ink: 0xb08a5a, cost: 3 },
 };
-export const gardenNote = t => t === "v" ? "A little food at every harvest." : "fto".includes(t) ? "A pretty garden makes for contented people." : "";
+export const gardenNote = t => t === "s" ? "A table and two benches on gravel. People who come here sit down at them." : t === "v" ? "A little food at every harvest." : "fto".includes(t) ? "A pretty garden makes for contented people." : "";
 
 // ---- making plans
 export const emptyLot = (w, d) => ({ W: w * PER, D: d * PER, f: [{ c: Array(w * d * PER * PER).fill(0) }], r: "side", g: Array(w * d * PER * PER).fill("l"), own: 1 });
