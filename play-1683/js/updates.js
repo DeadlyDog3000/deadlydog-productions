@@ -1,6 +1,10 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
   ["Version 0.27", "Real battles, more land and Liberty", [
+    "A charge no longer jams in the gateway. The men file out through the gate and only then go at the raiders, and they keep an arm's length from one another instead of piling onto one spot.",
+    "Told to hold or to stand and fire behind a wall, the company goes up onto it: a man on every tower and a file along the walk between, firing down over the battlements.",
+    "A day of fighting takes about a minute, and men fall all through it on both sides. Before, nobody fell until the day was over, which could be five minutes of shooting at nothing.",
+    "The company carries its crown's own flag: the black eagle on gold for the Empire, the red cross for England, the lilies for France, and so on for all sixteen.",
     "Battles are fought in front of you. Every soldier marches with his musket on his shoulder, loads, presents and fires by ranks, and goes in with the bayonet when you order the charge. Men fall where they are hit and lie there, with blood on the grass. You hear the words of command, the volleys and the cries.",
     "The captain asks for orders on every day of a fight, and nothing moves until he has them. Riding out now means a battle in open fields, away from the houses.",
     "Soldiers keep to the streets. They go out by the gates, which open for them and shut behind them, and nobody walks through a wall.",

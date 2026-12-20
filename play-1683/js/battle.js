@@ -44,6 +44,8 @@ export class Battle {
     const add = Math.max(0, n - well.length);
     for (let i = 0; i < add; i++) { const k = list.length, [x, z] = this.slot(side, k, Math.max(n, k + 1), u, col); list.push({ id: (side ? -90000 : -91000) - (this.serial = (this.serial || 0) + 1) % 900, side, x: x - Math.sin(u.a) * (list.length && !side ? 6 : 0), z: z - Math.cos(u.a) * (list.length && !side ? 6 : 0), a: u.a, ph: Math.random() * 9, st: "form", t: rnd(0.5, 4), sw: side ? k % 5 < 2 : false, col: !side && k === 0, seed: Math.random(), rank: 0, v: 0 }); }
   }
+  // can this man go straight at that one, with no wall or house between them
+  clear(c, a, e) { const d = Math.hypot(e.x - a.x, e.z - a.z), n = Math.ceil(d / 1.4); for (let k = 1; k < n; k++) { const f = k / n; if (!c.free(a.x + (e.x - a.x) * f, a.z + (e.z - a.z) * f)) return false; } return true; }
   tick(c) {
     const dt = c.dt, O = this.ours, F = this.foes; this.t += dt; const T = this.t;
     if (!c.show) { if (O.length || F.length || this.dead.length) { this.calm += dt; if (this.calm > 1) this.clear(); } this.draw(c); return; } this.calm = 0;
@@ -53,14 +55,15 @@ export class Battle {
     // the company fires by ranks on a clock; the raiders as each man is ready
     this.clock += dt; const vol = 6.2, vph = this.clock % vol;
     for (const [list, enemy, u, side] of [[O, F, c.ours, 0], [F, O, c.foes, 1]]) {
-      const live = list.filter(a => a.st !== "dying"), col = !side && u.go && !c.close; let k = 0;
+      const live = list.filter(a => a.st !== "dying"), col = !side && u.go && !c.close; let k = 0, kb = 0;
       for (const a of list) {
         if (a.st === "dying") { a.t += dt; continue; }
         if (a.doom != null && (a.doom -= dt) <= 0) { a.st = "dying"; a.t = 0; a.doom = null; if (a.opp) a.opp.opp = null; a.fa = a.a + rnd(-0.5, 0.5); c.fell?.(a); continue; }
-        let [sx, sz, rank] = this.slot(side, k, live.length, u, col); if (c.free && !c.free(sx, sz)) { if (!side) [sx, sz] = this.slot(0, k, live.length, u, true); for (let h = 0; h < 5 && !c.free(sx, sz); h++) { sx = (sx + u.x) / 2; sz = (sz + u.z) / 2; } } k++;
+        let [sx, sz, rank] = this.slot(side, k, live.length, u, col); const P = !side && !u.go && !c.melee && c.posts ? c.posts[k] : null; if (P) { sx = P[0]; sz = P[1]; rank = k % 2; } else if (c.free && !c.free(sx, sz)) { if (!side) [sx, sz] = this.slot(0, k, live.length, u, true); for (let h = 0; h < 5 && !c.free(sx, sz); h++) { sx = (sx + u.x) / 2; sz = (sz + u.z) / 2; } } k++; { const th = P && Math.hypot(sx - a.x, sz - a.z) < 3.4 ? P[2] : 0; a.h = (a.h || 0) + (th - (a.h || 0)) * Math.min(1, dt * 2.4); }
         a.rank = rank; let gx = sx, gz = sz, sp = side ? 2.4 : col ? (u.sp || 2.4) * 1.25 : 3, face = u.a, fight = false;
         if (c.melee && enemy.length) {
           if (!a.opp || a.opp.st === "dying") { let best = null, bd = 1e9; for (const e of enemy) { if (e.st === "dying") continue; const d = Math.hypot(e.x - a.x, e.z - a.z) + (e.opp && e.opp !== a ? 5 : 0); if (d < bd) { bd = d; best = e; } } a.opp = best; if (best && !best.opp) best.opp = a; }
+          if (a.opp && c.free && !this.clear(c, a, a.opp)) { a.opp = null; if (!side) { [gx, gz] = this.slot(0, kb++, live.length, u, true); sp = 4.6; } }
           if (a.opp) { const e = a.opp, d = Math.hypot(e.x - a.x, e.z - a.z) || 1; gx = e.x - (e.x - a.x) / d * 1.15; gz = e.z - (e.z - a.z) / d * 1.15; sp = 4.6; face = Math.atan2(e.x - a.x, e.z - a.z); fight = d < 1.7; }
         } else a.opp = null;
         const ex = gx - a.x, ez = gz - a.z, d = Math.hypot(ex, ez); if (d > 5) sp = Math.max(sp, 4.4);
@@ -75,6 +78,8 @@ export class Battle {
         else if (!a.sw) { a.t -= dt; if (a.t <= 0) { if (a.st === "load") { a.st = "aim"; a.t = rnd(0.7, 1.5); } else if (a.st === "aim") { a.st = "fire"; a.t = 0.5; c.shot?.(a, face); } else { a.st = "load"; a.t = rnd(4.5, 8); } } }
       }
     }
+    // men of one side never stand in one another: shoulder to shoulder at the closest
+    if (c.melee) for (const list of [O, F]) for (let i = 0; i < list.length; i++) { const a = list[i]; if (a.st === "dying") continue; for (let j = i + 1; j < list.length; j++) { const b = list[j]; if (b.st === "dying") continue; let ex = b.x - a.x, ez = b.z - a.z, d = Math.hypot(ex, ez); if (d >= 0.9) continue; if (d < 0.01) { ex = Math.cos(i * 2.4 + j); ez = Math.sin(i * 2.4 + j); d = 1; } const p = (0.9 - d) / 2 / d * Math.min(1, dt * 8), ax = a.x - ex * p, az = a.z - ez * p, bx = b.x + ex * p, bz = b.z + ez * p; if (!c.free || c.free(ax, az)) { a.x = ax; a.z = az; } if (!c.free || c.free(bx, bz)) { b.x = bx; b.z = bz; } } }
     for (const list of [O, F]) for (let i = list.length - 1; i >= 0; i--) { const a = list[i]; if (a.st === "dying" && (a.gone || a.t > 1.3)) { list.splice(i, 1); if (!a.gone) { a.t = 0; this.dead.push(a); if (this.dead.length > 70) this.dead.shift(); } } }
     for (const a of this.dead) a.t += dt; if (!c.on) this.dead = this.dead.filter(a => a.t < 40);
     this.draw(c);
@@ -85,8 +90,8 @@ export class Battle {
     // a piece laid through a point of the man (his own space: right at -x, forward +z), along a line, the point `at` along its length sitting there
     const lay = (mesh, i, a, y, P, D, at, back = 0) => { const s = Math.sin(a.a), co = Math.cos(a.a), w = (x, z) => [co * x + s * z, -s * x + co * z], [dx, dz] = w(D[0], D[2]), d = this.vd.set(dx, D[1], dz).normalize(), [px, pz] = w(P[0], P[2]); this.vu.set(-s * 0.35, 1, -co * 0.35); if (Math.abs(d.y) > 0.9) this.vu.set(-s, 0.2, -co); m.lookAt(d, this.v0, this.vu); q.setFromRotationMatrix(m); mesh.setMatrixAt(i, m.compose(p.set(a.x + px - d.x * (at + back), y + P[1] - d.y * (at + back), a.z + pz - d.z * (at + back)), q, one)); };
     if (c.show || this.dead.length) for (const list of [this.ours, this.foes, this.dead]) for (const a of list) {
-      const pal = a.side ? c.foes.coat : c.ours.coat, y = c.ground(a.x, a.z), lying = list === this.dead;
-      if (lying || a.st === "dying") { const f = lying ? 1 : Math.min(1, Math.max(0, (a.t - 0.35) / 0.75)), e = f * f * (3 - 2 * f); c.lay(a.id, pal, a.x, a.z, a.fa ?? a.a, e, lying ? -1 : act("HitHead", Math.min(a.t, 0.5) * 0.9)); if (!a.gone && ng < 140 && !a.sw) arm(this.guns, ng++, { x: a.x + 0.6, z: a.z + 0.2, a: (a.fa ?? a.a) + 0.8 }, y, 0, 0.07 + (1 - e) * 1.1, 0, 0); continue; }
+      const pal = a.side ? c.foes.coat : c.ours.coat, y = c.ground(a.x, a.z) + (a.h || 0), lying = list === this.dead;
+      if (lying || a.st === "dying") { const f = lying ? 1 : Math.min(1, Math.max(0, (a.t - 0.35) / 0.75)), e = f * f * (3 - 2 * f); c.lay(a.id, pal, a.x, a.z, a.fa ?? a.a, e, lying ? -1 : act("HitHead", Math.min(a.t, 0.5) * 0.9), a.h || 0); if (!a.gone && ng < 140 && !a.sw) arm(this.guns, ng++, { x: a.x + 0.6, z: a.z + 0.2, a: (a.fa ?? a.a) + 0.8 }, y, 0, 0.07 + (1 - e) * 1.1, 0, 0); continue; }
       // every pose is one the hands were set for: the piece is laid through the palms, wherever they are
       let pose = "Port", pt = T * 0.4 + a.seed * 7, hold = "two";
       if (a.mv) { if (a.v > 4) { pose = a.sw ? "Run" : "Charge"; pt = a.ph * 0.5 * (a.sw ? 1 : 1 / (LEN.Run || 1)); } else if (a.sw) { pose = null; } else { pose = "March"; pt = a.ph; hold = "slope"; } }
@@ -95,7 +100,7 @@ export class Battle {
       else if (a.st === "load") { pose = "Load"; pt = T + a.seed * 5; hold = "up"; }
       else if (a.sw) { pose = "Guard"; pt = T + a.seed * 9; }
       const step = pose ? act(pose, pt) : a.ph, G = pose ? grip(pose, pt) : null;
-      c.put(a.id, pal, a.x, a.z, a.a, step);
+      c.put(a.id, pal, a.x, a.z, a.a, step, a.h || 0);
       if (a.sw) { if (nb < 80) { if (G) lay(this.blades, nb++, a, y, [G[0], G[1], G[2]], [(G[0] - G[6]) * 0.6, (G[1] - G[7]) * 0.6 + 0.75, (G[2] - G[8]) * 0.6 + 0.35], 0); else arm(this.blades, nb++, a, y, 0.3, 0.92, 0.12, 0.95); } }
       else if (ng < 140 && G) {
         if (hold === "slope") lay(this.guns, ng++, a, y, [G[3], G[4], G[5]], [-0.02, 0.95, -0.34], -0.4);
@@ -104,12 +109,12 @@ export class Battle {
         else lay(this.guns, ng++, a, y, [G[0], G[1], G[2]], [G[3] - G[0], G[4] - G[1], G[5] - G[2]], -0.06, a.st === "fire" ? 0.05 : 0);
       }
       // the colours, carried by the man on the right of the line
-      if (a.col && np < 1) { arm(this.pole, np++, a, y, -0.28, 1.6, 0.1, 0); this.flag.visible = true; this.flag.position.set(a.x - Math.cos(a.a) * 0.28, y + 2.5, a.z + Math.sin(a.a) * 0.28); this.flag.rotation.set(0, a.a + Math.PI / 2 + Math.sin(T * 1.7) * 0.25, 0); this.flag.material.color.copy(c.ours.coat.a); const P = this.flag.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 4 - T * 5) * 0.09 * P.getX(i)); P.needsUpdate = true; }
+      if (a.col && np < 1) { arm(this.pole, np++, a, y, -0.28, 1.6, 0.1, 0); this.flag.visible = true; this.flag.position.set(a.x - Math.cos(a.a) * 0.28, y + 2.5, a.z + Math.sin(a.a) * 0.28); this.flag.rotation.set(0, a.a + Math.PI / 2 + Math.sin(T * 1.7) * 0.25, 0); if (c.banner) { if (this.flag.material.map !== c.banner) { this.flag.material.map = c.banner; this.flag.material.needsUpdate = true; } this.flag.material.color.setHex(0xffffff); } else { if (this.flag.material.map) { this.flag.material.map = null; this.flag.material.needsUpdate = true; } this.flag.material.color.copy(c.ours.coat.a); } const P = this.flag.geometry.attributes.position; for (let i = 0; i < P.count; i++) P.setZ(i, Math.sin(P.getX(i) * 4 - T * 5) * 0.09 * P.getX(i)); P.needsUpdate = true; }
     }
     // the townsmen who have turned out with their own guns
     for (const [x, z, an, y, pose, pt] of this.extra || []) { const G = grip(pose, pt); if (ng < 140 && G) lay(this.guns, ng++, { x, z, a: an }, y, [G[0], G[1], G[2]], [G[3] - G[0], G[4] - G[1], G[5] - G[2]], -0.06); } if (this.extra) this.extra.length = 0;
     // blood: a pool that spreads under each man down, and spatters round where he was hit
-    { let n = 0; const B = this.blood, e0 = new THREE.Euler(); for (const list of [this.dead, this.ours, this.foes]) for (const a of list) { const down = list === this.dead; if (!down && a.st !== "dying" && !(a.bled > 0)) continue; if (!down && a.st !== "dying") { a.bled -= 0.016; } const age = down ? a.t + 1.3 : a.st === "dying" ? a.t : 0.4, y = c.ground(a.x, a.z) + 0.035, sd = a.seed * 97;
+    { let n = 0; const B = this.blood, e0 = new THREE.Euler(); for (const list of [this.dead, this.ours, this.foes]) for (const a of list) { const down = list === this.dead; if (!down && a.st !== "dying" && !(a.bled > 0)) continue; if (!down && a.st !== "dying") { a.bled -= 0.016; } const age = down ? a.t + 1.3 : a.st === "dying" ? a.t : 0.4, y = c.ground(a.x, a.z) + 0.035 + (a.h || 0), sd = a.seed * 97;
         const spot = (ox, oz, r) => { if (n >= 320 || r <= 0.01) return; q.setFromEuler(e0.set(0, sd + ox * 7, 0)); B.setMatrixAt(n++, m.compose(p.set(a.x + ox, y, a.z + oz), q, this.vd.set(r, 1, r * 0.8))); };
         if (down || a.st === "dying") spot(0.25 * Math.sin(sd), 0.25 * Math.cos(sd), Math.min(0.62, 0.1 + age * 0.06) * (0.75 + (sd % 1) * 0.5));
         for (let k = 0; k < 4; k++) { const an = sd + k * 1.9, rr = 0.5 + ((sd * (k + 2)) % 1) * 0.9; spot(Math.sin(an) * rr, Math.cos(an) * rr, Math.min(1, age * 2.5) * (0.06 + ((sd * (k + 5)) % 1) * 0.1)); } }

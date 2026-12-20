@@ -719,7 +719,7 @@ export class Sim {
     else if (pop > 120 && this.year >= 1695 && this.year < END - 8 && R() < 0.0055 * Q) { this.war = Math.round((3 + R() * 4) * TURNS); this.moodShock -= 4; this.say("War", "The crown is at war, and the fighting is not far off. Foragers and raiding parties will be on the roads until it ends. Soldiers and walls are what keep a town.", "bad"); this.on("war"); }
     if (this.raid) return this.fight(R);
     if (this.raidIn > 0 && this.sally && this.troops > 0) return this.field(R);
-    if (this.raidIn > 0) { this.sally = false; if (--this.raidIn === 0) { this.raid = { n: this.raidN, n0: this.raidN, men0: this.troops, t: 0, a: this.raidA ?? R() * 6.283 }; this.raids = (this.raids || 0) + 1; this.say("The raiders are here", `${this.raidN} armed men, with torches. ${this.troops ? `${this.troops} soldiers stand to` : "There are no soldiers: the townsmen turn out with what they have"}.`, "bad"); this.on("raid", this.raid); } return; }
+    if (this.raidIn > 0) { this.sally = false; if (--this.raidIn === 0) { this.raid = { n: this.raidN, n0: this.raidN, men0: this.troops, t: 0, a: this.raidA ?? R() * 6.283, luck: [R(), R()] }; this.raids = (this.raids || 0) + 1; this.say("The raiders are here", `${this.raidN} armed men, with torches. ${this.troops ? `${this.troops} soldiers stand to` : "There are no soldiers: the townsmen turn out with what they have"}.`, "bad"); this.on("raid", this.raid); } return; }
     if (pop < 90 || this.year < 1690 || this.year >= END - 1) return;
     const p = this.war > 0 ? 0.07 : 0.011 + 0.009 * Math.min(4, this.wars || 0);
     if (R() < p * Q * this.diff().raid) { this.raidN = Math.max(8, Math.min(420, Math.round((5 + pop * 0.018) * (0.7 + R() * 0.6) * (this.war > 0 ? 1.5 : 1) * (1 + 0.12 * Math.min(4, this.wars || 0)) * (this.raids ? 1 : 0.6)))); this.raidIn = 3; this.raidA = this.landward(R); this.raidN0 = this.raidN; this.sally = false; this.fieldDead = 0;
@@ -737,8 +737,12 @@ export class Sim {
   // raiders come by land: of a handful of roads in, the one with the least water on it
   landward(R) { const h = this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house") || { i: N / 2, j: N / 2, w: 1, d: 1 }; let best = 0, bw = 1e9; for (let k = 0; k < 10; k++) { const a = R() * 6.283; let w = 0; for (let d = 3; d < 44; d++) { const i = Math.round(h.i + Math.cos(a) * d), j = Math.round(h.j + Math.sin(a) * d); if (!inside(i, j)) break; if (this.isWater(i, j)) w++; } if (w < bw) { bw = w; best = a; } if (!w) break; } return best; }
   // one day of a raid: both sides lose men, whoever gets through burns, and a beaten garrison loses the town hall
+  // the least today's fight will cost each side under the order given: what can be shown falling through the day before the day is reckoned
+  foresee() { const r = this.raid, men = this.troops; if (!r) return { kill: 0, hurt: 0 }; const wf = this.walled(), od = men ? this.order || "hold" : "hold", oK = od === "charge" ? 1.4 : od === "fire" ? 0.85 + 0.5 * this.muskets() : od === "back" ? 0.65 : 1, oH = od === "charge" ? 1.5 : od === "fire" ? 0.9 : od === "back" ? 0.5 : 1, sd = this.postSide(r), L = r.luck || [0, 0];
+    return { kill: Math.min(r.n, Math.ceil(men * (1 + 0.6 * this.muskets()) * oK * (1 + wf) * (sd > 0 ? 1.15 : sd < 0 ? 0.88 : 1) * 0.26 * (0.7 + L[0] * 0.6))), hurt: Math.min(men, Math.ceil(r.n * 1.3 * 0.17 * (0.7 + L[1] * 0.6) / (1 + wf) * oH)) }; }
+  postSide(r) { const h = this.post && this.troops ? this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house") : null; if (!h) return 0; const vx = (this.post[0] - h.i - h.w / 2), vz = (this.post[1] - h.j - h.d / 2), l = Math.hypot(vx, vz), al = vx * Math.cos(r.a) + vz * Math.sin(r.a); return l > 1.5 && l < 34 && al / l > 0.6 ? 1 : al < -2 ? -1 : 0; }
   fight(R) {
-    const r = this.raid; r.t++;
+    const r = this.raid, seen = this.foresee(); r.t++;
     // a strong party brings guns: each day they batter down a length or two of the wall on the side they came from (a gate goes the same way)
     if (r.n >= 30 && this.walls()) { const ws = this.b.filter(o => o.kind === "wall"), hh = this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house") || { i: N / 2, j: N / 2, w: 1, d: 1 }, sc = o => o.i * Math.cos(r.a) + o.j * Math.sin(r.a) - 3 * Math.abs(-(o.i - hh.i - hh.w / 2 + 0.5) * Math.sin(r.a) + (o.j - hh.j - hh.d / 2 + 0.5) * Math.cos(r.a)) + R() * 1.5, shots = 1 + (r.n >= 70 ? 1 : 0) + (R() < 0.4 ? 1 : 0); let down = 0; ws.sort((x, y) => sc(y) - sc(x));
       for (const o of ws.slice(0, shots)) if (R() < 0.75) { this.on("blast", o); this.clear(o.i, o.j, true); down++; }
@@ -746,15 +750,15 @@ export class Sim {
       if (down) { r.breach = (r.breach || 0) + down; if (r.breach === down) this.say("The wall is breached", "The raiders have brought guns up and are battering the wall down, a length at a time. What falls will have to be built again.", "bad"); this.survey(); } }
     const wf = this.walled(), men = this.troops, mil = this.militia(), A = r.n * 1.3;
     // where the soldiers were posted: out on the road the raiders come in by, they meet them before the houses; on the far side of town they come late
-    let side = 0; if (this.post && men) { const h = this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house"); if (h) { const vx = (this.post[0] - h.i - h.w / 2), vz = (this.post[1] - h.j - h.d / 2), l = Math.hypot(vx, vz), al = vx * Math.cos(r.a) + vz * Math.sin(r.a); side = l > 1.5 && l < 34 && al / l > 0.6 ? 1 : al < -2 ? -1 : 0; } } r.side = side;
+    const side = this.postSide(r), L = r.luck || [R(), R()]; r.side = side; r.luck = [R(), R()];
     // the armed townsmen fight as they please, some days well and some days hardly at all, and when the raiders are too many and too close they run
     const milD = r.n > (men * 2 + mil) * 1.2 ? 0 : mil * (0.1 + R() * 0.65); r.fled = mil > 0 && !milD;
     // the order the company is under: hold the line, stand and fire (worth it with muskets), charge (kills more, costs more), or fall back on the town hall (spares the men, lets more of them through)
     const od = men ? this.order || "hold" : "hold", oK = od === "charge" ? 1.4 : od === "fire" ? 0.85 + 0.5 * this.muskets() : od === "back" ? 0.65 : 1, oH = od === "charge" ? 1.5 : od === "fire" ? 0.9 : od === "back" ? 0.5 : 1, oT = od === "charge" ? 0.8 : od === "fire" ? 1.1 : od === "back" ? 1.45 : 0.9; r.order = od;
     const D = (men * (1 + 0.6 * this.muskets()) * oK + milD) * (1 + wf) * (side > 0 ? 1.15 : side < 0 ? 0.88 : 1);
-    const kill = Math.min(r.n, Math.ceil(D * 0.26 * (0.7 + R() * 0.6))), hurt = Math.ceil(A * 0.17 * (0.7 + R() * 0.6) / (1 + wf) * oH);
+    const kill = Math.min(r.n, Math.ceil(D * 0.26 * (0.7 + L[0] * 0.6))), hurt = Math.ceil(A * 0.17 * (0.7 + L[1] * 0.6) / (1 + wf) * oH);
     const lostMen = Math.min(men, hurt), lostFolk = Math.min(mil, Math.max(0, Math.round((hurt - lostMen) * 0.6)) + (milD && R() < 0.5 ? 1 + Math.floor(R() * mil * 0.06) : 0));
-    r.was = r.n; r.wasMen = men; r.n -= kill; this.troops -= lostMen; this.pop = Math.max(0, this.pop - lostFolk - lostMen); this.fallen = (this.fallen || 0) + lostMen + lostFolk; r.dead = (r.dead || 0) + lostMen + lostFolk;
+    r.n -= kill; this.troops -= lostMen; r.was = Math.max(r.n, r.n + kill - seen.kill); r.wasMen = Math.max(this.troops, men - seen.hurt); this.pop = Math.max(0, this.pop - lostFolk - lostMen); this.fallen = (this.fallen || 0) + lostMen + lostFolk; r.dead = (r.dead || 0) + lostMen + lostFolk;
     // the fires
     const through = Math.max(0, 1 - D / (A + 1) * 0.75) / (1 + wf) * (side > 0 ? 0.55 : side < 0 ? 1.3 : 1) * oT, fires = r.n > 0 ? Math.min(6, Math.floor(r.n / 14 * through + R() * (0.5 + through))) : 0;
     const prey = this.b.filter(o => !KINDS[o.kind].prop && o.kind !== "townhall" && o.kind !== "barracks" && o.kind !== "lot" && !o.draft);
