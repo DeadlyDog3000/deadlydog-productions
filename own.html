@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DeadlyDog Productions</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;max-width:34em;margin:18vh auto;padding:0 1.2em;color:#23201b;background:#f6f3ec}</style></head>
+<body><p id="t">One moment.</p>
+<script>
+// Marks this browser as the studio's own, so nothing on this site or in its browser games counts it as a visitor or a player.
+// The admin panel on the owner's computer sends its browser here and straight back. Anyone else landing here only stops being counted.
+var ok = true; try { localStorage.setItem("dd-admin", "1"); } catch (e) { ok = false; }
+if (/[?&]back=1(&|$)/.test(location.search)) location.replace("http://127.0.0.1:8730/");
+else document.getElementById("t").textContent = ok ? "This browser is marked as the studio's own. Visits and play from it are not counted." : "This browser would not keep the mark (its storage is switched off).";
+</script></body></html>
