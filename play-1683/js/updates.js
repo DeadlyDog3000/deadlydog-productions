@@ -15,6 +15,7 @@ export const UPDATES = [
     "Clothes of the 1680s. Working men wear a broad-brimmed felt hat. Men of substance wear a plumed hat cocked on one side, a full periwig to the shoulders and a lace cravat. The three-cornered hat arrives in 1700, when it did.",
     "The borders on the map of Europe are easier to see: a heavier frontier line, and each crown's colour laid on strong along the inside of it, as the old atlases did.",
     "People sit on a bench instead of hovering over it: thighs on the seat, feet on the ground, and clear of the backrest.",
+    "Clearing rubble puts out what was still burning in it. The glow and the embers no longer hang over the empty plot.",
     "A wall or a gate no longer turns the ground under it to bare earth.",
     "The drill sergeant's orders are heard only when raiders are coming or at the walls, never while you are building.",
   ]],

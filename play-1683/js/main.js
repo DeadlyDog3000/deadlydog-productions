@@ -107,7 +107,7 @@ function town(s, people) {
     else if (k === "rebuilt") { world.raise(d); snd.strokes("hammer", 3, 300, 0.12); }
     else if (k === "rank") { if (d > 1) snd.play("bell", 0.5); }
     else if (k === "show") { const glad = d.kind !== "funeral" && d.kind !== "riot"; snd.play(d.kind === "riot" ? "shout" : d.kind === "funeral" || d.kind === "feast" || d.kind === "wedding" ? "bell" : "cheer", 0.5); if (glad && d.kind !== "feast") setTimeout(() => snd.play("cheer", 0.4), 900); }
-    else if (k === "swept") { snd.play("matsDrop", 0.4); for (let q = 0; q < 10; q++) world.puff(d.cx + Math.random() * 6 - 3, d.y + 0.6, d.cz + Math.random() * 6 - 3, { s: 4, a: 0.35 }); if (picked === d) close(); }
+    else if (k === "swept") { world.quench(d); snd.play("matsDrop", 0.4); for (let q = 0; q < 10; q++) world.puff(d.cx + Math.random() * 6 - 3, d.y + 0.6, d.cz + Math.random() * 6 - 3, { s: 4, a: 0.35 }); if (picked === d) close(); }
     else if (k === "fire") { world.collapse(d); snd.play("burn", 0.7); snd.play("timberFall", 0.5); if (sim.has("firehouse")) snd.strokes("handbell", 7, 210, 0.4); world.burn((d.i + d.w / 2) * TILE - HALF, (d.j + d.d / 2) * TILE - HALF, Math.min(d.w, d.d) * TILE * 0.8); }
     else if (k === "alight") { snd.play("burn", 0.6, 0); if (sim.has("firehouse")) snd.strokes("handbell", 7, 210, 0.4); }
     else if (k === "doused") { const x = (d.i + d.w / 2) * TILE - HALF, z = (d.j + d.d / 2) * TILE - HALF, y = world.land.height(x, z); for (let i = 0; i < 14; i++) world.puff(x + (Math.random() - 0.5) * 5, y + 3 + Math.random() * 5, z + (Math.random() - 0.5) * 5, { s: 5 + Math.random() * 4, life: 4, vy: 2.5, a: 0.35 }); }
