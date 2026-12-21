@@ -31,7 +31,7 @@ export const GARDEN = {
   l: { name: "Lawn", ink: 0x86a35a, cost: 0.2 }, a: { name: "Gravel", ink: 0xc3ae84, cost: 0.5 }, w: { name: "Paving", ink: 0x9b958a, cost: 1 }, f: { name: "Flowers", ink: 0xb8566a, cost: 1 },
   v: { name: "Vegetables", ink: 0x6d7a35, cost: 0.6 }, h: { name: "Hedge", ink: 0x3f5f33, cost: 1 }, t: { name: "Tree", ink: 0x2f4a26, cost: 3 }, o: { name: "Pond", ink: 0x4f7f90, cost: 2 }, g: { name: "Gate", ink: 0x9a7848, cost: 2 }, s: { name: "Seating", ink: 0xb08a5a, cost: 3 },
 };
-export const gardenNote = t => t === "s" ? "A table and two benches on gravel. People who come here sit down at them." : t === "v" ? "A little food at every harvest." : "fto".includes(t) ? "A pretty garden makes for contented people." : "";
+export const gardenNote = t => t === "s" ? "A table and two benches on gravel. People who come here sit down at them." : t === "v" ? "A little food at every harvest." : "fto".includes(t) ? "A pretty garden makes for contented people." : t === "g" ? "A gate keeps the ground it stands on. Lay lawn, gravel, flagstones or a bed over it and that goes under the gate. Click a gate with this tool to take it away." : "";
 
 // ---- making plans
 export const emptyLot = (w, d) => ({ W: w * PER, D: d * PER, f: [{ c: Array(w * d * PER * PER).fill(0) }], r: "side", g: Array(w * d * PER * PER).fill("l"), own: 1 });
@@ -64,6 +64,13 @@ export function planted(p0) {
 
 // ---- what a plan is good for
 const seen = new WeakMap();
+// how much a house has to recommend it beyond its rooms: the garden (how much of it is more than bare lawn, and how many kinds of thing are in it) and the shape of the house (wings and corners, upper floors set back). From 0.7 for a plain box on a bare lawn to 2 for a house somebody has taken trouble over
+export function charm(p) {
+  if (!p?.f?.length || !p.W) return 1; const c = p.f[0].c, W = p.W, g = p.g || []; let open = 0, made = 0, cells = 0, x0 = 99, x1 = -1, z0 = 99, z1 = -1; const kinds = new Set();
+  c.forEach((v, i) => { if (v) { cells++; const x = i % W, z = Math.floor(i / W); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } else { open++; const t = g[i]; if (t && t !== "l") { made++; kinds.add(t === "g" ? "h" : t); } } });
+  if (!cells) return 1; const land = open ? Math.min(1, made / open * 1.6) * 0.5 + Math.min(1, kinds.size / 5) * 0.5 : 0, box = (x1 - x0 + 1) * (z1 - z0 + 1), notch = Math.min(1, (1 - cells / box) * 3), tops = p.f.slice(1).some(f => { const n = f.c.reduce((n, v) => n + (v ? 1 : 0), 0); return n > 0 && n < cells; }) ? 0.4 : 0, shape = Math.min(1, notch + tops);
+  return 0.7 + 0.8 * land + 0.5 * shape;
+}
 export function stats(p) {
   let s = seen.get(p); if (s) return s; s = { cells: 0, ground: 0 }; p.f.forEach((f, F) => f.c.forEach(v => { if (v) { s.cells++; if (!F) s.ground++; } }));
   const g = {}; for (const t of p.g || []) if (t) g[t] = (g[t] || 0) + 1; s.veg = g.v || 0; s.open = (p.g || []).filter(Boolean).length; s.green = Math.min(6, (g.t || 0) * 0.7 + (g.f || 0) * 0.35 + (g.o || 0) * 0.25 + (g.h || 0) * 0.04 + (g.l || 0) * 0.02); seen.set(p, s); return s;
@@ -97,8 +104,12 @@ function tidy(p) {                                          // nothing stands on
 }
 const over = (p, x0, z0, x1, z1, f) => { const { W, D } = p; for (let z = Math.max(0, Math.min(z0, z1)); z <= Math.min(D - 1, Math.max(z0, z1)); z++) for (let x = Math.max(0, Math.min(x0, x1)); x <= Math.min(W - 1, Math.max(x0, x1)); x++) f(z * W + x); };
 const settle = (p, was) => was.own ? planted(tidy(p)) : tidy(p);
-export function drawGarden(p0, a, b, t) { const p = copy(p0); delete p.own; over(p, ...a, ...b, i => { const was = p.g[i]; p.f[0].c[i] = 0;
+const GROUND = ["l", "a", "w", "f", "v"];
+export function drawGarden(p0, a, b, t) { const p = copy(p0), one = a[0] === b[0] && a[1] === b[1]; delete p.own; over(p, ...a, ...b, i => { const was = p.g[i]; p.f[0].c[i] = 0;
     // a gate remembers the ground it was set on (p.u), and that ground stays under it: a gate lays nothing of its own
+    // ground laid over a gate goes under it, and the gate stays; the gate tool on a single gate takes it away again and leaves its ground
+    if (was === "g" && GROUND.includes(t)) { p.u ||= Array(p.g.length).fill(""); p.u[i] = t; return; }
+    if (was === "g" && t === "g" && one) { p.g[i] = p.u?.[i] || "l"; if (p.u) p.u[i] = ""; return; }
     if (t === "g") { if (was !== "g") { p.u ||= Array(p.g.length).fill(""); p.u[i] = !was || was === "h" || was === "t" || was === "o" ? "l" : was; } } else if (p.u) p.u[i] = "";
     p.g[i] = t; }); return tidy(p); }
 export function drawHouse(p0, a, b) { const p = copy(p0); over(p, ...a, ...b, i => p.f.forEach(f => { f.c[i] = 1; })); return settle(p, p0); }

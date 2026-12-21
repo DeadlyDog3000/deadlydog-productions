@@ -1,5 +1,13 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.36", "More farmland for a farm, and how fast a house fills", [
+    "Select a farm and the town can lay out more fields for it, one at a time, on the open ground nearest its yard. Each field adds to the harvest, and every two fields want another hand, so a bigger farm gives more work as well as more food. Each field costs more than the last, and a farm can work twenty.",
+    "The farmer still buys fields of his own out of what the harvest earns him, as before.",
+    "The drawing board says how fast a house will fill before you build it: a house on one plot is full the day it is finished, and a house over several plots says how many seasons it will take where it stands.",
+    "A house somebody has taken trouble over fills much faster. Beds, hedges, trees, paths and a pond in the garden, and a house with wings, corners or upper floors set back, can fill nearly three times as fast as a plain box on a bare lawn. The drawing board tells you which way your design leans.",
+    "The ground under a garden gate can be changed. Lay lawn, gravel, flagstones, flowers or vegetables over a gate and it goes under the gate, which stays where it is. To take a gate away, click it with the gate tool, or put hedge over it.",
+    "A house's panel always says how it is filling: how much is let, how much more each season, and when it will be full.",
+  ]],
   ["Version 0.35", "People keep clear of a fire, and gates leave the ground alone", [
     "Nobody goes to a burning building any more, the market included. People who were there leave for home, people walking towards it turn back the way they came, and nobody stops to talk beside the flames.",
     "The bucket line still runs to the fire, as before.",

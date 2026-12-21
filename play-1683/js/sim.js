@@ -1,7 +1,7 @@
 // The town's books. Everything that decides who wins is here, and nothing here draws.
 import { N, idx, inside, hash, rng, Land, tx, tz } from "./land.js";
 import { foeOf, treaty, nameOf as realmName } from "./atlas.js";
-import { PER, BIGGEST, widen, dims, emptyLot, landPrice, CAN_PLAN, defaultPlan, asLot, stats, sleeps, size, typeOf, wrong, planCost } from "./plan.js";
+import { PER, BIGGEST, widen, dims, emptyLot, landPrice, CAN_PLAN, defaultPlan, asLot, stats, sleeps, size, typeOf, wrong, planCost, charm } from "./plan.js";
 
 export const START = 1683, END = 1900, RUIN = -100000;
 // seven days to the year, one for each season of the picture: 1,519 of them from 1683 to 1900
@@ -142,10 +142,10 @@ export const mulOf = o => o.rise ? 0 : o.kind === "lot" ? o.plan.W * o.plan.D / 
 // a great house over several lots is not let in a day: `fill` is how much of it is taken yet (see fillUp)
 export const lotsOf = o => o.kind === "house" && o.plan ? Math.max(1, o.plan.W * o.plan.D / (PER * PER)) : 1;
 export const cultureOf = o => { const s = o.serv || {}; return ["church", "school", "garden", "inn", "monument"].reduce((n, k) => n + (s[k] ? 1 : 0), 0); };
-export const fillRate = o => { const means = o.inc ?? 1, cult = cultureOf(o), q = Math.min(1, means / 3) * 0.5 + Math.min(1, cult / 3) * 0.5; return (0.04 + 0.3 * q * q) / Math.sqrt(lotsOf(o)); };
+export const fillRate = o => { const means = o.inc ?? 1, cult = cultureOf(o), q = Math.min(1, means / 3) * 0.5 + Math.min(1, cult / 3) * 0.5; return (0.04 + 0.3 * q * q) / Math.sqrt(lotsOf(o)) * charm(o.plan); };
 export const capOf = o => Math.round(HOUSE[o.level].cap * mulOf(o) * (o.fill ?? 1));
 // the places a building has for hands, and how many of them its master means to fill (a town post is always filled)
-export const postsOf = o => o.kind === "house" ? Math.round((typeOf(o.plan).work || 0) * (o.plan ? stats(o.plan).cells : 0)) : Math.round((KINDS[o.kind].jobs || 0) * mulOf(o));
+export const postsOf = o => o.kind === "house" ? Math.round((typeOf(o.plan).work || 0) * (o.plan ? stats(o.plan).cells : 0)) : Math.round((KINDS[o.kind].jobs || 0) * mulOf(o)) + (o.kind === "farm" && !o.rise ? Math.floor((o.fields?.length || 0) / 2) : 0);      // (every two fields want another hand)
 export const jobsOf = o => { const n = postsOf(o); return o.hire === undefined ? n : Math.min(n, o.hire); };
 // who pays their own hands out of their own till: what one hand brings in a day, and what he is paid
 export const TAKES = { farm: 1.5, woodcutter: 1.5, workshop: 2.5, brickworks: 1.6, factory: 1.5, mill: 2.1, inn: 2.2, quay: 1.9, stables: 1.8, granary: 1.6, house: 2.6 };
@@ -774,9 +774,23 @@ export class Sim {
     const taken = new Set(); for (const o of this.b) if (o.kind === "farm" && o.fields) { o.fields = o.fields.filter(([i, j]) => inside(i, j) && !this.grid[idx(i, j)] && !this.isWater(i, j) && !taken.has(idx(i, j)) && (taken.add(idx(i, j)), true)); }
     const max = this.fieldsMax();
     for (const o of this.b) { if (o.kind !== "farm" || o.rise) continue; const f = o.fields ||= [], price = this.fieldPrice(o); if (f.length >= max || (o.purse || 0) < price) continue;
-      const own = new Set(f.map(([i, j]) => idx(i, j))), cand = [], look = (i, j) => { if (!inside(i, j) || this.grid[idx(i, j)] || this.isWater(i, j) || taken.has(idx(i, j)) || own.has(idx(i, j))) return; let near = 0; for (const p of this.b) if (p !== o && p.kind !== "farm" && Math.abs(p.i + p.w / 2 - i - 0.5) < p.w / 2 + 1.6 && Math.abs(p.j + p.d / 2 - j - 0.5) < p.d / 2 + 1.6) near++; if (near) return; let roadBy = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.isRoad(i + a, j + b)) roadBy++; cand.push([Math.hypot(i + 0.5 - o.i - o.w / 2, j + 0.5 - o.j - o.d / 2) + roadBy * 0.8 + (this.trees[idx(i, j)] ? 0.7 : 0), i, j]); };
-      for (let a = -1; a <= o.w; a++) { look(o.i + a, o.j - 1); look(o.i + a, o.j + o.d); } for (let b = 0; b < o.d; b++) { look(o.i - 1, o.j + b); look(o.i + o.w, o.j + b); } for (const [i, j] of f) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) look(i + a, j + b);
-      if (!cand.length) continue; cand.sort((p, q) => p[0] - q[0]); const [, i, j] = cand[0]; f.push([i, j]); taken.add(idx(i, j)); this.trees[idx(i, j)] = 0; o.purse -= price; o.bought = (o.bought || 0) + price; this.dirty = true; }
+      const at = this.fieldSpot(o, taken); if (!at) continue; const [i, j] = at; f.push([i, j]); taken.add(idx(i, j)); this.trees[idx(i, j)] = 0; o.purse -= price; o.bought = (o.bought || 0) + price; this.dirty = true; }
+  }
+  // the open square nearest a farm that it could take in as a field: beside the yard or beside a field it has, clear of other people's buildings
+  fieldSpot(o, taken = null, loose = false) {
+    if (!taken) { taken = new Set(); for (const p of this.b) if (p.kind === "farm" && p !== o) for (const [i, j] of p.fields || []) taken.add(idx(i, j)); }
+    const f = o.fields || [], own = new Set(f.map(([i, j]) => idx(i, j))), cand = [], look = (i, j) => { if (!inside(i, j) || this.grid[idx(i, j)] || this.isWater(i, j) || taken.has(idx(i, j)) || own.has(idx(i, j))) return; let near = 0; for (const p of this.b) if (p !== o && p.kind !== "farm" && Math.abs(p.i + p.w / 2 - i - 0.5) < p.w / 2 + 1.6 && Math.abs(p.j + p.d / 2 - j - 0.5) < p.d / 2 + 1.6) near++; if (near && !loose) return; let roadBy = 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (this.isRoad(i + a, j + b)) roadBy++; cand.push([Math.hypot(i + 0.5 - o.i - o.w / 2, j + 0.5 - o.j - o.d / 2) + roadBy * 0.8 + (this.trees[idx(i, j)] ? 0.7 : 0), i, j]); };
+    for (let a = -1; a <= o.w; a++) { look(o.i + a, o.j - 1); look(o.i + a, o.j + o.d); } for (let b = 0; b < o.d; b++) { look(o.i - 1, o.j + b); look(o.i + o.w, o.j + b); } for (const [i, j] of f) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) look(i + a, j + b);
+    // (laid out by the town, a field may lie up against other buildings, and if the farm is hemmed in, on any open square within three of its yard)
+    if (!cand.length && loose) for (let b = -3; b < o.d + 3; b++) for (let a = -3; a < o.w + 3; a++) look(o.i + a, o.j + b);
+    if (!cand.length) return null; cand.sort((p, q) => p[0] - q[0]); return [cand[0][1], cand[0][2]];
+  }
+  // the town lays out a field for a farm out of its own purse: dearer than the farmer buys it himself, and up to twenty to a farm, whatever the size of the town
+  townField(o) { return Math.round(this.fieldPrice(o) * 1.5); }
+  addField(o) {
+    this.whyNot = ""; if (!o || o.kind !== "farm" || o.rise || this.over) return false; const f = o.fields ||= []; if (f.length >= 20) return this.whyNot = "Twenty fields is as much as one farm can work.", false;
+    const at = this.fieldSpot(o, null, true); if (!at) return this.whyNot = "There is no open ground left near this farm.", false; const c = this.townField(o); if (!this.afford(c)) return false;
+    f.push(at); this.trees[idx(at[0], at[1])] = 0; this.gold -= c; this.book("building", -c); this.dirty = true; return true;
   }
   recruit(n) {
     if (this.over) return false;
