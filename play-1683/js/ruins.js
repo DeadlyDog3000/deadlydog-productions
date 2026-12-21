@@ -34,9 +34,11 @@ export class Ruins {
     for (const [name, dx, dz, t] of shapes) { const src = G[name]; if (!src || !src.attributes.color) continue; const q = new THREE.BufferGeometry(); for (const k of ["position", "normal", "aSurf"]) if (src.attributes[k]) q.setAttribute(k, src.attributes[k]); if (src.index) q.setIndex(src.index);
       const c = new Float32Array(src.attributes.color.array); for (let i = 0; i < c.length; i += 3) { const l = (c[i] + c[i + 1] + c[i + 2]) / 3 * 0.3; c[i] = c[i] * 0.2 + l; c[i + 1] = c[i + 1] * 0.14 + l * 0.9; c[i + 2] = c[i + 2] * 0.1 + l * 0.8; } q.setAttribute("color", new THREE.BufferAttribute(c, 3));
       const m = new THREE.Mesh(q, this.w.mat); m.position.set(dx, 0, dz); m.rotation.y = t; m.castShadow = true; g.add(m); }
-    if (!g.children.length) return; this.w.scene.add(g); this.falls.push({ g, t: 0, o: { x: o.cx, y: o.y, z: o.cz, r: Math.max(o.w, o.d) * 4 }, lean: [(Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3], hit: false });
+    if (!g.children.length) return; this.w.scene.add(g); this.falls.push({ g, t: 0, o: { x: o.cx, y: o.y, z: o.cz, r: Math.max(o.w, o.d) * 4 }, lean: [(Math.random() - 0.5) * 0.3, (Math.random() - 0.5) * 0.3], hit: false, born: performance.now() });
   }
   tick(dt) {
+    // (a fall never outstays its welcome: with the clock stopped, or a frame that never comes, the blackened house is taken away after a few seconds all the same, so that no piece of it is left standing on the plot)
+    if (this.falls.length) { const now = performance.now(), old = this.falls.filter(f => now - f.born > 8000); if (old.length) { for (const f of old) { this.w.scene.remove(f.g); for (const m of f.g.children) m.geometry.dispose(); } this.falls = this.falls.filter(f => !old.includes(f)); } }
     if (!this.falls.length || !dt) return; const W = this.w, R = Math.random;
     for (const f of this.falls) { f.t += dt; const u = Math.min(1, f.t / 2.7), g = f.g, { x, y, z, r } = f.o;
       if (u < 0.4) { const k = u / 0.4; g.scale.set(1, 1 - 0.07 * k, 1); g.rotation.z = Math.sin(f.t * 43) * 0.007 * k; g.rotation.x = Math.cos(f.t * 37) * 0.006 * k; if (R() < dt * 9) W.puff(x + (R() - 0.5) * r, y + 3 + R() * 6, z + (R() - 0.5) * r, { s: 5 + R() * 4, life: 4, vy: 3, a: 0.4, dark: 1 }); }

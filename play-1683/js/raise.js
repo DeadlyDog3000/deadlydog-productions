@@ -200,8 +200,8 @@ const BLOOM = [0xb8443c, 0xd8a83a, 0xd9d2c4, 0x8a5aa0, 0xc9748a], rnd = (x, z, n
 function garden(b, p, W, D, X, Z) {
   const g = (x, z) => x < 0 || z < 0 || x >= W || z >= D ? "" : p.g[z * W + x], flat = (w, d, c, s, x, y, z) => b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), c, s, x, y, z), tuft = (r, c, s, x, y, z, sy = 1) => b.add(new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1), c, s, x, y, z, x * 7);
   const G = { l: [0x5d7233, S.lawn], a: [0xa08d68, S.gravel], w: [0x8f897d, S.flags], f: [0x3d2f22, S.soil], v: [0x43331f, S.soil], h: [0x5d7233, S.lawn], t: [0x5d7233, S.lawn], o: [0x34402f, S.pond], g: [0xa08d68, S.gravel], s: [0xa08d68, S.gravel] };
-  // a gate in a hedge lays nothing of its own: the ground under it is whatever leads up to it, a path if one does, the lawn if not
-  const under = (x, z) => { const t = g(x, z); if (t !== "g") return t; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, c]) => g(x + a, z + c)); return nb.find(q => q === "a" || q === "w") || "l"; };
+  // a gate in a hedge lays nothing of its own: the ground under it is what was there when it was set (kept in the plan); for a gate from before that was kept, whatever leads up to it
+  const under = (x, z) => { const t = g(x, z); if (t !== "g") return t; const kept = p.u?.[z * W + x]; if (kept && G[kept]) return kept; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, c]) => g(x + a, z + c)); return nb.find(q => q === "a" || q === "w") || nb.find(q => q === "s" || q === "f" || q === "v") || "l"; };
   for (let z = 0; z < D; z++) {
     for (let x = 0; x < W; ) { const t = under(x, z), [c, s] = G[t] || []; let n = 1; if (!c) { x++; continue; } while (x + n < W && G[under(x + n, z)]?.[1] === s && G[under(x + n, z)][0] === c) n++; flat(n * C, C, c, s, X(x + n / 2), t === "o" ? 0.0 : t === "a" || t === "w" || t === "s" ? 0.07 : 0.05, Z(z + 0.5)); x += n; }      // (a run of the same ground is one sheet)
     for (let x = 0; x < W; x++) {

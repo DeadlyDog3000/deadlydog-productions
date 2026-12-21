@@ -54,7 +54,7 @@ export function defaultPlan(kind, level = 1) {
 export const asLot = (kind, p) => { if (p.W) return p; const [W, D] = dims(kind, p); return tidy({ ...copy(p), W, D, g: p.g ? p.g.slice() : Array(W * D).fill("l") }); };
 // a garden to go with the house. It's kept up to date until somebody draws one of their own.
 export function planted(p0) {
-  const p = copy(p0), { W, D } = p, c = p.f[0].c, g = p.g = c.map(id => id ? "" : "l"), set = (x, z, t) => { if (x >= 0 && z >= 0 && x < W && z < D && !c[z * W + x]) g[z * W + x] = t; }; p.own = 1; if (!built(p)) return p;
+  const p = copy(p0), { W, D } = p, c = p.f[0].c, g = p.g = c.map(id => id ? "" : "l"), _u = delete p.u, set = (x, z, t) => { if (x >= 0 && z >= 0 && x < W && z < D && !c[z * W + x]) g[z * W + x] = t; }; p.own = 1; if (!built(p)) return p;
   if (W > 5 || D > 5) for (let z = 0; z < D; z++) for (let x = 0; x < W; x++) if (!z || !x || x === W - 1) set(x, z, "h");
   let back = 0; while (back < D && !c.slice(back * W, back * W + W).some(Boolean)) back++;
   if (back > 3) { for (let z = 1; z < Math.min(back - 1, 5); z++) for (let x = 1; x < Math.floor(W / 2); x++) if (z % 3) set(x, z, "v"); for (let z = 2; z < back - 1; z += 3) for (let x = Math.floor(W / 2) + 2; x < W - 1; x += 3) set(x, z, "t"); }
@@ -90,14 +90,17 @@ export function planCost(kind, level, price, from, to) {
 export const landPrice = p => 15 * p.W * p.D / (PER * PER);
 
 // ---- drawing. Every change gives back a new plan, so undoing is only a matter of keeping the old one.
-const copy = p => ({ ...p, f: p.f.map(f => ({ c: f.c.slice() })), ...(p.g ? { g: p.g.slice() } : {}) });
+const copy = p => ({ ...p, f: p.f.map(f => ({ c: f.c.slice() })), ...(p.g ? { g: p.g.slice() } : {}), ...(p.u ? { u: p.u.slice() } : {}) });
 function tidy(p) {                                          // nothing stands on air, and nothing grows indoors
   for (let F = 1; F < p.f.length; F++) p.f[F].c = p.f[F].c.map((v, i) => p.f[F - 1].c[i] ? v : 0); while (p.f.length > 1 && !p.f.at(-1).c.some(Boolean)) p.f.pop();
   if (p.g) p.g = p.g.map((t, i) => p.f[0].c[i] ? "" : t || (p.W ? "l" : "")); return p;
 }
 const over = (p, x0, z0, x1, z1, f) => { const { W, D } = p; for (let z = Math.max(0, Math.min(z0, z1)); z <= Math.min(D - 1, Math.max(z0, z1)); z++) for (let x = Math.max(0, Math.min(x0, x1)); x <= Math.min(W - 1, Math.max(x0, x1)); x++) f(z * W + x); };
 const settle = (p, was) => was.own ? planted(tidy(p)) : tidy(p);
-export function drawGarden(p0, a, b, t) { const p = copy(p0); delete p.own; over(p, ...a, ...b, i => { p.f[0].c[i] = 0; p.g[i] = t; }); return tidy(p); }
+export function drawGarden(p0, a, b, t) { const p = copy(p0); delete p.own; over(p, ...a, ...b, i => { const was = p.g[i]; p.f[0].c[i] = 0;
+    // a gate remembers the ground it was set on (p.u), and that ground stays under it: a gate lays nothing of its own
+    if (t === "g") { if (was !== "g") { p.u ||= Array(p.g.length).fill(""); p.u[i] = !was || was === "h" || was === "t" || was === "o" ? "l" : was; } } else if (p.u) p.u[i] = "";
+    p.g[i] = t; }); return tidy(p); }
 export function drawHouse(p0, a, b) { const p = copy(p0); over(p, ...a, ...b, i => p.f.forEach(f => { f.c[i] = 1; })); return settle(p, p0); }
 export function clearHouse(p0, a, b) { const p = copy(p0); over(p, ...a, ...b, i => p.f.forEach(f => { f.c[i] = 0; })); return settle(p, p0); }
 // one storey more, or less, on part of the building
@@ -112,7 +115,7 @@ export function dropFloor(p0) { const p = copy(p0); if (p.f.length > 1) p.f.pop(
 function letIn(p, axis, at, fill) {
   const { W, D } = p, W2 = axis ? W : W + PER, D2 = axis ? D + PER : D, line = n => n <= at ? n : n <= at + PER ? -1 : n - PER;
   const grow = (a, gap) => Array.from({ length: W2 * D2 }, (_, i) => { const x = i % W2, z = Math.floor(i / W2), n = line(axis ? z : x); return n < 0 ? gap(axis ? x : z) : a[axis ? n * W + x : z * W + n]; });
-  const src = (a, q) => a[axis ? at * W + q : q * W + at], q = { ...p, W: W2, D: D2, f: p.f.map(f => ({ c: grow(f.c, n => fill === "more" ? src(f.c, n) : 0) })), g: grow(p.g, n => { if (fill === "none") return ""; if (fill === "lawn") return "l"; const t = src(p.g, n); return t === "t" ? "l" : t === "g" ? "h" : t; }) };
+  const src = (a, q) => a[axis ? at * W + q : q * W + at], q = { ...p, W: W2, D: D2, f: p.f.map(f => ({ c: grow(f.c, n => fill === "more" ? src(f.c, n) : 0) })), g: grow(p.g, n => { if (fill === "none") return ""; if (fill === "lawn") return "l"; const t = src(p.g, n); return t === "t" ? "l" : t === "g" ? "h" : t; }), ...(p.u ? { u: grow(p.u, () => "") } : {}) };
   if (p.e) { const m = /^([hv]?)(-?\d+),(-?\d+)$/.exec(p.e); if (m) { const on = +m[axis ? 3 : 2], to = on > at ? on + PER : on; q.e = (m[1] || "h") + (axis ? m[2] + "," + to : to + "," + m[3]); } } return q;
 }
 // the plan with one more row of plots on a side (0 right, 1 left, 2 behind), and the old one on the same squares to price it against

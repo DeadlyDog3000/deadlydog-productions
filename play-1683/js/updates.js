@@ -1,5 +1,11 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.35", "People keep clear of a fire, and gates leave the ground alone", [
+    "Nobody goes to a burning building any more, the market included. People who were there leave for home, people walking towards it turn back the way they came, and nobody stops to talk beside the flames.",
+    "The bucket line still runs to the fire, as before.",
+    "A garden gate keeps the ground it is set on. Put a gate on gravel, flagstones, a flower bed or a vegetable patch and that is what stays under it; it no longer turns to lawn. A gate set into a hedge has lawn under it, as the hedge did.",
+    "A house that has burnt down is always taken away once it has fallen, even with the game paused, so no blackened piece of it is left standing on the plot.",
+  ]],
   ["Version 0.34", "Paid-off soldiers stop showing in the daily figure", [
     "The thalers-a-day figure at the top now counts soldiers' pay from the men you have today. Before, it went on showing the pay of men already paid off, and the cost of arming new recruits, for three days afterwards, as if the town were still losing that money every day.",
     "The books list the one-off cost of arming recruits on its own line, apart from their daily pay.",

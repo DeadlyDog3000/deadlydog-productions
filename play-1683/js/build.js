@@ -433,7 +433,7 @@ export const handOf = o => { let h = Math.imul((o.i | 0) + 11, 73856093) ^ Math.
 export function planShape(kind, o, plan, sheets = false) {
   let t = o.look?.front || o.tier, level = o.kind === kind ? o.level || 1 : 1, style = kind === "lot" || sheets ? 0 : kind === "house" ? o.look?.front || typeOf(plan).look[Math.min(4, Math.max(level - 1, (o.tier || 1) - 1 + ((o.tier || 1) >= 4 ? 1 : 0)))] : kind === "factory" || kind === "brickworks" ? 6 : Math.min(5, t + 1);
   if (kind === "house" && style && style < 3 && !o.look?.front && plan?.f?.length >= 5) style = 3;
-  let w = names.get(plan); if (!w) names.set(plan, w = JSON.stringify([plan.f, plan.k, plan.r, plan.g, plan.W, plan.e || 0])); const hand = !style ? 0 : o.look?.hand ? o.look.hand - 1 : handOf(o), key = ["P", kind, style, (sheets ? "s" : "") + (style <= 3 ? mannerKey() : ""), w, hand].join("|"); if (!G[key]) G[key] = sheets ? raiseSheets(kind, plan) : kind === "lot" ? raiseLot(plan) : raiseBuilding(kind, style, plan, hand); return key;
+  let w = names.get(plan); if (!w) names.set(plan, w = JSON.stringify([plan.f, plan.k, plan.r, plan.u ? plan.g.map((t, i) => t === "g" ? "g" + (plan.u[i] || "") : t) : plan.g, plan.W, plan.e || 0])); const hand = !style ? 0 : o.look?.hand ? o.look.hand - 1 : handOf(o), key = ["P", kind, style, (sheets ? "s" : "") + (style <= 3 ? mannerKey() : ""), w, hand].join("|"); if (!G[key]) G[key] = sheets ? raiseSheets(kind, plan) : kind === "lot" ? raiseLot(plan) : raiseBuilding(kind, style, plan, hand); return key;
 }
 // which shapes a building is drawn with: [name, dx, dz, turn]
 export function shapesFor(o, hash) {
