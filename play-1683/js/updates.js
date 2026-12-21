@@ -1,5 +1,9 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.39", "The quay's hoist is back on its warehouse", [
+    "The hoist beam over the quay warehouse's doors was hanging in the air in front of the roof. It now comes out of a little dormer on the roof, with a loading door, and the rope hangs from it as it should.",
+    "The brick warehouse's chimneys were buried in its roof. They stand up properly now.",
+  ]],
   ["Version 0.38", "No snow on green leaves", [
     "When spring came in, the oaks put their new leaves out while the winter snow was still melting, and the snow got painted onto the leaves, so the woods looked patchy white. Leafy trees don't hold snow on their leaves any more. The firs still do.",
   ]],

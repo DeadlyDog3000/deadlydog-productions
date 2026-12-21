@@ -275,7 +275,10 @@ function quay(t) {
   const H = late ? 7.6 : 6; b.box(10, H, 6.4, wall, late ? S.brick : S.plaster, -2, 0, -3); if (!late) { const c = new Builder(); timbers(c, 10, 6, 6.4, 7); for (const p of c.parts) { p.translate(-2, 0, -3); b.parts.push(p); } }
   b.roof(10, 6.4, 4, late ? 0x4f5358 : 0x8b4935, S.roof, -2, H, -3, { gable: wall, gsurf: late ? S.brick : S.plaster }); b.box(10.3, 0.6, 6.7, late ? 0x8d8778 : 0x6f6a5e, S.stone, -2, 0, -3);
   for (let f = 0; f * 2.9 + 2.4 < H + 0.4; f++) { const y = f * 2.9 + (f ? 0.5 : 0); b.box(f ? 1.6 : 2.4, f ? 1.9 : 2.7, 0.1, 0x4c3926, S.wood, -2, y, 0.26); if (late) b.box(f ? 2 : 2.8, 0.28, 0.16, 0xa9a292, S.stone, -2, y + (f ? 1.9 : 2.7), 0.27); for (const u of [-3.1, 3.1]) { b.box(0.85, 1.15, 0.08, 0x1c2026, S.glass, -2 + u, y + (f ? 0.5 : 1.2), 0.24); b.box(1.0, 0.1, 0.14, late ? 0xa9a292 : OAK, late ? S.stone : S.wood, -2 + u, y + (f ? 0.4 : 1.1), 0.26); } }
-  b.box(0.22, 0.22, 1.7, PILE, S.wood, -2, H + 1.9, 0.9); b.box(0.03, H - 0.6, 0.03, ROPE, S.plain, -2, 2.6, 1.6); G(new THREE.TorusGeometry(0.1, 0.03, 4, 8), IRONC, S.plain, -2, 2.5, 1.6); if (late) for (const x of [-5.6, 1.6]) b.stack(1.4, BRICK, x, H + 2.2, -3);
+  // (the front is the eaves, not a gable, so the cathead has a dormer of its own on the slope: its loading door, and the beam out of its gable)
+  b.box(1.8, 1.9, 1.85, wall, late ? S.brick : S.plaster, -2, H - 0.3, -0.675); b.roof(1.85, 1.8, 0.8, late ? 0x4f5358 : 0x8b4935, S.roof, -2, H + 1.6, -0.675, { ry: Math.PI / 2, over: 0.15, gable: wall, gsurf: late ? S.brick : S.plaster });
+  b.box(1.0, 1.3, 0.1, 0x4c3926, S.wood, -2, H - 0.05, 0.27);
+  b.box(0.22, 0.22, 2.0, PILE, S.wood, -2, H + 1.64, 0.4); b.box(0.03, H - 0.96, 0.03, ROPE, S.plain, -2, 2.6, 1.25); G(new THREE.TorusGeometry(0.1, 0.03, 4, 8), IRONC, S.plain, -2, 2.5, 1.25); if (late) for (const x of [-5.6, 1.6]) b.stack(1.4, BRICK, x, H + 3.2, -3);
   if (late) {
     // a steam crane on its rails: the carriage, the boiler and its funnel, the cab, a lattice jib out over the water with a sling of crates on the hook
     for (const z of [5.3, 6.9]) b.box(15.4, 0.07, 0.09, IRONC, S.plain, 0, D, z); for (let i = 0; i < 11; i++) b.box(0.2, 0.05, 2.1, 0x4a3a2a, S.wood, -7 + i * 1.4, D - 0.01, 6.1);
