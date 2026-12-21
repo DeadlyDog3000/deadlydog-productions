@@ -5,7 +5,7 @@ import { GLTFLoader } from "../lib/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "../lib/libs/meshopt_decoder.module.js";
 import { WATER_Y, hash, smooth } from "./land.js";
 const V3 = THREE.Vector3, EDGE = 620, SHIPS = {};
-export async function loadShips() { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); for (const [k, f] of [["big", "ship_dutch_m"], ["small", "ship_pinnace"]]) { const g = await l.loadAsync(`models/${f}.glb`); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } }); SHIPS[k] = g.scene; } }
+export async function loadShips() { const l = new GLTFLoader(); l.setMeshoptDecoder(MeshoptDecoder); for (const [k, f] of [["big", "ship_dutch_m"], ["small", "ship_pinnace"]]) { const g = await l.loadAsync(`models/${f}.glb`); g.scene.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); SHIPS[k] = g.scene; } }
 
 export class Boats {
   constructor(scene) {

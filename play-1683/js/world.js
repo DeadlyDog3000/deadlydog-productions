@@ -257,7 +257,7 @@ export class World {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j * n + i) * 3; P[k] = ax[i]; P[k + 1] = L.height(ax[i], ax[j]); P[k + 2] = ax[j]; }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; I.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
-    this.M = 16; const w = N * this.M; this.maskD = new Uint8Array(w * w * 4); this.mask = new THREE.DataTexture(this.maskD, w, w); this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; U.uMask.value = this.mask;
+    this.M = 16; const w = N * this.M; this.maskD = new Uint8Array(w * w * 4); this.mask = new THREE.DataTexture(this.maskD, w, w); this.maskSrc = null; this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; U.uMask.value = this.mask;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.97 }), T = this.T;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, { tMeadow: { value: T.meadow }, tFloor: { value: T.floor }, tDirt: { value: T.dirt }, tCob: { value: T.cobbles } });
@@ -310,9 +310,10 @@ export class World {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (let q = 0; q < Math.max(3, L.wood[idx(i, j)]); q++) {      // (three places on every plot, wooded or not: trees can be planted anywhere)
       const x = tx(i) + ((q % 2) - 0.5) * 4 + (hash(i, j, q * 3 + 1) - 0.5) * 3.4, z = tz(j) + ((q >> 1) - 0.5) * 4 + (hash(i, j, q * 3 + 2) - 0.5) * 3.4, k = kindAt(x, z); this.slots[k].push({ c: Math.floor(i / CHUNK) + Math.floor(j / CHUNK) * Math.ceil(N / CHUNK), t: idx(i, j), q, m: M(x, z, hash(i, j, q + 50)), i, j, ox: x - tx(i), oz: z - tz(j) });
     }
+    { const NCq = Math.ceil(N / CHUNK); this.slotBy = {}; for (const k of ["spruce", "oak"]) { const by = this.slotBy[k] = Array.from({ length: NCq * NCq }, () => []); for (const sl of this.slots[k]) by[sl.c].push(sl); } }
     // the woods in squares of sixteen plots: a square out of sight is not drawn at all, and one a long way off is drawn in few strokes and casts no shadow
     const NC = Math.ceil(N / CHUNK), ball = c => new THREE.Sphere(new V3((c % NC + 0.5) * CHUNK * TILE - HALF, 8, (Math.floor(c / NC) + 0.5) * CHUNK * TILE - HALF), CHUNK * TILE * 0.72 + 26);
-    this.near = {}; this.chunks = []; for (const k of ["spruce", "oak"]) { const cnt = new Int32Array(NC * NC); for (const sl of this.slots[k]) cnt[sl.c]++; this.near[k] = [];
+    this.plTrees = this.plRoad = this.turfOcc = null; this.near = {}; this.chunks = []; for (const k of ["spruce", "oak"]) { const cnt = new Int32Array(NC * NC); for (const sl of this.slots[k]) cnt[sl.c]++; this.near[k] = [];
       for (let c = 0; c < NC * NC; c++) { if (!cnt[c]) { this.near[k].push(null); continue; } const im = new THREE.InstancedMesh(this.treeGeo[k][0], this.treeMat[k][0], cnt[c]); im.customDepthMaterial = this.treeMat[k][1]; im.castShadow = true; im.receiveShadow = true; im.boundingSphere = ball(c); im.userData = { k, tree: 1 }; this.near[k].push(im); this.chunks.push(im); grp.add(im); } }
     // and the country beyond, which nobody fells
     const far = { spruce: [], oak: [] };
@@ -330,20 +331,30 @@ export class World {
     this.placeTrees();
   }
   // long grass, wild flowers and scrub, wherever nothing has been built
-  placeTurf() {
-    const s = this.sim, L = this.land, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), p = new V3(), k = new V3(), NC = Math.ceil(N / CHUNK), nT = new Int32Array(NC * NC), nB = new Int32Array(NC * NC);
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      if (s.grid[idx(i, j)] || s.isWater(i, j)) continue; const thick = fbmish(i, j), ch = Math.floor(i / CHUNK) + Math.floor(j / CHUNK) * NC;
-      for (let c = 0; c < 4; c++) { const h = hash(i, j, 90 + c); if (h > 0.25 + thick * 0.75) continue; p.set(tx(i) + (hash(i, j, 94 + c) - 0.5) * 7.6, 0, tz(j) + (hash(i, j, 98 + c) - 0.5) * 7.6); p.y = L.height(p.x, p.z); if (p.y < 0.5) continue; k.setScalar(0.7 + h * 1.3); this.turf[ch].setMatrixAt(nT[ch]++, m.compose(p, q.setFromAxisAngle(up, h * 60), k)); }
-      const h = hash(i, j, 71); if (thick > 0.62 && h < (thick - 0.6) * 0.8) { p.set(tx(i) + (hash(i, j, 72) - 0.5) * 5, 0, tz(j) + (hash(i, j, 73) - 0.5) * 5); const z = 0.24 + hash(i, j, 74) * 0.24; p.y = L.height(p.x, p.z) - 3.5 * z; if (p.y + 3.5 * z < 0.6) continue; k.set(z * 1.15, z, z * 1.15); this.bush[ch].setMatrixAt(nB[ch]++, m.compose(p, q.setFromAxisAngle(up, h * 99), k)); }
-    }
-    for (let c = 0; c < NC * NC; c++) { this.turf[c].count = nT[c]; this.bush[c].count = nB[c]; this.turf[c].instanceMatrix.needsUpdate = this.bush[c].instanceMatrix.needsUpdate = true; }
+  placeTurf() {       // (only the squares where a plot has been taken or given back since they were last set out)
+    const s = this.sim, L = this.land, m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new V3(0, 1, 0), p = new V3(), k = new V3(), NC = Math.ceil(N / CHUNK);
+    const occ = new Uint8Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) occ[idx(i, j)] = s.grid[idx(i, j)] || s.isWater(i, j) ? 1 : 0;
+    const was = this.turfOcc; this.turfOcc = occ;
+    for (let c = 0; c < NC * NC; c++) { const ci = c % NC, cj = (c - ci) / NC, i1 = Math.min(N, (ci + 1) * CHUNK), j1 = Math.min(N, (cj + 1) * CHUNK);
+      if (was) { let same = true; for (let j = cj * CHUNK; j < j1 && same; j++) for (let i = ci * CHUNK; i < i1; i++) if (occ[idx(i, j)] !== was[idx(i, j)]) { same = false; break; } if (same) continue; }
+      let nT = 0, nB = 0; const T = this.turf[c], B = this.bush[c];
+      for (let j = cj * CHUNK; j < j1; j++) for (let i = ci * CHUNK; i < i1; i++) {
+        if (occ[idx(i, j)]) continue; const thick = fbmish(i, j);
+        for (let e = 0; e < 4; e++) { const h = hash(i, j, 90 + e); if (h > 0.25 + thick * 0.75) continue; p.set(tx(i) + (hash(i, j, 94 + e) - 0.5) * 7.6, 0, tz(j) + (hash(i, j, 98 + e) - 0.5) * 7.6); p.y = L.height(p.x, p.z); if (p.y < 0.5) continue; k.setScalar(0.7 + h * 1.3); T.setMatrixAt(nT++, m.compose(p, q.setFromAxisAngle(up, h * 60), k)); }
+        const h = hash(i, j, 71); if (thick > 0.62 && h < (thick - 0.6) * 0.8) { p.set(tx(i) + (hash(i, j, 72) - 0.5) * 5, 0, tz(j) + (hash(i, j, 73) - 0.5) * 5); const z = 0.24 + hash(i, j, 74) * 0.24; p.y = L.height(p.x, p.z) - 3.5 * z; if (p.y + 3.5 * z < 0.6) continue; k.set(z * 1.15, z, z * 1.15); B.setMatrixAt(nB++, m.compose(p, q.setFromAxisAngle(up, h * 99), k)); }
+      }
+      T.count = nT; B.count = nB; T.instanceMatrix.needsUpdate = B.instanceMatrix.needsUpdate = true; }
   }
   // each square of the woods drawn as its distance deserves
   treeLod() { const cam = this.cam.position; for (const im of this.chunks || []) { const b = im.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z, cam.y * 0.5) - b.radius * 0.6, u = im.userData; if (u.tree) { const far = d > 240; im.geometry = this.treeGeo[u.k][far ? 1 : 0]; im.castShadow = d < 420; } else if (u.grass) im.visible = d < 300; else { im.visible = d < 520; im.castShadow = d < 260; } } }
-  placeTrees() {
-    const S = this.sim, t = S.trees; for (const k of ["spruce", "oak"]) { const L = this.near[k], n = new Int32Array(L.length); for (const s of this.slots[k]) if (s.q < t[s.t] && !(Math.abs(s.ox) > 2.1 && S.isRoad(s.i + Math.sign(s.ox), s.j)) && !(Math.abs(s.oz) > 2.1 && S.isRoad(s.i, s.j + Math.sign(s.oz)))) L[s.c].setMatrixAt(n[s.c]++, s.m); L.forEach((im, c) => { if (im) { im.count = n[c]; im.instanceMatrix.needsUpdate = true; } }); }
+  placeTrees() {       // (only the squares of woods where a tree or a street beside one has changed since they were last set out)
+    const S = this.sim, t = S.trees, NC = Math.ceil(N / CHUNK), n2 = N * N, rd = new Uint8Array(n2); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) rd[j * N + i] = S.isRoad(i, j) ? 1 : 0;
+    const R = (i, j) => i >= 0 && j >= 0 && i < N && j < N && rd[j * N + i] === 1, wt = this.plTrees, wr = this.plRoad; let only = null; if (wt && wt.length === n2) { only = new Set(); const mark = (i, j) => { if (i >= 0 && j >= 0 && i < N && j < N) only.add(Math.floor(i / CHUNK) + Math.floor(j / CHUNK) * NC); }; for (let k = 0; k < n2; k++) { const i = k % N, j = (k - i) / N; if (t[k] !== wt[k]) mark(i, j); if (rd[k] !== wr[k]) { mark(i, j); mark(i - 1, j); mark(i + 1, j); mark(i, j - 1); mark(i, j + 1); } } }
+    this.plTrees = t.slice(); this.plRoad = rd; if (only && !only.size) return;
+    for (const k of ["spruce", "oak"]) { const L = this.near[k], by = this.slotBy[k]; for (let c = 0; c < L.length; c++) { const im = L[c]; if (!im || only && !only.has(c)) continue; let n = 0; for (const s of by[c]) if (s.q < t[s.t] && !(Math.abs(s.ox) > 2.1 && R(s.i + Math.sign(s.ox), s.j)) && !(Math.abs(s.oz) > 2.1 && R(s.i, s.j + Math.sign(s.oz)))) im.setMatrixAt(n++, s.m); im.count = n; im.instanceMatrix.needsUpdate = true; } }
   }
+  // the woods grew or were thinned and nothing else changed: both of these set out only what differs
+  growTrees() { this.placeTrees(); this.paintMask(); }
 
   // redraw whatever the town's plan says; called when something is built, felled or pulled down
   refresh(all) {
@@ -428,32 +439,43 @@ export class World {
     this.growing();
   }
   paintMask() {
-    const s = this.sim, D = this.maskD, M = this.M, w = N * M; D.fill(0);
-    const rect = (x0, z0, x1, z1, ch, v) => { for (let z = Math.max(0, Math.round(z0 * M)); z < Math.min(w, Math.round(z1 * M)); z++) for (let x = Math.max(0, Math.round(x0 * M)); x < Math.min(w, Math.round(x1 * M)); x++) { const k = (z * w + x) * 4 + ch; if (D[k] < v) D[k] = v; } };
-    // a street bends round a corner, it doesn't turn square
-    const road = (i, j) => { const nb = [[1, 0], [0, 1], [-1, 0], [0, -1]].filter(([a, b]) => s.isRoad(i + a, j + b)), hw = 0.38, bend = nb.length === 2 && nb[0][0] * nb[1][0] + nb[0][1] * nb[1][1] === 0 && !s.isRoad(i + nb[0][0] + nb[1][0], j + nb[0][1] + nb[1][1]), cx = bend ? (nb[0][0] + nb[1][0]) * 0.5 : 0, cz = bend ? (nb[0][1] + nb[1][1]) * 0.5 : 0, sq = [[1, 1], [1, -1], [-1, 1], [-1, -1]].filter(([a, b]) => s.isRoad(i + a, j) && s.isRoad(i, j + b) && s.isRoad(i + a, j + b));
-      for (let v = 0; v < M; v++) for (let u = 0; u < M; u++) { const x = (u + 0.5) / M - 0.5, z = (v + 0.5) / M - 0.5; let d; if (bend) d = Math.abs(Math.hypot(x - cx, z - cz) - 0.5); else { d = Math.hypot(x, z); for (const [a, b] of nb) { const t = Math.max(0, Math.min(0.5, x * a + z * b)); d = Math.min(d, Math.hypot(x - a * t, z - b * t)); }
-        // (four streets round a corner make a square: paved right across, with no grass left in the middle)
-        for (const [a, b] of sq) if (x * a >= 0 && z * b >= 0) d = 0; } if (d < hw) D[((j * M + v) * w + i * M + u) * 4] = Math.min(255, (hw - d) * M * 255); } };
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = idx(i, j); if (s.trees[k]) rect(i, j, i + 1, j + 1, 3, 70 + s.trees[k] * 46); if (s.grid[k] === -1) road(i, j); }
-    // a street from corner to corner: one straight band across the block, as wide as any other street
-    for (const k of s.diag) { const c = k >> 1, i = c % N, j = (c - i) / N, t = k & 1, ax = t ? i + 1.5 : i + 0.5, az = j + 0.5, bx = t ? i + 0.5 : i + 1.5, bz = j + 1.5, hw = 0.38, ex = bx - ax, ez = bz - az;
-      for (let v = j * M; v < (j + 2) * M; v++) for (let u = i * M; u < (i + 2) * M; u++) { const x = (u + 0.5) / M, z = (v + 0.5) / M, q = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / 2)), d = Math.hypot(x - ax - ex * q, z - az - ez * q); if (d < hw) { const g = (v * w + u) * 4, val = Math.min(255, (hw - d) * M * 255); if (D[g] < val) D[g] = val; } } }
-    for (const o of s.b) {
-      if ((o.draft || o.plan)?.g) continue;
-      if (o.kind === "farm") { const fr = o.skew ? (x0, z0, x1, z1, ch, v) => { const cx = o.i + 1.5, cz = o.j + 1.5, c = Math.cos(o.skew), sn = Math.sin(o.skew); for (let z = Math.max(0, Math.round((cz - 2.2) * M)); z < Math.min(w, Math.round((cz + 2.2) * M)); z++) for (let x = Math.max(0, Math.round((cx - 2.2) * M)); x < Math.min(w, Math.round((cx + 2.2) * M)); x++) { const U = (x + 0.5) / M - cx, V = (z + 0.5) / M - cz, lx = cx + U * c - V * sn, lz = cz + U * sn + V * c; if (lx < x0 || lx >= x1 || lz < z0 || lz >= z1) continue; const k = (z * w + x) * 4 + ch; if (D[k] < v) D[k] = v; } } : rect; fr(o.i + 0.15, o.j + 1.15, o.i + 2.85, o.j + 2.9, 1, 255); fr(o.i + 0.2, o.j + 0.1, o.i + 2.8, o.j + 1.05, 2, 170); for (const [fi, fj] of o.fields || []) rect(fi, fj, fi + 1, fj + 1, 1, 255); }
-      else if (o.kind === "cemetery" && !(o.rot % 2)) rect(o.i + 0.88, o.j + 0.1, o.i + 1.12, o.j + 1.95, 2, 190); else if (o.kind === "cemetery") rect(o.i + 0.1, o.j + 0.88, o.i + 1.95, o.j + 1.12, 2, 190);
-      else if (o.kind === "garden") { rect(o.i + 0.1, o.j + 0.8, o.i + 1.9, o.j + 1.2, 2, 200); rect(o.i + 0.8, o.j + 0.1, o.i + 1.2, o.j + 1.9, 2, 200); }
-      else if (o.kind === "house" || o.kind === "church" || o.kind === "infirmary") { const f = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.rot], x = o.i + o.w / 2, z = o.j + o.d / 2; rect(x - 0.32 + f[0] * o.w * 0.35, z - 0.32 + f[1] * o.d * 0.35, x + 0.32 + f[0] * o.w * 0.4, z + 0.32 + f[1] * o.d * 0.4, 2, 190); rect(o.i + 0.1, o.j + 0.1, o.i + o.w - 0.1, o.j + o.d - 0.1, 2, 60); }
-      else rect(o.i + 0.05, o.j + 0.05, o.i + o.w - 0.05, o.j + o.d - 0.05, 2, 235);
-    }
-    // only what changed goes to the card: a tree grown or a house built is a few squares of a very large sheet
-    const A = new Uint32Array(D.buffer), O = this.maskOld; if (!O) { this.maskOld = A.slice(); this.mask.needsUpdate = true; return; }
-    let y0 = -1, y1 = -1, x0 = w, x1 = -1; for (let y = 0, k = 0; y < w; y++) { let f = -1, l = -1; for (let x = 0; x < w; x++, k++) if (A[k] !== O[k]) { if (f < 0) f = x; l = x; } if (f >= 0) { if (y0 < 0) y0 = y; y1 = y; if (f < x0) x0 = f; if (l > x1) x1 = l; } }
-    if (y0 < 0) return; const pw = x1 - x0 + 1, ph = y1 - y0 + 1;
-    if (pw * ph > w * w * 0.4) { O.set(A); this.mask.needsUpdate = true; return; }
-    const sub = new Uint8Array(pw * ph * 4); for (let y = 0; y < ph; y++) { const at = ((y0 + y) * w + x0) * 4; sub.set(D.subarray(at, at + pw * 4), y * pw * 4); O.set(A.subarray((y0 + y) * w + x0, (y0 + y) * w + x0 + pw), (y0 + y) * w + x0); }
-    const part = new THREE.DataTexture(sub, pw, ph); part.needsUpdate = true; this.r.copyTextureToTexture(part, this.mask, null, new THREE.Vector2(x0, y0)); part.dispose();
+    const s = this.sim, D = this.maskD, M = this.M, w = N * M, A = new Uint32Array(D.buffer), n2 = N * N, NC = Math.ceil(N / CHUNK);
+    // one stretch of the sheet, in plots: wiped and painted again from everything that reaches into it
+    const paint = (a0, b0, a1, b1) => {
+      const px0 = a0 * M, pz0 = b0 * M, px1 = a1 * M, pz1 = b1 * M; for (let z = pz0; z < pz1; z++) A.fill(0, z * w + px0, z * w + px1);
+      const rect = (x0, z0, x1, z1, ch, v) => { const za = Math.max(pz0, Math.round(z0 * M)), zb = Math.min(pz1, Math.round(z1 * M)), xa = Math.max(px0, Math.round(x0 * M)), xb = Math.min(px1, Math.round(x1 * M)); for (let z = za; z < zb; z++) for (let x = xa; x < xb; x++) { const k = (z * w + x) * 4 + ch; if (D[k] < v) D[k] = v; } };
+      // a street bends round a corner, it doesn't turn square
+      const road = (i, j) => { const nb = [[1, 0], [0, 1], [-1, 0], [0, -1]].filter(([a, b]) => s.isRoad(i + a, j + b)), hw = 0.38, bend = nb.length === 2 && nb[0][0] * nb[1][0] + nb[0][1] * nb[1][1] === 0 && !s.isRoad(i + nb[0][0] + nb[1][0], j + nb[0][1] + nb[1][1]), cx = bend ? (nb[0][0] + nb[1][0]) * 0.5 : 0, cz = bend ? (nb[0][1] + nb[1][1]) * 0.5 : 0, sq = [[1, 1], [1, -1], [-1, 1], [-1, -1]].filter(([a, b]) => s.isRoad(i + a, j) && s.isRoad(i, j + b) && s.isRoad(i + a, j + b));
+        for (let v = 0; v < M; v++) for (let u = 0; u < M; u++) { const x = (u + 0.5) / M - 0.5, z = (v + 0.5) / M - 0.5; let d; if (bend) d = Math.abs(Math.hypot(x - cx, z - cz) - 0.5); else { d = Math.hypot(x, z); for (const [a, b] of nb) { const t = Math.max(0, Math.min(0.5, x * a + z * b)); d = Math.min(d, Math.hypot(x - a * t, z - b * t)); }
+          // (four streets round a corner make a square: paved right across, with no grass left in the middle)
+          for (const [a, b] of sq) if (x * a >= 0 && z * b >= 0) d = 0; } if (d < hw) D[((j * M + v) * w + i * M + u) * 4] = Math.min(255, (hw - d) * M * 255); } };
+      for (let j = b0; j < b1; j++) for (let i = a0; i < a1; i++) { const k = idx(i, j); if (s.trees[k]) { const v = (70 + s.trees[k] * 46) << 24 >>> 0; for (let z = j * M; z < (j + 1) * M; z++) A.fill(v, z * w + i * M, z * w + (i + 1) * M); } if (s.grid[k] === -1) road(i, j); }
+      // a street from corner to corner: one straight band across the block, as wide as any other street
+      for (const k of s.diag) { const c = k >> 1, i = c % N, j = (c - i) / N, t = k & 1, ax = t ? i + 1.5 : i + 0.5, az = j + 0.5, bx = t ? i + 0.5 : i + 1.5, bz = j + 1.5, hw = 0.38, ex = bx - ax, ez = bz - az;
+        for (let v = Math.max(pz0, j * M); v < Math.min(pz1, (j + 2) * M); v++) for (let u = Math.max(px0, i * M); u < Math.min(px1, (i + 2) * M); u++) { const x = (u + 0.5) / M, z = (v + 0.5) / M, q = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / 2)), d = Math.hypot(x - ax - ex * q, z - az - ez * q); if (d < hw) { const g = (v * w + u) * 4, val = Math.min(255, (hw - d) * M * 255); if (D[g] < val) D[g] = val; } } }
+      for (const o of s.b) {
+        if ((o.draft || o.plan)?.g) continue;
+        if (o.kind === "farm") { const fr = o.skew ? (x0, z0, x1, z1, ch, v) => { const cx = o.i + 1.5, cz = o.j + 1.5, c = Math.cos(o.skew), sn = Math.sin(o.skew); for (let z = Math.max(pz0, Math.round((cz - 2.2) * M)); z < Math.min(pz1, Math.round((cz + 2.2) * M)); z++) for (let x = Math.max(px0, Math.round((cx - 2.2) * M)); x < Math.min(px1, Math.round((cx + 2.2) * M)); x++) { const U = (x + 0.5) / M - cx, V = (z + 0.5) / M - cz, lx = cx + U * c - V * sn, lz = cz + U * sn + V * c; if (lx < x0 || lx >= x1 || lz < z0 || lz >= z1) continue; const k = (z * w + x) * 4 + ch; if (D[k] < v) D[k] = v; } } : rect; fr(o.i + 0.15, o.j + 1.15, o.i + 2.85, o.j + 2.9, 1, 255); fr(o.i + 0.2, o.j + 0.1, o.i + 2.8, o.j + 1.05, 2, 170); for (const [fi, fj] of o.fields || []) rect(fi, fj, fi + 1, fj + 1, 1, 255); }
+        else if (o.kind === "cemetery" && !(o.rot % 2)) rect(o.i + 0.88, o.j + 0.1, o.i + 1.12, o.j + 1.95, 2, 190); else if (o.kind === "cemetery") rect(o.i + 0.1, o.j + 0.88, o.i + 1.95, o.j + 1.12, 2, 190);
+        else if (o.kind === "garden") { rect(o.i + 0.1, o.j + 0.8, o.i + 1.9, o.j + 1.2, 2, 200); rect(o.i + 0.8, o.j + 0.1, o.i + 1.2, o.j + 1.9, 2, 200); }
+        else if (o.kind === "house" || o.kind === "church" || o.kind === "infirmary") { const f = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.rot], x = o.i + o.w / 2, z = o.j + o.d / 2; rect(x - 0.32 + f[0] * o.w * 0.35, z - 0.32 + f[1] * o.d * 0.35, x + 0.32 + f[0] * o.w * 0.4, z + 0.32 + f[1] * o.d * 0.4, 2, 190); rect(o.i + 0.1, o.j + 0.1, o.i + o.w - 0.1, o.j + o.d - 0.1, 2, 60); }
+        else rect(o.i + 0.05, o.j + 0.05, o.i + o.w - 0.05, o.j + o.d - 0.05, 2, 235);
+      }
+    };
+    // what the sheet was painted from last time, so that only the plots that differ are painted again and sent to the card: a tree grown or a house built is a few squares of a very large sheet
+    const rd = new Uint8Array(n2); for (let k = 0; k < n2; k++) rd[k] = s.grid[k] === -1 ? 1 : 0;
+    const sig = new Map(), rects = new Map(); for (const o of s.b) { sig.set(o, [o.kind, o.i, o.j, o.w, o.d, o.rot, o.skew || 0, (o.draft || o.plan)?.g ? 1 : 0, (o.fields || []).join(";")].join(",")); rects.set(o, [[o.i - 1, o.j - 1, o.i + Math.max(o.w || 1, 3) + 1, o.j + Math.max(o.d || 1, 3) + 1], ...(o.fields || []).map(([fi, fj]) => [fi, fj, fi + 1, fj + 1])]); }
+    const was = this.maskSrc; this.maskSrc = { t: s.trees.slice(), rd, diag: new Set(s.diag), sig, rects };
+    if (!was || was.t.length !== n2) { paint(0, 0, N, N); this.mask.needsUpdate = true; return; }
+    const dirty = new Uint8Array(n2), mark = (x0, z0, x1, z1) => { for (let j = Math.max(0, z0); j < Math.min(N, z1); j++) for (let i = Math.max(0, x0); i < Math.min(N, x1); i++) dirty[j * N + i] = 1; }, dg = k => { const c = k >> 1, i = c % N, j = (c - i) / N; mark(i, j, i + 2, j + 2); };
+    for (let k = 0; k < n2; k++) { if (s.trees[k] !== was.t[k]) dirty[k] = 1; if (rd[k] !== was.rd[k]) { const i = k % N, j = (k - i) / N; mark(i - 1, j - 1, i + 2, j + 2); } }
+    for (const k of s.diag) if (!was.diag.has(k)) dg(k); for (const k of was.diag) if (!s.diag.has(k)) dg(k);
+    for (const [o, g] of sig) if (was.sig.get(o) !== g) { for (const q of rects.get(o)) mark(...q); for (const q of was.rects.get(o) || []) mark(...q); }
+    for (const o of was.sig.keys()) if (!sig.has(o)) for (const q of was.rects.get(o)) mark(...q);
+    const bb = new Map(); let cnt = 0; for (let k = 0; k < n2; k++) if (dirty[k]) { cnt++; const i = k % N, j = (k - i) / N, c = Math.floor(i / CHUNK) + Math.floor(j / CHUNK) * NC, b = bb.get(c); if (!b) bb.set(c, [i, j, i + 1, j + 1]); else { if (i < b[0]) b[0] = i; if (j < b[1]) b[1] = j; if (i >= b[2]) b[2] = i + 1; if (j >= b[3]) b[3] = j + 1; } }
+    if (!cnt) return; if (cnt > n2 * 0.3) { paint(0, 0, N, N); this.mask.needsUpdate = true; return; }
+    for (const [a0, b0, a1, b1] of bb.values()) { paint(a0, b0, a1, b1); const pw = (a1 - a0) * M, ph = (b1 - b0) * M, sub = new Uint8Array(pw * ph * 4); for (let y = 0; y < ph; y++) { const at = ((b0 * M + y) * w + a0 * M) * 4; sub.set(D.subarray(at, at + pw * 4), y * pw * 4); }
+      const part = new THREE.DataTexture(sub, pw, ph); part.needsUpdate = true; this.r.copyTextureToTexture(part, this.mask, null, new THREE.Vector2(a0 * M, b0 * M)); part.dispose(); }
   }
   buildRail() {
     const g = this.rail = new THREE.Group(), y = this.land.height(0, RAIL_Z), W = 1900, box = (w, h, d, c, z, yy) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, metalness: c === 0x77746d ? 0.6 : 0 })); m.position.set(0, yy, z); m.receiveShadow = true; g.add(m); };

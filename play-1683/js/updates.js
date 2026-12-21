@@ -1,5 +1,11 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.30", "Large maps no longer stall when you build", [
+    "On a large map every building put up or pulled down stopped the game for about a tenth of a second, and a night of the woods growing did the same. The ground, the long grass and the woods now redo only the few plots that changed, which takes under a hundredth. The picture is the same, checked pixel for pixel.",
+    "Smaller maps gain too: the same work takes about half as long as it did.",
+    "Ships that are out of sight are no longer drawn.",
+    "The game also uses less memory on a large map.",
+  ]],
   ["Version 0.29", "The freeze after a fight is fixed, bastions, and a smoother town", [
     "The picture freezing while the buttons still worked: found it. Once a fight ended, the battle code hit an error on every frame and nothing was drawn again. That was my mistake, and it is fixed. If anything of the kind ever goes wrong again, the town keeps being drawn.",
     "A block of wall is now a real bastion. Build walls two or more deep and the squares between them are filled to the walk and paved, with battlements only round the outside.",
