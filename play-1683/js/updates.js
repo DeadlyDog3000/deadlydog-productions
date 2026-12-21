@@ -1,5 +1,9 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.34", "Paid-off soldiers stop showing in the daily figure", [
+    "The thalers-a-day figure at the top now counts soldiers' pay from the men you have today. Before, it went on showing the pay of men already paid off, and the cost of arming new recruits, for three days afterwards, as if the town were still losing that money every day.",
+    "The books list the one-off cost of arming recruits on its own line, apart from their daily pay.",
+  ]],
   ["Version 0.33", "A bigger town eats more, and soldiers mind the houses", [
     "A growing town wants more a head: more bread, more winter fuel, more goods. A village of a hundred eats a quarter more than it did, and a town of six hundred eats two and a half times the old ration, so farms have to keep pace with the streets.",
     "Corn no longer keeps for ever. Whatever lies in store beyond two years of bread is lost to rats, weevils and damp, a tenth of it each season. The food figure at the top tells you how many seasons the store will last.",

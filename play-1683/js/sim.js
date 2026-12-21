@@ -536,7 +536,7 @@ export class Sim {
   keep() { let keep = CHEAP * this.bridges * 2 / TURNS; for (const o of this.b) keep += this.keepOne(o); return keep * this.diff().keep; }
   diff() { return HARD[this.hard] || HARD.fair; }
   // yesterday's money in and out, leaving aside what was spent on building and one-off windfalls
-  daily() { const ps = this.books.slice(-3); if (!ps.length) { const out = this.keep() / 3; return { inc: 0, out, net: -out, guess: true }; } let inc = 0, out = 0; for (const p of ps) for (const k in p) if (k !== "building" && k !== "events") p[k] > 0 ? inc += p[k] : out -= p[k]; inc /= ps.length; out /= ps.length; return { inc, out, net: inc - out }; }      // (over three days, since the upkeep falls on one of them)
+  daily() { const ps = this.books.slice(-3); if (!ps.length) { const out = this.keep() / 3; return { inc: 0, out, net: -out, guess: true }; } let inc = 0, out = 0; for (const p of ps) for (const k in p) if (k !== "building" && k !== "events" && k !== "arming soldiers" && k !== "soldiers") p[k] > 0 ? inc += p[k] : out -= p[k]; inc /= ps.length; out /= ps.length; out += (this.troops || 0) * PAY; return { inc, out, net: inc - out }; }      // (over three days, since the upkeep falls on one of them)
   ledger() {
     const t = {}; for (const p of this.books.slice(-TURNS)) for (const k in p) t[k] = (t[k] || 0) + p[k];
     return t;
@@ -784,7 +784,7 @@ export class Sim {
     if (!this.barracks()) return this.whyNot = "Build a barracks first: soldiers need quarters.", false;
     n = Math.min(n, this.troopsMax() - this.troops); if (n <= 0) return this.whyNot = this.troops >= this.barracks() * 40 ? "The barracks are full: forty men to each." : "A town can keep one in five under arms, and no more.", false;
     const c = n * ARM; if (!this.afford(c)) return false;
-    this.troops += n; this.gold -= c; this.book("soldiers", -c); this.dirty = true; return n;
+    this.troops += n; this.gold -= c; this.book("arming soldiers", -c); this.dirty = true; return n;
   }
   arms1(R) {
     const pop = this.pop;
