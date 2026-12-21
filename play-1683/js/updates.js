@@ -1,5 +1,14 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.32", "A newspaper office, and the town goes on past 1900", [
+    "A newspaper office can be built (Administrative). Homes in its reach are better contented, and it has work for five.",
+    "With an office in the town, the paper is a real one: written articles with what people said about the news, a leader that takes the council to task for whatever the town truly lacks, a letter from somebody who lives here, the market in words, notices and advertisements of the age, and now and then news from abroad in the year it happened.",
+    "Every issue carries a picture of the town itself: the scene of the day's news, the town hall, the church, the market, or the whole place from a hill. Until 1840 it is a painting. After that it is a photograph, soft and dark at the edges at first, and printed through a screen of dots by the 1880s.",
+    "Without an office the town still gets the crier's sheet of figures, as before.",
+    "The game no longer ends in 1900. The bells ring, the reckoning is read out, and the town is still yours: the calendar stays at 1900 and everything else goes on, people growing up and growing old, wars and raids included.",
+    "People take work that is a long way from home when there is nothing nearer. Before, when a town had fewer hands than places, the nearest masters took everybody and a farm or works farther out stood empty until a house was sent there by hand. Now every place gets its share. A place you have sent a house to still keeps all its places open.",
+    "Nearly seventy new conversations in the street: about the weather, the pump, the collector, the paper, the train, coffee, cameras, and each other.",
+  ]],
   ["Version 0.31", "Drawbridges, bucket lines and the clothes of the 1680s", [
     "Bridges are taller. The roadway climbs from either bank to a hump in the middle, up to six and a half metres over a wide river, on longer piles and piers.",
     "A merchantman's masts stand higher than any bridge a cart could climb, so the middle of a bridge over the fairway is a drawbridge: a timber gate, balance beams with a box of stones at their heels, and chains down to the roadway. The keeper rings a hand bell, the two halves are hauled up, the ship goes through and they come down again, with the timber creaking and a thud as they seat.",

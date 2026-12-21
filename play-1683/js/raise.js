@@ -71,6 +71,9 @@ function tradeDoor(kind, q, dw, dh, y) {
   else if (kind === "granary") { q.trim(dw + 0.9, dh + 0.3, 0.1, 0x33271e, S.wood, 0, y, 0.12); for (const h of [0.5, 1.7]) q.trim(dw + 0.9, 0.08, 0.04, IRON, S.plain, 0, y + h, 0.2); for (const [u, h] of [[0, 0], [0.62, 0], [0.3, 0.34]]) q.box(0.6, 0.36, 0.46, SACK, S.plain, side + 1 + u, y + h, 0.42); }
   else if (kind === "school") { q.box(0.95, 0.75, 0.06, 0x2a2622, S.wood, side + 0.7, y + 1.1, 0.06); q.box(1.05, 0.06, 0.08, OAK, S.wood, side + 0.7, y + 1.85, 0.06); lamp(-1); }
   else if (kind === "infirmary") { lamp(); lamp(-1); }
+  // the newspaper office: its sign, yesterday's sheets pegged to a board by the door, and bundles tied for the carrier
+  else if (kind === "press") { sign(0x2a2622, 0xe6dfcb); lamp(); q.box(1.6, 1.1, 0.06, 0x3a2c20, S.wood, side + 1.05, y + 0.9, 0.06); for (const u of [-0.5, 0, 0.5]) for (const h of [0.08, 0.58]) q.box(0.38, 0.44, 0.03, 0xe6dfcb, S.plain, side + 1.05 + u, y + 0.93 + h, 0.1);
+    for (const [u, n] of [[0.85, 3], [1.5, 2]]) for (let k = 0; k < n; k++) { q.box(0.52, 0.2, 0.38, 0xe6dfcb, S.plain, -side - u, y + k * 0.21, 0.5); q.box(0.07, 0.21, 0.4, 0x7a6a4c, S.plain, -side - u, y + k * 0.21, 0.5); } }
 }
 function tradeRoof(kind, b, st, cx, ty, cz, flat, front) {
   const cap = (r, h, y, c, n = 4) => b.add(new THREE.ConeGeometry(r, h, n).rotateY(Math.PI / n), c, S.roof, cx, y + h / 2, cz), BRONZE = 0xb08a45;

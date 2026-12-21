@@ -188,7 +188,7 @@ const NATURAL = {
   6: [[0, 0x74412f, 0x6a3a2c, 0x83503a, 0x5f3a30, 0x8c7a56, 0x7a4a38], [0, 0x4d545c, 0x3f454c, 0x565a5f], [0, 0x231d19, 0x3a2f28]],
   7: [[0, 0x9a7a52, 0xb08f63, 0x8c6f4c, 0xb59a72, 0xc2a67c, 0xd2c3a2, 0xa88560], [0, 0x8a774c, 0x77704f, 0x9a8a58, 0x857c5a], [0, 0x5e4a36, 0x77746c, 0x3b2a1e]],
 };
-const styleOf = (name, o) => name.startsWith("P|") ? (o.sheets ? 0 : +name.split("|")[2] || 0) : name.startsWith("farm_") ? (name.startsWith("farm_3") ? 3 : 1) : name === "school_0" ? 2 : name === "school_1" ? 5 : 0;
+const styleOf = (name, o) => name.startsWith("P|") ? (o.sheets ? 0 : +name.split("|")[2] || 0) : name.startsWith("farm_") ? (name.startsWith("farm_3") ? 3 : 1) : name === "school_0" || name === "press_0" ? 2 : name === "school_1" || name === "press_1" ? 5 : 0;
 const natural = (name, o, k) => { const st = styleOf(name, o), P = NATURAL[st]; if (!P || !o || o.i === undefined) return 0; if (name.startsWith("P|") && name.split("|")[3].length > 1) { const nm = name.split("|"); if (+nm[5] >= 2 || !["england", "france", "austria"].includes(nm[3].replace(/^s/, ""))) return 0; } if (!k && name.startsWith("P|") && (st === 1 && name.endsWith("|4") || st === 2 && name.endsWith("|3"))) return 0; const L = P[k]; return L[Math.floor(hash(o.i * 3 + k, o.j * 5 + k * 7, 41 + k * 13) * L.length) % L.length]; };
 const roofOf = o => o.kind === "wall" ? 5.6 : o.kind === "farm" ? 9 : o.kind === "church" ? 15 : tallOf(o) + 2.5;      // (with the roof on)
 // a point of a farm laid out on the grid, turned with the farm when it stands square to a slanting street
@@ -1223,6 +1223,13 @@ export class World {
     const F = this.pf; for (let i = 0; i < F.n; i++) { const p = F.v[i]; p.t += dt; const t = p.t / p.life; if (t < 1) { if (p.drag) { const f = Math.exp(-p.drag * dt); p.x *= f; p.z *= f; p.y = p.up + (p.y - p.up) * f; } F.p[i * 3] += p.x * dt; F.p[i * 3 + 1] += p.y * dt; F.p[i * 3 + 2] += p.z * dt; } F.a[i * 2] = p.s * (1 + t * 2); F.a[i * 2 + 1] = t < 1 ? p.a * (1 - t) + (p.dark ? 2 : 0) : 0; } this.puffM.geometry.attributes.position.needsUpdate = this.puffM.geometry.attributes.aS.needsUpdate = true;
     { const sm = this.r.shadowMap; sm.autoUpdate = false; this.shN = (this.shN || 0) + 1; if (this.shN % 3 === 0 || this.shN < 4) sm.needsUpdate = true; }
     this.post.render(this.scene, c, U.uNight.value, U.uTime.value, this.dir, up01(this.sun.intensity));
+  }
+  // a still of the town from somewhere else than where the player is looking, for the paper: drawn once in daylight and handed back as a small canvas
+  shoot(pose, day = 0.36, W = 420, H = 280) {
+    const v = this.view, w = this.want, kv = { ...v }, kw = { ...w }, drop = this.drop, paused = this.paused, noon = this.noon; let out = null; Object.assign(v, pose); Object.assign(w, pose); this.drop = 0; this.paused = true; this.noon = 0;
+    const hid = []; this.scene.traverse(o => { if (o.visible && (o.isPoints || o.isSprite || o.isLine) && o.material && o.material.depthTest === false) { o.visible = false; hid.push(o); } });      // (no pins, markers or strings in a picture)
+    try { this.frame(0, day, 1); const c = this.r.domElement, k = document.createElement("canvas"); k.width = W; k.height = H; const s = Math.min(c.width / W, c.height / H), sw = W * s, sh = H * s; k.getContext("2d").drawImage(c, (c.width - sw) / 2, (c.height - sh) / 2 + sh * 0.04, sw, sh * 0.96, 0, 0, W, H); out = k; } catch {}
+    Object.assign(v, kv); Object.assign(w, kw); for (const o of hid) o.visible = true; this.drop = drop; this.paused = paused; this.noon = noon; return out;
   }
   trains(dt) {
     if (!this.rail) return; const T = this.train, st = this.sim.b.find(b => b.kind === "station"); this.trainT -= dt; if (this.trainT > 0) return; T.visible = true;

@@ -126,6 +126,27 @@ function monument() {
   for (const [x, z, w, d] of [[0, -1.95, 3.9, 0.04], [0, 1.95, 3.9, 0.04], [-1.95, 0, 0.04, 3.9], [1.95, 0, 0.04, 3.9]]) b.box(w, 0.04, d, IRON, S.plain, x, 0.8, z);
   return b.done();
 }
+// the newspaper office: a shop front with the day's sheets hung in the window, a sign over the door, bundles tied for the carrier and a handcart; later, brick, a painted fascia and the tall flue of a steam press
+function press(late) {
+  const b = new Builder(), w = 5.2, d = 4.6, h = late ? 6.3 : 5.3, Z = -0.9, wall = late ? BRICK : CREAM, ws = late ? S.brick : S.plaster, DK = 0x4c3926, trim = late ? 0xd9d2c0 : 0x6b5238, F = Z + d / 2, PAPER = 0xe6dfcb, INK = 0x24211e;
+  b.box(w + 0.3, 0.3, d + 0.3, 0x8d8371, S.stone, 0, 0, Z); b.box(w, h, d, wall, ws, 0, 0.3, Z);
+  if (late) { b.box(w + 0.12, 0.2, 0.14, 0xd9d2c0, S.stone, 0, h + 0.12, F + 0.02); b.box(w - 0.2, 0.6, 0.1, 0x23382c, S.wood, 0, 2.95, F + 0.05); for (const y of [3.04, 3.42]) b.box(w - 0.6, 0.04, 0.03, 0xb08d3c, S.plain, 0, y, F + 0.1); }
+  else { for (const x of [-w / 2 + 0.09, -1.05, w / 2 - 0.09]) b.box(0.17, h, 0.07, DK, S.wood, x, 0.3, F + 0.02); b.box(w, 0.2, 0.09, DK, S.wood, 0, 3.0, F + 0.03); b.box(w, 0.16, 0.07, DK, S.wood, 0, h + 0.14, F + 0.02); }
+  b.roof(w, d, late ? 1.9 : 2.7, late ? SLATE : 0x8d4a36, S.roof, 0, h + 0.3, Z, { over: 0.4, gable: wall, gsurf: ws });
+  // the door, and the window with the sheets pegged up in it
+  b.box(1.0, 2.1, 0.14, DK, S.wood, -1.8, 0.3, F + 0.05); b.box(1.3, 0.14, 0.5, 0x8d8371, S.stone, -1.8, 0.16, F + 0.3);
+  b.box(2.9, 1.75, 0.1, INK, S.glass, 0.85, 0.95, F + 0.02); for (const y of [0.83, 2.7]) b.box(3.1, 0.13, 0.2, trim, S.wood, 0.85, y, F + 0.05); for (const x of [-0.62, 0.85, 2.32]) b.box(0.09, 1.75, 0.13, trim, S.wood, x, 0.95, F + 0.05);
+  for (const x of [-0.25, 0.42, 1.28, 1.95]) for (const y of [1.08, 1.82]) b.box(0.44, 0.58, 0.02, PAPER, S.plain, x, y, F + 0.085);
+  b.windows(3, 3.6, late ? 3.95 : 3.55, F + 0.03, { ww: 0.62, wh: 1.25, frame: trim }); b.windows(2, 2.4, 1.4, Z - d / 2 - 0.03, { ww: 0.62, wh: 1.4, frame: trim, face: -1 });
+  // the sign hung out over the door on an iron bracket
+  b.box(0.05, 0.05, 1.0, IRON, S.plain, -1.8, 3.3, F + 0.5); b.box(0.05, 0.62, 0.72, DK, S.wood, -1.8, 2.6, F + 0.6); b.box(0.07, 0.4, 0.5, PAPER, S.plain, -1.8, 2.71, F + 0.6);
+  // bundles for the carrier, and the handcart they go out on
+  for (const [x, z, n] of [[-0.4, 0.75, 3], [0.2, 0.8, 2]]) for (let k = 0; k < n; k++) { b.box(0.5, 0.2, 0.36, PAPER, S.plain, x, 0.3 + k * 0.21, F + z, k * 0.2); b.box(0.06, 0.21, 0.38, 0x7a6a4c, S.plain, x, 0.3 + k * 0.21, F + z, k * 0.2); }
+  b.box(1.15, 0.1, 0.72, 0x6b5238, S.wood, 1.9, 0.62, F + 0.95); for (const z of [0.6, 1.3]) b.box(1.15, 0.26, 0.05, 0x6b5238, S.wood, 1.9, 0.7, F + z); for (const z of [0.52, 1.38]) b.add(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 12).rotateX(Math.PI / 2), 0x3b2e24, S.wood, 1.9, 0.36, F + z);
+  for (const z of [0.66, 1.24]) b.box(0.9, 0.05, 0.05, 0x3b2e24, S.wood, 2.9, 0.7, F + z); b.box(0.06, 0.6, 0.06, 0x3b2e24, S.wood, 1.5, 0.02, F + 0.95); b.box(0.7, 0.24, 0.5, PAPER, S.plain, 1.85, 0.72, F + 0.95);
+  if (late) b.stack(4.6, 0x74412f, 1.9, h - 1.2, Z - 1.5, 0.7, 0.7); else b.stack(1.7, 0x8a7a68, 1.7, h + 1.2, Z - 0.5, 0.55, 0.3);
+  return b.done();
+}
 function school(late) {
   const b = new Builder(), w = 5.6, d = 4.4, h = 3.3, Z = -1.0, wall = late ? BRICK : CREAM, ws = late ? S.brick : S.plaster, TAR = 0x3b2e24, trim = late ? 0xd9d2c0 : 0x6b5238;
   b.box(w + 0.3, 0.3, d + 0.3, 0x8d8371, S.stone, 0, 0, Z); b.box(w, h, d, wall, ws, 0, 0.3, Z);
@@ -401,7 +422,7 @@ export async function loadModels(progress) {
   Object.assign(G, decorShapes()); Object.assign(G, { stables: stables(), granary: granary(), wing_0: wing(false), wing_1: wing(true), rick: rick(), sheaf: sheaf() });
   Object.assign(G, props()); G.fishport = fishport(); G.barracks = barracks();
   { const b = new Builder(); b.cyl(0.105, 0.135, 0.27, 0x5a3f28, S.wood, 0, 0, 0, 10); for (const h of [0.05, 0.2]) b.cyl(0.118 + h * 0.11, 0.12 + h * 0.11, 0.022, 0x2b2a2c, S.plain, 0, h, 0, 10); b.cyl(0.118, 0.118, 0.012, 0x2d4a4c, S.pond, 0, 0.235, 0, 10); b.add(new THREE.TorusGeometry(0.13, 0.009, 4, 10, Math.PI), 0x3a2a1c, S.plain, 0, 0.27, 0); G.bucket = b.done(); }       // a fire bucket: staves, two hoops, a rope handle, water to the brim
-  Object.assign(G, { cemetery: cemetery(), grave: grave(), monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), pier_1: pier(false), pier_3: pier(true), ...drawGear(), loco: loco(), coach: coach(), ...trimmings() });
+  Object.assign(G, { cemetery: cemetery(), grave: grave(), monument: monument(), school_0: school(false), school_1: school(true), press_0: press(false), press_1: press(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), pier_1: pier(false), pier_3: pier(true), ...drawGear(), loco: loco(), coach: coach(), ...trimmings() });
   T0.push(Math.round(performance.now())); await Promise.all([loadFigures(p => progress(1, "Calling in the townsfolk", p)).then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
 }
 
@@ -446,6 +467,7 @@ export function shapesFor(o, hash) {
     case "townhall": return [["townhall_" + u, 0, 0, 0]];
     case "monument": return [["monument", 0, 0, 0]];
     case "school": return [["school_" + (t >= 3 ? 1 : 0), 0, 0, 0]];
+    case "press": return [["press_" + (t >= 3 ? 1 : 0), 0, 0, 0]];
     case "inn": return [["house_" + Math.max(2, Math.min(4, t)), 0, -0.9, 0], ["innyard", 0, 0, 0]];
     case "mill": return [["mill_" + Math.floor(hash(o.i, o.j, 10) * 3) % 3, 0, 0, 0], ["sails", 0, 0, 0]];
     case "brickworks": return [["brickworks_" + Math.max(2, t), -2.6, 0, 0], ["woodshed", 5.6, -1.5, 0]];
