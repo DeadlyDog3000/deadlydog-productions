@@ -45,7 +45,7 @@ export class Battle {
     for (let i = 0; i < add; i++) { const k = list.length, [x, z] = this.slot(side, k, Math.max(n, k + 1), u, col); list.push({ id: (side ? -90000 : -91000) - (this.serial = (this.serial || 0) + 1) % 900, side, x: x - Math.sin(u.a) * (list.length && !side ? 6 : 0), z: z - Math.cos(u.a) * (list.length && !side ? 6 : 0), a: u.a, ph: Math.random() * 9, st: "form", t: rnd(0.5, 4), sw: side ? k % 5 < 2 : false, col: !side && k === 0, seed: Math.random(), rank: 0, v: 0 }); }
   }
   // can this man go straight at that one, with no wall or house between them
-  clear(c, a, e) { const d = Math.hypot(e.x - a.x, e.z - a.z), n = Math.ceil(d / 1.4); for (let k = 1; k < n; k++) { const f = k / n; if (!c.free(a.x + (e.x - a.x) * f, a.z + (e.z - a.z) * f)) return false; } return true; }
+  sees(c, a, e) { const d = Math.hypot(e.x - a.x, e.z - a.z), n = Math.ceil(d / 1.4); for (let k = 1; k < n; k++) { const f = k / n; if (!c.free(a.x + (e.x - a.x) * f, a.z + (e.z - a.z) * f)) return false; } return true; }
   tick(c) {
     const dt = c.dt, O = this.ours, F = this.foes; this.t += dt; const T = this.t;
     if (!c.show) { if (O.length || F.length || this.dead.length) { this.calm += dt; if (this.calm > 1) this.clear(); } this.draw(c); return; } this.calm = 0;
@@ -63,7 +63,7 @@ export class Battle {
         a.rank = rank; let gx = sx, gz = sz, sp = side ? 2.4 : col ? (u.sp || 2.4) * 1.25 : 3, face = u.a, fight = false;
         if (c.melee && enemy.length) {
           if (!a.opp || a.opp.st === "dying") { let best = null, bd = 1e9; for (const e of enemy) { if (e.st === "dying") continue; const d = Math.hypot(e.x - a.x, e.z - a.z) + (e.opp && e.opp !== a ? 5 : 0); if (d < bd) { bd = d; best = e; } } a.opp = best; if (best && !best.opp) best.opp = a; }
-          if (a.opp && c.free && !this.clear(c, a, a.opp)) { a.opp = null; if (!side) { [gx, gz] = this.slot(0, kb++, live.length, u, true); sp = 4.6; } }
+          if (a.opp && c.free && !this.sees(c, a, a.opp)) { a.opp = null; if (!side) { [gx, gz] = this.slot(0, kb++, live.length, u, true); sp = 4.6; } }
           if (a.opp) { const e = a.opp, d = Math.hypot(e.x - a.x, e.z - a.z) || 1; gx = e.x - (e.x - a.x) / d * 1.15; gz = e.z - (e.z - a.z) / d * 1.15; sp = 4.6; face = Math.atan2(e.x - a.x, e.z - a.z); fight = d < 1.7; }
         } else a.opp = null;
         const ex = gx - a.x, ez = gz - a.z, d = Math.hypot(ex, ez); if (d > 5) sp = Math.max(sp, 4.4);

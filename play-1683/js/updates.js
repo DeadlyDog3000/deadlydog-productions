@@ -1,5 +1,15 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.29", "The freeze after a fight is fixed, bastions, and a smoother town", [
+    "The picture freezing while the buttons still worked: found it. Once a fight ended, the battle code hit an error on every frame and nothing was drawn again. That was my mistake, and it is fixed. If anything of the kind ever goes wrong again, the town keeps being drawn.",
+    "A block of wall is now a real bastion. Build walls two or more deep and the squares between them are filled to the walk and paved, with battlements only round the outside.",
+    "Explosions can start fires. A mine under the wall, a blown gate or an accident at the works may set whatever stands close alight, whatever kind of building it is.",
+    "The game no longer hitches every time the town changes. Building, pulling down and the woods growing overnight each cost about a tenth of a second in a big city; now it is a fraction of that.",
+    "Placing a building now goes in steps: pick the building, select its lots (click one, or drag across several), press Confirm, and only then does the drawing board open.",
+    "Nobody talks over you while you are placing something.",
+    "People no longer stop dead when a street is changed under them.",
+    "The app now switches to a new version by itself if it arrives while you are still at the title, and it looks for one every quarter of an hour instead of every six. This part needs the new app from the download page.",
+  ]],
   ["Version 0.28.1", "Farms bring in their corn again", [
     "Farms were working out their harvest and then never putting it in the stores, so however many you had, the town bought its bread. That was my mistake and it is fixed: every farm's corn goes into the granaries at harvest again.",
     "One farm with all its hands feeds about sixty people for the year. If the news says corn was left standing, the farms are short of hands, not of fields.",

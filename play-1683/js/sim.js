@@ -374,10 +374,12 @@ export class Sim {
     if (!this.b.some(o => o.fire)) { this.say("The fire is out", B.lost ? `${B.lost === 1 ? "One building" : B.lost + " buildings"} burned to the ground${B.saved ? `, and ${B.saved} ${B.saved === 1 ? "was" : "were"} saved` : ""}.${B.rain ? " The rain did as much as the buckets." : ""}${B.dead ? ` ${B.dead === 1 ? "One person" : B.dead + " people"} died in it.` : " Everyone got out."}` : B.rain ? "The rain put it out before it took hold. Nothing was lost but a roof or two." : "Nothing was lost but a roof or two.", B.lost ? "bad" : ""); this.blaze = null; }
     this.dirty = true;
   }
+  // an explosion throws fire about it: whatever stands close may catch, of any kind, less readily where the fire engine is near
+  flash(o, reach, p) { if (this.over) return 0; const x = o.i + o.w / 2, z = o.j + o.d / 2; let n = 0; for (const b of this.b.slice()) { if (b === o || b.draft || b.kind === "wall") continue; if (Math.hypot(b.i + b.w / 2 - x, b.j + b.d / 2 - z) <= reach && this.rand() < p * (b.serv?.firehouse ? 0.3 : 1) && this.ignite(b)) n++; } return n; }
   shock(o, big) {
     const mid = o => [o.i + o.w / 2, o.j + o.d / 2], [x, z] = mid(o), r = big ? 3.2 : 1.8, hit = [], lost = []; for (const b of this.b.slice()) { if (b === o || b.draft) continue; const [a, c] = mid(b), d = Math.hypot(a - x, c - z); if (d > r) continue;
-      if (b.kind === "house") { b.shaken = big ? 28 : 12; hit.push(b); if (big && d < 1.7 && !this.over && this.rand() < (b.serv?.firehouse ? 0.08 : 0.3)) lost.push(b); } }
-    for (const b of lost) this.ignite(b);
+      if (b.kind === "house") { b.shaken = big ? 28 : 12; hit.push(b); } }
+    lost.length = this.flash(o, big ? 1.9 : 1.5, big ? 0.3 : 0.12);
     const cost = Math.round(hit.length * (big ? 35 : 12)); if (cost) { this.gold -= cost; this.book("events", -cost); } this.moodShock -= big ? 1.5 + lost.length : 0.4; this.dirty = true;
     return { hit: hit.length, lost: lost.length, cost };
   }
@@ -402,7 +404,7 @@ export class Sim {
         // (a big plot stays square to the grid if turning it would push a corner into a neighbour or the water)
         if (pick >= 0 && o.w + o.d > 2) { const t = pick * Math.PI / 2 + sk, c = Math.cos(t), s = Math.sin(t), swap = pick % 2, hw = (swap ? o.d : o.w) / 2 - 0.12, hd = (swap ? o.w : o.d) / 2 - 0.12; if ([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].some(([u, v]) => { const a = Math.floor(cx + u * c + v * s), b = Math.floor(cz - u * s + v * c); if (!inside(a, b)) return true; const g = this.grid[idx(a, b)]; return g > 0 && g !== o.id || this.isWater(a, b); })) pick = -1; }
         if (pick >= 0) { o.rot = pick; o.skew = sk; } } }
-    for (const o of this.b) if (o.kind === "wall") { o.rot = 0; const w = (a, b) => this.at(o.i + a, o.j + b)?.kind === "wall" || inside(o.i + a, o.j + b) && this.gates.has(idx(o.i + a, o.j + b)) ? 1 : 0; o.join = w(0, -1) | w(1, 0) << 1 | w(0, 1) << 2 | w(-1, 0) << 3; }
+    for (const o of this.b) if (o.kind === "wall") { o.rot = 0; const w = (a, b) => this.at(o.i + a, o.j + b)?.kind === "wall" || inside(o.i + a, o.j + b) && this.gates.has(idx(o.i + a, o.j + b)) ? 1 : 0; o.join = w(0, -1) | w(1, 0) << 1 | w(0, 1) << 2 | w(-1, 0) << 3; const W = (a, b) => this.at(o.i + a, o.j + b)?.kind === "wall", F = (a, b) => W(a, b) && W(a + 1, b) && W(a, b + 1) && W(a + 1, b + 1) ? 1 : 0; o.fill = F(0, 0) | F(-1, 0) << 1 | F(0, -1) << 2 | F(-1, -1) << 3; }
     const mid = o => [o.i + o.w / 2, o.j + o.d / 2];
     const svc = this.b.filter(o => !o.rise && KINDS[o.kind].reach && o.kind !== "woodcutter").map(o => ({ k: o.kind, r: KINDS[o.kind].reach + wider(o), m: mid(o) }));
     const foul = this.b.filter(o => !o.rise && FOUL[o.kind]), work = this.b.filter(o => o.kind !== "house" && jobsOf(o) > 1); this.cap = 0; this.jobs = 0;
@@ -668,7 +670,7 @@ export class Sim {
     this.peakPop = Math.max(this.peakPop, this.pop);
 
     this.rebuild(R); this.chance(R); this.ambitions();
-    for (let k = 0; k < this.trees.length; k++) if (this.trees[k] < this.land.wood[k] && !this.grid[k] && R() < 0.035 * Q) { this.trees[k]++; this.dirty = true; }
+    for (let k = 0; k < this.trees.length; k++) if (this.trees[k] < this.land.wood[k] && !this.grid[k] && R() < 0.035 * Q) { this.trees[k]++; this.grown = true; }
 
     this.books.push(this.page || {}); this.page = {}; if (this.books.length > 14) this.books.shift();
     // the year turns
@@ -803,8 +805,8 @@ export class Sim {
     const r = this.raid, seen = this.foresee(); r.t++;
     // a strong party brings guns: each day they batter down a length or two of the wall on the side they came from (a gate goes the same way)
     if (r.n >= 30 && this.walls()) { const ws = this.b.filter(o => o.kind === "wall"), hh = this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house") || { i: N / 2, j: N / 2, w: 1, d: 1 }, sc = o => o.i * Math.cos(r.a) + o.j * Math.sin(r.a) - 3 * Math.abs(-(o.i - hh.i - hh.w / 2 + 0.5) * Math.sin(r.a) + (o.j - hh.j - hh.d / 2 + 0.5) * Math.cos(r.a)) + R() * 1.5, shots = 1 + (r.n >= 70 ? 1 : 0) + (R() < 0.4 ? 1 : 0); let down = 0; ws.sort((x, y) => sc(y) - sc(x));
-      for (const o of ws.slice(0, shots)) if (R() < 0.75) { this.on("blast", o); this.clear(o.i, o.j, true); down++; }
-      if (!ws.length || R() < 0.25) { let best = -1, bs = -1e9; for (const g of this.gates) { const v = (g % N) * Math.cos(r.a) + Math.floor(g / N) * Math.sin(r.a); if (v > bs) { bs = v; best = g; } } if (best >= 0) { this.on("blast", { i: best % N, j: Math.floor(best / N), w: 1, d: 1 }); this.gates.delete(best); down++; this.dirty = true; } }
+      for (const o of ws.slice(0, shots)) if (R() < 0.75) { this.on("blast", o); r.burnt = (r.burnt || 0) + this.flash(o, 1.6, 0.25); this.clear(o.i, o.j, true); down++; }
+      if (!ws.length || R() < 0.25) { let best = -1, bs = -1e9; for (const g of this.gates) { const v = (g % N) * Math.cos(r.a) + Math.floor(g / N) * Math.sin(r.a); if (v > bs) { bs = v; best = g; } } if (best >= 0) { const at = { i: best % N, j: Math.floor(best / N), w: 1, d: 1 }; this.on("blast", at); r.burnt = (r.burnt || 0) + this.flash(at, 1.6, 0.25); this.gates.delete(best); down++; this.dirty = true; } }
       if (down) { r.breach = (r.breach || 0) + down; if (r.breach === down) this.say("The wall is breached", "The raiders have brought guns up and are battering the wall down, a length at a time. What falls will have to be built again.", "bad"); this.survey(); } }
     const wf = this.walled(), men = this.troops, mil = this.militia(), A = r.n * 1.3;
     // where the soldiers were posted: out on the road the raiders come in by, they meet them before the houses; on the far side of town they come late

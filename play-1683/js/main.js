@@ -78,7 +78,7 @@ function cities(leave) {
   card(el("h2", { textContent: "Historical cities" }), el("p", { textContent: "Already built, as the surveys of the day drew them. They are yours from 1683 on." }), ...Object.entries(CITIES).map(([k, c]) => el("div", { className: "city" }, el("h3", { textContent: `${c.name}, 1683` }), el("p", { textContent: c.text }), el("button", { className: "act main", textContent: `Govern ${c.name}`, onclick: () => leave(() => playCity(k, hard)) }))), el("div", { className: "sets found" }, el("div", { className: "set" }, el("span", { textContent: "Difficulty" }), hseg)), el("div", { className: "two" }, el("button", { className: "act", textContent: "Back", onclick: shutCard })));
 }
 function playCity(k, hard = "fair") { const c = CITIES[k]; if (relay(SMALL, { city: k, hard })) return; shutCard(); const s0 = raise(new Sim(1, 2, c.place), k); s0.hard = hard; s0.gold = Math.round(c.gold * HARD[hard].gold / 5000); town(s0); begin(); Object.assign(world.want, c.view); Object.assign(world.view, world.want); sim.say(`${c.name}, 1683`, "The city is yours as it stands. Its corn comes in by the river, at a price; mind the purse."); }
-function toMenu() { save(); if (ed.o) ed.shut(); playing = false; tool = null; held = 0; hush(); document.body.classList.add("title"); $("#card").hidden = true; $("#why").hidden = true; $("#panel").hidden = true; picked = person = null; backdrop(); menu(); }
+function toMenu() { save(); if (ed.o) ed.shut(); playing = false; tool = null; lotsBar(); held = 0; hush(); document.body.classList.add("title"); $("#card").hidden = true; $("#why").hidden = true; $("#panel").hidden = true; picked = person = null; backdrop(); menu(); }
 // the town behind the title: built in a moment, never played
 // behind the menu: the player's own town as it was left, if there is one; the show town if not
 function backdrop() {
@@ -87,7 +87,7 @@ function backdrop() {
   town(showcase()); Object.assign(world.want, { dist: 118, pitch: 0.27, yaw: 0.9, x: 0, z: -16 });
 }
 // (the app calls this when it has fetched a newer copy of the game)
-window.__updated = () => news({ t: "An update is ready", s: "A newer 1683 has been fetched. It will be there the next time you open the game." });
+window.__updated = () => { if (!playing) return "now"; news({ t: "An update is ready", s: "A newer 1683 has been fetched. It will be there the next time you open the game." }); };        // (still at the title: the app switches to it at once)
 function showcase() {
   const s = new Sim(1683, 1), c = N / 2; s.gold = 9e5; s.wood = 9e5; s.age = 2; for (let j = c - 12; j <= c + 2; j++) for (const i of [c, c - 9, c + 10]) s.put("road", i, j); for (let q = 0; q < 3; q++) for (const j of [c - 12, c - 9, c - 5, c - 2, c + 1]) for (let i = c; i < c + 17; i++) { s.put("road", i, j); s.put("road", 2 * c - i, j); }
   const f = [["market", c + 1, c - 4, 0], ["church", c - 2, c - 4, 0], ["farm", c + 2, c - 15, 0], ["farm", c - 7, c - 15, 0], ["farm", c + 11, c - 15, 0], ["townhall", c + 3, c - 4, 0], ["well", c + 1, c - 1, 2], ["workshop", c - 4, c - 1, 2], ["workshop", c + 11, c - 1, 2], ["infirmary", c - 8, c - 1, 2]]; for (const [k, i, j, r] of f) s.put(k, i, j, r);
@@ -142,8 +142,8 @@ function loop(t) {
     if (world.falls?.length) { const v = near(world.falls); world.falls.length = 0; if (playing) { snd.play(Math.random() < 0.5 ? "death" : "pain", 0.34 * v, Math.random() - 0.5); setTimeout(() => snd.play("bodyfall", 0.4 * v), 500); } }
     if (world.cmds?.length) { const v = near(world.cmds); for (const [, , k] of world.cmds) if (playing) { const n = { present: "ordPresent", fire: "ordFire", ready: "ordReady", charge: "ordCharge", column: "ordColumn", line: "ordLine", halt: "halt" }[k]; if (n) snd.play(n, (k === "halt" ? 0.4 : 0.6) * Math.max(0.3, v)); if (k === "charge") setTimeout(() => snd.play("war", 0.5 * Math.max(0.3, v)), 600); if (k === "present") snd.play("musketUp", 0.3 * v); } world.cmds.length = 0; }
     if (world.gateMoves?.length) { const v = near(world.gateMoves); world.gateMoves.length = 0; if (playing) snd.play("doorOpen", 0.5 * v); } }
-  if (sim.dirty) { sim.dirty = false; world.refresh(); if (tool) ghost(); }
-  if (follow && person?.trip && Number.isFinite(person.trip.x) && Number.isFinite(person.trip.z)) { world.want.x = person.trip.x; world.want.z = person.trip.z; } else if (follow && !person) follow = false; sane(); if (person && (tick += dt) > 0.7) { tick = 0; showPerson(person); } keysMove(dt); world.paused = playing && (speed === 0 || !!held || !!ed.o) && !rush; world.daylit = !!ed.o; world.drop += ((playing ? 0 : 0.2) - world.drop) * Math.min(1, dt * 3); world.frame(dt, day, rush ? 9 : speed, !playing ? 1 : rush ? 14 : speed * 40 / SET.day); speech.frame(dt, sim, folk, day, world.paused ? 0 : speed, playing && !rush && !ed.o && SET.talk && $("#card").hidden);
+  if (sim.dirty) { sim.dirty = sim.grown = false; world.refresh(); if (tool) ghost(); } else if (sim.grown) { sim.grown = false; world.placeTrees(); world.paintMask(); if (tool) ghost(); }        // (the woods growing overnight change only the trees: the town is not drawn again for that)
+  if (follow && person?.trip && Number.isFinite(person.trip.x) && Number.isFinite(person.trip.z)) { world.want.x = person.trip.x; world.want.z = person.trip.z; } else if (follow && !person) follow = false; sane(); if (person && (tick += dt) > 0.7) { tick = 0; showPerson(person); } keysMove(dt); world.paused = playing && (speed === 0 || !!held || !!ed.o) && !rush; world.daylit = !!ed.o; world.drop += ((playing ? 0 : 0.2) - world.drop) * Math.min(1, dt * 3); world.frame(dt, day, rush ? 9 : speed, !playing ? 1 : rush ? 14 : speed * 40 / SET.day); speech.frame(dt, sim, folk, day, world.paused ? 0 : speed, playing && !rush && !ed.o && !tool && SET.talk && $("#card").hidden);
   const v = world.view; if (playing) snd.tick(dt, { sim, dist: v.dist, night: day > 0.7 ? 1 : 0, season: sim.season, paused: speed === 0 || !!held, river: Math.max(0, 1 - Math.abs(v.z - sim.land.river(v.x)) / 110), dawn, near: passing(v), wet: world.wet || 0 }); dawn = false;
 }
 // who's close enough to be heard
@@ -453,6 +453,17 @@ function showBuilding(o) {
 }
 // ---- more lots for a building that is already up: the next plots beside or behind it, built over to match, so it holds more hands and makes more
 let lotsN = 1;
+// choosing the ground for a new building: the lots are picked first (one click, or a drag across several), then confirmed, and only then is the drawing board opened
+let pend = null;
+function lotsBar() {
+  let b = $("#lotbar"); if (!b) { b = el("div", { id: "lotbar" }); document.body.append(b); } const on = playing && tool === "lot" && !design && !!want && !ed.o; b.hidden = !on; if (!on) { pend = null; return; } b.textContent = "";
+  const name = (want.kind === "house" ? HOUSES[want.k || "house"]?.name : null) || KINDS[want.kind].name;
+  if (!pend) { b.append(el("b", { textContent: `Select the lots for this ${name.toLowerCase()}` }), el("span", { textContent: `Click one lot, or drag across several, up to ${BIGGEST} by ${BIGGEST}. Then confirm.` })); return; }
+  const [i, j, r, des] = pend, [w, d] = sim.size("lot", r, des.plan), n = w * d, p = sim.price("lot", i, j, des.plan);
+  b.append(el("b", { textContent: `${n} ${n > 1 ? "lots" : "lot"} chosen, ${fmt(p.gold)} thalers` }), el("span", { textContent: "Click or drag again to choose others." }), el("div", { className: "acts" }, el("button", { className: "act main", textContent: "Confirm", onclick: confirmLots }), el("button", { className: "act", textContent: "Cancel", onclick: () => { pend = null; lotsBar(); ghost(); } })));
+}
+function pickLots(q) { const why = sim.why("lot", q[0], q[1], q[2], q[3].plan); if (why) { snd.play("stake", 0.2); ghost(); return; } pend = q; snd.play("quill", 0.3); lotsBar(); ghost(); }
+function confirmLots() { if (!pend) return; const [i, j, r, des] = pend, o = sim.put("lot", i, j, r, false, des.plan); pend = null; if (!o) { snd.play("stake", 0.2); lotsBar(); ghost(); return; } snd.play("coin", 0.3); bought(o); }
 function lotsSheet(o) {
   const shown = l => l ? world.strip(l.map(([i, j]) => [i, j, true])) : world.strip(null);
   if (CAN_PLAN[o.kind]) {
@@ -564,7 +575,7 @@ function snap(kind, des) {
   if (best) return best; const [w, d] = sim.size(kind, Math.max(0, rot), plan); return [Math.round(cx - w / 2), Math.round(cz - d / 2), k.north ? 0 : Math.max(0, rot)];
 }
 function spot() { if (!hover || !tool) return null; if (tool === "road" || tool === "clear" || tool === "copy" || tool === "tree" || tool === "post") return [hover.i, hover.j, 0]; if (tool !== "lot") return snap(tool); const p = plotted(); if (p) return p; const d = design || lotOf(1, 1); return [...snap(d.kind, d), d]; }
-function choose(key) { if (key && overview) { overview = false; world.strings(false); } if (key && key !== "clear" && key !== "copy" && key !== "tree" && locked(key)) { about(key); snd.play("stake", 0.15); return; } const k = key && keyKind(key); cur = key; want = k && CAN_PLAN[k] ? { kind: k, k: key.slice(6) || undefined } : null; tool = want ? "lot" : k; rot = -1; world.dots(k === "road"); world.strip(null); if (ed.o) ed.leave(); design = null; if (k) { close(); snd.play("quill", 0.3); } about(key); ghost(); paint(); document.body.style.cursor = k ? "crosshair" : ""; }
+function choose(key) { if (key && overview) { overview = false; world.strings(false); } if (key && key !== "clear" && key !== "copy" && key !== "tree" && locked(key)) { about(key); snd.play("stake", 0.15); return; } const k = key && keyKind(key); cur = key; want = k && CAN_PLAN[k] ? { kind: k, k: key.slice(6) || undefined } : null; tool = want ? "lot" : k; rot = -1; world.dots(k === "road"); world.strip(null); if (ed.o) ed.leave(); design = null; if (k) { close(); snd.play("quill", 0.3); } pend = null; lotsBar(); about(key); ghost(); paint(); document.body.style.cursor = k ? "crosshair" : ""; }
 let mx = 0, my = 0;
 // the street being drawn: along the longer way first, or the other way about if something's in the way
 function course(a, b) {
@@ -588,7 +599,7 @@ let lastLaid = null;
 function undoStreet() { const L = lastLaid; if (!L || L.n !== sim.b.length || L.roads !== sim.roads) { lastLaid = null; return snd.play("stake", 0.2); } let n = 0; for (const [i, j] of L.tiles.slice().reverse()) if (sim.clear(i, j, true)) n++; if (n === L.tiles.length) sim.gold = L.gold; else sim.gold = Math.min(L.gold, sim.gold + L.cost * n / L.tiles.length); lastLaid = null; snd.play("dig", 0.4); world.dots(tool === "road"); paint(); ghost(); }
 const roadFrom = () => { const d = world.nearDot(hover); return d ? [d[2], d[3]] : hover && [hover.i, hover.j]; };
 function ghost() {
-  const w = $("#why"); if (drag?.wall) { world.ghost(null); w.className = ""; return; } if (!tool || !hover || !playing) { world.ghost(null); const o = playing && hover && !drag && sim.at(hover.i, hover.j), n = o && (overview ? overTip(o) : o.look?.name); w.hidden = !n; if (n) { w.className = ""; w.textContent = n; w.style.left = mx + "px"; w.style.top = my + "px"; } return; } const [i, j, r, des] = spot(); w.hidden = false; w.style.left = mx + "px"; w.style.top = my + "px";
+  const w = $("#why"); if (drag?.wall) { world.ghost(null); w.className = ""; return; } if (!tool || !hover || !playing) { world.ghost(null); const o = playing && hover && !drag && sim.at(hover.i, hover.j), n = o && (overview ? overTip(o) : o.look?.name); w.hidden = !n; if (n) { w.className = ""; w.textContent = n; w.style.left = mx + "px"; w.style.top = my + "px"; } return; } const [i, j, r, des] = pend && tool === "lot" && !drag?.plot ? pend : spot(); w.hidden = !!(pend && tool === "lot" && !drag?.plot); w.style.left = mx + "px"; w.style.top = my + "px";
   if (tool === "road") { const c = drag?.path ? judge(drag.path) : judge([roadFrom()]); world.ghost(null); world.strip(c.list); w.className = c.why ? "bad" : ""; const poor = c.cost > sim.gold + 1e5; w.className = c.why || poor ? "bad" : ""; w.textContent = c.why || (poor ? "Too dear: the town can borrow no more" : c.cost ? `${fmt(c.cost)} thalers${drag?.from ? `, ${c.list.filter(p => p[2]).length * TILE} metres${plotsBy(c.list) ? `, room for ${plotsBy(c.list)} plots` : ""}` : ""}` : "Drag from here"); return; }
   if (tool === "post") { world.ghost("clear", i, j, 0, true); w.className = ""; w.textContent = "Post the soldiers here"; return; }
   if (tool === "copy") { const o = sim.at(i, j), ok = o && o !== copyFrom, c = ok && sim.copySteps(copyFrom, o).length; world.ghost("clear", i, j, 0, !!ok); w.className = ok && c ? "" : "bad"; w.textContent = !o ? "Point at a building" : !ok ? "This is the one you're copying" : c ? `The same here, ${fmt(sim.copyCost(copyFrom, o))} thalers` : "Already the same"; return; }
@@ -602,6 +613,7 @@ function place() {
   if (tool === "tree") { if (sim.plant(i, j)) { snd.play("dig", 0.35); setTimeout(() => snd.play("stLeaves", 0.35), 260); world.strip(null); } else snd.play("stake", 0.2); paint(); return; }
   if (tool === "clear" && sim.at(i, j)?.kind === "rubble") { if (sim.sweep(sim.at(i, j))) { snd.play("coin", 0.3); snd.play("dig", 0.4); } return; }
   if (tool === "clear") { const o = sim.at(i, j); if (sim.clear(i, j)) { snd.play(o ? "timberFall" : "dig", 0.5); if (o) for (let q = 0; q < 14; q++) world.puff(o.cx + Math.random() * 8 - 4, o.y + 1, o.cz + Math.random() * 8 - 4, { s: 4 }); } }
+  else if (tool === "lot" && !design) return pickLots([i, j, r, des]);
   else { const kind = des?.kind || tool, o = sim.put(kind, i, j, r, false, des?.plan); if (!o) snd.play("stake", 0.2); else { snd.play("coin", 0.3); if (kind === "lot") return bought(o); if (des) sim.copyLook(des, o); if (KINDS[kind].one) choose(null); } } paint(); ghost();
 }
 // the lot is yours: straight to the drawing board
@@ -632,7 +644,7 @@ cv.addEventListener("pointermove", e => {
 });
 cv.addEventListener("pointerup", e => {
   if (ed.o) { drag = null; ed.up(); return; }
-  if (!drag || !playing) return; const d = drag; drag = null; if (d.pan) return; if (d.tie) { const g = d.moved > 6 ? world.pick(e.clientX, e.clientY) : null; tieUp(d.tie, g ? sim.at(g.i, g.j) : null); return; } if (d.plot) { drag = d; hover = aim(e) || hover; const q = plotted(); drag = null; if (q) { const o = sim.put("lot", q[0], q[1], q[2], false, q[3].plan); if (o) { snd.play("coin", 0.3); bought(o); } else { snd.play("stake", 0.2); ghost(); } return; } }
+  if (!drag || !playing) return; const d = drag; drag = null; if (d.pan) return; if (d.tie) { const g = d.moved > 6 ? world.pick(e.clientX, e.clientY) : null; tieUp(d.tie, g ? sim.at(g.i, g.j) : null); return; } if (d.plot) { drag = d; hover = aim(e) || hover; const q = plotted(); drag = null; if (q) { pickLots(q); return; } }
   if (d.wall) { let n = 0; for (const [i, j, ok, gt] of d.wall) if (ok && (gt ? sim.gate(i, j) : sim.put("wall", i, j, 0))) n++; world.strip(null); $("#why").hidden = true; if (n) { snd.play("matsDrop", 0.4); snd.strokes("hammer", Math.min(5, n), 200, 0.35); save(); } else snd.play("stake", 0.2); paint(); ghost(); return; }
   if (d.sweep && d.left?.length && d.moved > 6) { snd.play("stake", 0.25); const n = d.left.length; news({ t: n === 1 ? "One stretch was left" : `${n} stretches were left`, s: "Taking them up would cut the streets in two. Take a street up as far as its end and it will all come." }); }
   if (d.took) { save(); ghost(); return; } if (d.from) { lay(d.moved > 6 ? d.path : [d.from]); hover = aim(e); ghost(); return; } if (d.moved > 6 && !d.plot) return;
@@ -662,7 +674,7 @@ addEventListener("keydown", e => {
 });
 addEventListener("keyup", e => { down.delete(e.key.toLowerCase()); if (e.key === "Meta" || e.key === "Control" || e.key === "Alt") down.clear(); if (e.key === " " && e.target.tagName !== "INPUT") e.preventDefault(); }); addEventListener("blur", () => { down.clear(); drag = null; });
 // (while Command is down macOS never reports other keys coming up, so a held key would stick and the view would drift: let them all go)
-addEventListener("keydown", e => { if (e.key === "Meta") down.clear(); if (e.key === "Escape") { document.body.classList.remove("bare"); follow = false; down.clear(); drag = null; world.strip(null); sane(); } }, true);
+addEventListener("keydown", e => { if (e.key === "Meta") down.clear(); if (e.key === "Escape") { if (pend) { pend = null; lotsBar(); } document.body.classList.remove("bare"); follow = false; down.clear(); drag = null; world.strip(null); sane(); } }, true);
 // a button that was clicked must not keep the keyboard: Space or Enter would press it again
 addEventListener("click", e => { const b = e.target.closest?.("button"); if (b) b.blur(); }, true);
 addEventListener("visibilitychange", () => { down.clear(); drag = null; });
