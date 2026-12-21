@@ -24,6 +24,7 @@ export const UPDATES = [
     "A windmill gets its sails when it is built, not while it is still a frame on the ground.",
     "People only come to the mayor's door about things the town has: no bridge toll without a bridge and a mill, no market street without a market, no watch without a watch house, no pastor without a church.",
     "Spring blossom on garden trees is soft clusters now, not white speckles.",
+    "People at garden tables and the public tables sit on the bench, not behind it.",
     "The game now tells the studio, without saying who you are, how it is played: game years played, the biggest town, and how often each thing is built or done. The privacy page on the website says exactly what is sent.",
     "The drill sergeant's orders are heard only when raiders are coming or at the walls, never while you are building.",
   ]],
