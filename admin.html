@@ -246,6 +246,13 @@ body.locked .lock { display: grid; }
     <div class="card"><h2>From a look to a town</h2><p class="note">The last 7 days, from the game's page on the website to somebody playing.</p><div id="t83Way"></div></div>
     <div class="card"><h2>Week by week</h2><p class="note">Weeks end today. The server tells different people apart only within a day, so "people a day" is the average over the days somebody came.</p><div id="t83Weeks"></div></div>
   </section>
+  <section class="grid2">
+    <div class="card"><h2>How far they get</h2><p class="note">From the running totals each copy of the game sends: copies heard from in the last 90 days. Your own copies and test runs send nothing.</p><div id="t83Far"></div></div>
+    <div class="card"><h2>What they do</h2><p class="note">How many times each thing has been done, how many copies did it at all, and the middle copy's count. The more copies do a thing, the more of the game it is.</p><div id="t83Do"></div></div>
+  </section>
+  <section>
+    <div class="card"><h2>Copy by copy</h2><p class="note">One row for each copy of the game, newest play first. The name is only a scrambled number: nothing says who it is.</p><div id="t83Rows" style="overflow-x:auto"></div></div>
+  </section>
   </div>
   <div class="pane" data-pane="web" data-name="Website &amp; browser games">
   <div id="webWrap" style="display:none"><h3 class="sec">Visits to the website and the browser games</h3>
@@ -589,6 +596,18 @@ function townStats(D) {
   const wk = [0, 1, 2, 3].map(k => { const n1 = k * 7 + 6, n0 = k * 7, ds = wd.filter(x => x.d >= dk(n1) && x.d <= dk(n0)), came = ds.filter(x => x.people > 0); return { n: k ? (k === 1 ? "The week before" : `${k} weeks ago`) : "The last 7 days", o: ds.reduce((t, x) => t + x.views, 0), a: came.length ? came.reduce((t, x) => t + x.people, 0) / came.length : 0, m: mins(n1, n0) }; });
   $("t83Weeks").innerHTML = `<table><thead><tr><th></th><th class="n">Opens</th><th class="n">People a day</th><th class="n">Played</th></tr></thead><tbody>${wk.map(x => `<tr><td>${x.n}</td><td class="n">${num(x.o)}</td><td class="n">${x.a ? (Math.round(x.a * 10) / 10) : "–"}</td><td class="n">${esc(hm(x.m))}</td></tr>`).join("")}</tbody></table>`;
   const tn = $("tn-1683"); if (tn) tn.textContent = W && W.today ? W.today + " today" : "";
+  // how it is played: the running totals each copy sends (stats.cjs, town)
+  { const TW = P.town, K = (TW && TW.keys) || {}, n = (TW && TW.copies) || 0, none = `<p class="muted">${TW ? "No copy has sent its totals yet. They come with the next update of the game, after five minutes of play." : "Not on the game server yet."}</p>`;
+    const yr = t => Math.round((t || 0) / 7 * 10) / 10, k = x => K[x] || { sum: 0, max: 0, by: 0, mid: 0 }, row = (a, b, c) => `<tr><td>${a}</td><td class="n">${b}</td><td class="n">${c}</td></tr>`;
+    $("t83Far").innerHTML = n ? `<table><thead><tr><th></th><th class="n">Middle copy</th><th class="n">Most</th></tr></thead><tbody>${[
+      row("Copies sending totals", num(n), ""), row("Game years played", yr(k("turns").mid), yr(k("turns").max)), row("Latest year reached", 1683 + k("year").mid, 1683 + k("year").max),
+      row("Biggest town of their own", num(k("pop").mid), num(k("pop").max)), row("Biggest of the ready-made cities", num(k("pop_city").mid), num(k("pop_city").max)), row("Houses in one town", num(k("homes").mid), num(k("homes").max)),
+      row("Age reached (1 to 4)", k("age").mid, k("age").max), row("Towns played", num(k("games").mid), num(k("games").max)), row("Minutes played", num(k("min").mid), num(k("min").max))].join("")}</tbody></table><p class="note">All game years played, every copy together: ${num(Math.round(yr(k("turns").sum)))}.</p>` : none;
+    const NAME = { road: "Streets laid", razed: "Buildings pulled down", swept: "Rubble cleared", gates: "Gates built", trees: "Trees planted", altered: "Buildings altered", recruited: "Soldiers recruited", parades: "Parades held", ground: "Lots enlarged", answers: "Questions answered", copied: "Looks copied", plans: "Drawing board opened", map: "Map of Europe opened", fires: "Fires broken out", burnt: "Buildings burnt down", raids: "Raids", plagues: "Plagues", floods: "Floods", ended: "Games ended", s_open: "Started on open country" };
+    const label = x => NAME[x] || (x.startsWith("b_") ? "Built: " + x.slice(2) : x.startsWith("s_") ? "Started at " + x.slice(2) : null), acts = Object.keys(K).filter(label).sort((a, b) => K[b].by - K[a].by || K[b].sum - K[a].sum);
+    $("t83Do").innerHTML = acts.length ? `<table><thead><tr><th></th><th class="n">Times</th><th class="n">Copies</th><th class="n">Middle</th></tr></thead><tbody>${acts.map(x => `<tr><td>${esc(label(x))}</td><td class="n">${num(K[x].sum)}</td><td class="n">${num(K[x].by)} <span class="muted">${n ? Math.round(100 * K[x].by / n) + "%" : ""}</span></td><td class="n">${num(K[x].mid)}</td></tr>`).join("")}</tbody></table>` : none;
+    const rows = (TW && TW.rows) || [], built = r => Object.entries(r).filter(([x]) => x.startsWith("b_")).reduce((t, [, v]) => t + v, 0), top = r => Object.entries(r).filter(([x]) => x.startsWith("b_")).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([x, v]) => `${esc(x.slice(2))} ${num(v)}`).join(", ");
+    $("t83Rows").innerHTML = rows.length ? `<table><thead><tr><th>Copy</th><th>Last played</th><th class="n">Minutes</th><th class="n">Game years</th><th class="n">Biggest town</th><th class="n">Age</th><th class="n">Towns</th><th class="n">Built</th><th class="n">Streets</th><th>Builds most</th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.id)}</td><td>${esc(r.last || "")}</td><td class="n">${num(r.min || 0)}</td><td class="n">${yr(r.turns)}</td><td class="n">${num(Math.max(r.pop || 0, r.pop_city || 0))}</td><td class="n">${r.age || 1}</td><td class="n">${num(r.games || 0)}</td><td class="n">${num(built(r))}</td><td class="n">${num(r.road || 0)}</td><td>${top(r)}</td></tr>`).join("")}</tbody></table>` : none; }
 }
 // time played in every game, added up: the three on the Reckoning server (minutes, by its UTC days) and Peacekeeper (seconds, by its Central days)
 function allPlay(D) {
