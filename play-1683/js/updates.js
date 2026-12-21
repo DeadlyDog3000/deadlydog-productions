@@ -1,5 +1,8 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.37", "Overview shows where hands are wanted", [
+    "Overview now marks every place of work with a place still to fill, as well as every house with somebody out of work, so you can see at a glance which to join up.",
+  ]],
   ["Version 0.36", "More farmland for a farm, and how fast a house fills", [
     "Select a farm and the town can lay out more fields for it, one at a time, on the open ground nearest its yard. Each field adds to the harvest, and every two fields want another hand, so a bigger farm gives more work as well as more food. Each field costs more than the last, and a farm can work twenty.",
     "The farmer still buys fields of his own out of what the harvest earns him, as before.",
