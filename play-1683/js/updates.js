@@ -18,6 +18,7 @@ export const UPDATES = [
     "Clearing rubble puts out what was still burning in it. The glow and the embers no longer hang over the empty plot.",
     "Gates set one after another along a street join into a single gatehouse, walled and roofed over from the first arch to the last.",
     "A wall or a gate no longer turns the ground under it to bare earth.",
+    "The game now tells the studio, without saying who you are, how it is played: game years played, the biggest town, and how often each thing is built or done. The privacy page on the website says exactly what is sent.",
     "The drill sergeant's orders are heard only when raiders are coming or at the walls, never while you are building.",
   ]],
   ["Version 0.30", "Large maps no longer stall when you build", [

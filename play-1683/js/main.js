@@ -99,7 +99,8 @@ function town(s, people) {
   world.onFall = f => { const v = world.view, c = Math.max(0, 1 - Math.hypot(f.x - v.x, f.z - v.z) / 260) * Math.max(0.3, 1 - v.dist / 420); if (c > 0.05) { snd.play("crash", 0.7 * c); setTimeout(() => snd.play("timberFall", 0.5 * c), 180); } };
   world.onSpan = (k, x, z) => { const v = world.view, c = Math.max(0, 1 - Math.hypot(x - v.x, z - v.z) / 200) * Math.max(0.25, 1 - v.dist / 380); if (c < 0.05) return; if (k === "call") snd.strokes("handbell", 3, 420, 0.3 * c); else if (k === "creak") snd.play("cartCreak", 0.4 * c, Math.random() * 0.6 - 0.3); else { snd.play("matsDrop", 0.55 * c); setTimeout(() => snd.play("knock", 0.3 * c), 140); } };
   world.onThunder = close => setTimeout(() => snd.play(close ? "thunderNear" : "thunderFar", close ? 0.55 : 0.4, Math.random() * 1.2 - 0.6), close ? 350 : 1800 + Math.random() * 1500);
-  sim.on = (k, d) => {
+  wrap83(sim);
+  sim.on = (k, d) => { tally83(k, d);
     if (k === "news") { gathered.push(d); news(d); } else if (k === "age") ageCard(d); else if (k === "ask") askCard(d); else if (k === "over") ending(d); else if (k === "raidwarn") raidCard(d); else if (k === "raid") { snd.strokes("bell", 12, 230, 0.6); snd.play("shout", 0.8); if (!$("#panel").hidden && defOpen) showDefence(); } else if (k === "raidend") { snd.play(d === "won" ? "cheer" : "doorShut", 0.6); if (defOpen) showDefence(); } else if (k === "war") snd.strokes("bell", 5, 800, 0.5);
     else if (k === "built") { if (d.kind === "lot") { snd.strokes("stake", 4, 300, 0.4); return; } if (d.rise) { snd.strokes("stake", 4, 300, 0.4); snd.play("matsDrop", 0.4); return; } world.raise(d); snd.play("matsDrop", 0.5); snd.strokes("hammer", 5, 260, 0.45); }
     else if (k === "gone") world.quench(d);
@@ -370,7 +371,7 @@ function chart(H, k, col, label) {
 }
 // the map of Europe: the crowns and their countries, and where this town lies in its own
 function showMap() {
-  $("#map")?.remove(); snd.play("parchment", 0.4); const shut = () => { $("#map")?.remove(); snd.play("parchment", 0.25); }, sheet = el("div", { className: "mapsheet" }), cv = drawAtlas(sim); sheet.append(cv);
+  $("#map")?.remove(); count83("map"); snd.play("parchment", 0.4); const shut = () => { $("#map")?.remove(); snd.play("parchment", 0.25); }, sheet = el("div", { className: "mapsheet" }), cv = drawAtlas(sim); sheet.append(cv);
   // (scroll to look closer, drag to move the sheet about)
   let z = 1, ox = 0, oy = 0, grab = null; const fit = () => { const w = sheet.clientWidth, h = sheet.clientHeight, cw = cv.offsetWidth * z, ch = cv.offsetHeight * z; ox = cw <= w ? (w - cw) / 2 : Math.min(0, Math.max(w - cw, ox)); oy = ch <= h ? (h - ch) / 2 : Math.min(0, Math.max(h - ch, oy)); cv.style.transform = `translate(${ox}px,${oy}px) scale(${z})`; };
   sheet.addEventListener("wheel", e => { e.preventDefault(); const r = sheet.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, z1 = Math.min(5, Math.max(1, z * (e.deltaY < 0 ? 1.18 : 1 / 1.18))); ox = mx - (mx - ox) * z1 / z; oy = my - (my - oy) * z1 / z; z = z1; fit(); }, { passive: false });
@@ -491,12 +492,28 @@ function showAlter(o) {
 // Time played, for the studio's own count. A second counts only while a town is being played (not on the menu), the window in front and the player at it: a key, the mouse or a touch
 // in the last two minutes. Every sixty such seconds a beat goes to the studio's server, a minute played, with a random number this copy made for itself (the same one the website's
 // visit counter keeps in a browser). Nothing about the town or the person. Never from a test run or a copy on a computer being worked on, nor from the owner's own browser or computer (the app says ?own there). (The privacy page says so.)
-{ const PT = { s: 0, at: Date.now() }, live = (/\.github\.io$/.test(location.hostname) || location.protocol === "town:") && !Q.has("mute") && !Q.has("nosave") && !Q.has("own"), API = "https://45-76-245-44.sslip.io";
+// How the game is played, for the studio's own count: running totals this copy keeps for itself (game years played, the most people a town has had, how many times each
+// thing has been done: a house built, a street laid, the map opened) and sends now and then with the same random number as its minutes. Nothing about the town or the person.
+// Never from a test run or the owner's copies, like the minutes. (The privacy page says so.)
+const T83 = (() => { try { return JSON.parse(localStorage.getItem("1683.tally") || "{}") || {}; } catch { return {}; } })(); let t83dirty = false, t83save = 0;
+function count83(k, n = 1, most = false) { if (!/^[a-z0-9_]{1,16}$/.test(k)) return; T83[k] = most ? Math.max(T83[k] || 0, Math.round(n)) : (T83[k] || 0) + n; t83dirty = true; if (Date.now() - t83save > 5000) { t83save = Date.now(); try { localStorage.setItem("1683.tally", JSON.stringify(T83)); } catch {} } }
+function tally83(k, d) { try {
+  if (k === "built" && d?.kind) count83(("b_" + d.kind).slice(0, 16)); else if (k === "road") count83("road"); else if (k === "gone") count83("razed"); else if (k === "swept") count83("swept");
+  else if (k === "fire") count83("burnt"); else if (k === "alight") count83("fires"); else if (k === "raid") count83("raids"); else if (k === "over") count83("ended"); else if (k === "plague") count83("plagues"); else if (k === "flood") count83("floods");
+  else if (k === "age") count83("age", sim.age, true); else if (k === "turn") { if (!sim.c83) { sim.c83 = 1; count83("games"); count83(sim.place ? ("s_" + String(sim.place).toLowerCase().replace(/[^a-z0-9]/g, "")).slice(0, 16) : "s_open"); }       // (a town counts once a season has been played in it; the one behind the menu never does)
+    count83("turns"); count83(sim.place ? "pop_city" : "pop", sim.pop || 0, true); count83("age", sim.age || 1, true); count83("homes", sim.b.reduce((n, o) => n + (o.kind === "house" ? 1 : 0), 0), true); count83("year", Math.max(0, (sim.year || 1683) - 1683), true); }
+} catch {} }
+function wrap83(sim) { try {
+  for (const [m, k] of [["gate", "gates"], ["plant", "trees"], ["alter", "altered"], ["recruit", "recruited"], ["parade", "parades"], ["moreGround", "ground"], ["answer", "answers"], ["copyLook", "copied"]]) { const f = sim[m]; if (typeof f !== "function") continue; sim[m] = function (...a) { const r = f.apply(this, a); if (r) count83(k); return r; }; }
+  if (!ed.__c83) { ed.__c83 = 1; const f = ed.open; if (typeof f === "function") ed.open = function (...a) { count83("plans"); return f.apply(this, a); }; } } catch {} }
+{ const PT = { s: 0, n: 0, at: Date.now() }, live = (/\.github\.io$/.test(location.hostname) || location.protocol === "town:") && !Q.has("mute") && !Q.has("nosave") && !Q.has("own"), API = "https://45-76-245-44.sslip.io";
   const who = () => { if (localStorage.getItem("dd-admin") === "1") return null; let i = localStorage.getItem("dd-v"); if (!/^[0-9a-f]{8,32}$/.test(i || "")) { i = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => ("0" + b.toString(16)).slice(-2)).join(""); localStorage.setItem("dd-v", i); } return i; };
   const tell = q => fetch(API + q, { mode: "no-cors", keepalive: true, credentials: "omit" }).catch(() => {});
   if (live) { for (const e of ["keydown", "mousedown", "mousemove", "wheel", "pointerdown", "touchstart"]) addEventListener(e, () => { PT.at = Date.now(); }, { passive: true, capture: true });
     try { const i = who(); if (i) tell("/visit?s=1683&p=" + (location.protocol === "town:" ? "%2Fapp-" + (/Windows/.test(navigator.userAgent) ? "win" : /Linux/.test(navigator.userAgent) ? "linux" : "mac") : "%2Fbrowser") + "&r=&i=" + i); } catch {}
-    setInterval(() => { try { if (!playing || document.hidden || !document.hasFocus() || Date.now() - PT.at > 120e3) return; if (++PT.s < 60) return; PT.s = 0; const i = who(); if (i) tell("/play?g=1683&i=" + i); } catch {} }, 1000); } }
+    setInterval(() => { try { if (!playing || document.hidden || !document.hasFocus() || Date.now() - PT.at > 120e3) return; if (++PT.s < 60) return; PT.s = 0; count83("min"); const i = who(); if (i) { tell("/play?g=1683&i=" + i); if (++PT.n % 5 === 1) send83(i); } } catch {} }, 1000);
+    addEventListener("pagehide", () => { try { const i = who(); if (i && t83dirty) send83(i); } catch {} }); }
+  function send83(i) { t83dirty = false; try { localStorage.setItem("1683.tally", JSON.stringify(T83)); } catch {} const d = Object.entries(T83).filter(([k, v]) => /^[a-z0-9_]{1,16}$/.test(k) && v > 0).slice(0, 80).map(([k, v]) => k + ":" + Math.min(999999999, Math.round(v))).join(","); if (d) tell("/town?i=" + i + "&d=" + encodeURIComponent(d)); } }
 // in a browser, on a machine that finds the game heavy: first the picture is turned down, and if that is not enough the player is told, once, that the app runs it faster
 const WEB = location.protocol !== "town:", APP_PAGE = "https://deadlydog3000.github.io/deadlydog-productions/1683.html#download"; let slowT = 0, slowN = 0, slowDone = !WEB || Q.has("mute");
 function slow(real) {
