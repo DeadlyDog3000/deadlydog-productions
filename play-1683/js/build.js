@@ -288,7 +288,21 @@ function quay(t) {
 function bridge(late) {
   const b = new Builder(), c = late ? 0x948b7b : 0x6b5238, s = late ? S.stone : S.wood;           // runs along x
   b.box(8.02, 0.45, 6.4, c, s, 0, 0.3, 0); for (const k of [-1, 1]) { b.box(8.02, 0.14, 0.2, c, s, 0, 1.65, k * 3.1); for (let i = 0; i < 4; i++) b.box(0.2, 1, 0.2, c, s, -3 + i * 2, 0.7, k * 3.1); if (late) b.box(8.02, 0.8, 0.18, c, s, 0, 0.75, k * 3.1); }
-  if (late) b.box(1.8, 5.6, 7, c, s, 0, -5.2, 0); else for (const z of [-2.5, 0, 2.5]) b.cyl(0.28, 0.24, 6, 0x4d3b2a, S.wood, 0, -5.4, z, 7);
+  return b.done();
+}
+// what hauls a span up: a timber gate at the hinge, a pair of balance beams on its head with a box of stones at their heels, and the chains from their tips down to the end of the roadway
+function drawGear() {
+  const W = 0x4d3b2a, g = new Builder(), b = new Builder(), c = new Builder();
+  for (const z of [-3.5, 3.5]) { g.box(0.36, 6.1, 0.36, W, S.wood, 0, -0.5, z); g.add(new THREE.BoxGeometry(0.2, 3.3, 0.2).translate(0, 1.65, 0).rotateZ(0.62), W, S.wood, 0.1, 0, z); }
+  g.box(0.3, 0.3, 7.5, W, S.wood, 0, 5.3, 0);
+  for (const z of [-3.5, 3.5]) b.box(11, 0.3, 0.26, 0x5a452f, S.wood, 2, -0.15, z); b.box(1.3, 0.95, 7.4, 0x3f3226, S.wood, -3.1, -0.75, 0); b.box(0.2, 0.2, 7.3, 0x5a452f, S.wood, 7.4, -0.1, 0);
+  for (const z of [-3.5, 3.5]) c.box(0.07, 1, 0.07, 0x2f2c29, S.plain, 0, 0, z); c.box(0.22, 0.22, 7.2, W, S.wood, 0, -0.3, 0);
+  return { draw_gate: g.done(), draw_beam: b.done(), draw_chain: c.done() };
+}
+// what holds a span up: one unit tall, hung from the underside of the roadway, to be stretched down to the river bed
+function pier(late) {
+  const b = new Builder(); if (late) { b.box(1.8, 1, 7, 0x948b7b, S.stone, 0, -1, 0); return b.done(); }
+  for (const z of [-2.5, 0, 2.5]) b.cyl(0.28, 0.24, 1, 0x4d3b2a, S.wood, 0, -1, z, 7); b.box(0.5, 0.03, 6.2, 0x4d3b2a, S.wood, 0, -0.03, 0);
   return b.done();
 }
 // small things for a square or a street corner
@@ -383,7 +397,8 @@ export async function loadModels(progress) {
   for (const t of [1, 3]) { for (const v of [0, 1, 2]) G["farm_" + t + "_" + v] = farmstead(t, v); G["quay_" + t] = quay(t); }
   Object.assign(G, decorShapes()); Object.assign(G, { stables: stables(), granary: granary(), wing_0: wing(false), wing_1: wing(true), rick: rick(), sheaf: sheaf() });
   Object.assign(G, props()); G.fishport = fishport(); G.barracks = barracks();
-  Object.assign(G, { cemetery: cemetery(), grave: grave(), monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), loco: loco(), coach: coach(), ...trimmings() });
+  { const b = new Builder(); b.cyl(0.105, 0.135, 0.27, 0x5a3f28, S.wood, 0, 0, 0, 10); for (const h of [0.05, 0.2]) b.cyl(0.118 + h * 0.11, 0.12 + h * 0.11, 0.022, 0x2b2a2c, S.plain, 0, h, 0, 10); b.cyl(0.118, 0.118, 0.012, 0x2d4a4c, S.pond, 0, 0.235, 0, 10); b.add(new THREE.TorusGeometry(0.13, 0.009, 4, 10, Math.PI), 0x3a2a1c, S.plain, 0, 0.27, 0); G.bucket = b.done(); }       // a fire bucket: staves, two hoops, a rope handle, water to the brim
+  Object.assign(G, { cemetery: cemetery(), grave: grave(), monument: monument(), school_0: school(false), school_1: school(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), pier_1: pier(false), pier_3: pier(true), ...drawGear(), loco: loco(), coach: coach(), ...trimmings() });
   T0.push(Math.round(performance.now())); await Promise.all([loadFigures(p => progress(1, "Calling in the townsfolk", p)).then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
 }
 

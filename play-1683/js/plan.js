@@ -83,7 +83,9 @@ export function planCost(kind, level, price, from, to) {
   const T = kind === "house" ? typeOf(to) : null, unit = price * (T ? level * T.cost : 1) * 0.85 / stats(defaultPlan(kind, level)).cells; let c = 0;
   for (let F = 0; F < Math.max(from.f.length, to.f.length); F++) { const a = from.f[F]?.c, b = to.f[F]?.c, n = (a || b).length; for (let i = 0; i < n; i++) c += !a?.[i] && b?.[i] ? 1 : a?.[i] && !b?.[i] ? 0.12 : 0; }
   if (from.f.length && from.r !== to.r) c += stats(to).ground * 0.3; if (T && from.f.length && typeOf(from) !== T) c += stats(to).cells * 0.35;
-  let g = 0; (to.g || []).forEach((t, i) => { if (t && t !== from.g?.[i]) g += GARDEN[t].cost; }); return Math.round(c * unit + g);
+  let g = 0; (to.g || []).forEach((t, i) => { if (t && t !== from.g?.[i]) g += GARDEN[t].cost; });
+  const lots = T ? Math.max(1, to.W * to.D / (PER * PER)) : 1;      // a house over several lots is a great house: every lot past the first puts four fifths again on the builder's bill
+  return Math.round(c * unit * (1 + 0.8 * (lots - 1)) + g);
 }
 export const landPrice = p => 15 * p.W * p.D / (PER * PER);
 

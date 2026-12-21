@@ -196,7 +196,7 @@ export function raiseBuilding(kind, style, p, hand = 0) {
 const BLOOM = [0xb8443c, 0xd8a83a, 0xd9d2c4, 0x8a5aa0, 0xc9748a], rnd = (x, z, n) => { const s = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5; return s - Math.floor(s); };
 function garden(b, p, W, D, X, Z) {
   const g = (x, z) => x < 0 || z < 0 || x >= W || z >= D ? "" : p.g[z * W + x], flat = (w, d, c, s, x, y, z) => b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), c, s, x, y, z), tuft = (r, c, s, x, y, z, sy = 1) => b.add(new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1), c, s, x, y, z, x * 7);
-  const G = { l: [0x5d7233, S.lawn], a: [0xa08d68, S.gravel], w: [0x8f897d, S.flags], f: [0x3d2f22, S.soil], v: [0x43331f, S.soil], h: [0x5d7233, S.lawn], t: [0x5d7233, S.lawn], o: [0x2d4a4c, S.pond], g: [0xa08d68, S.gravel], s: [0xa08d68, S.gravel] };
+  const G = { l: [0x5d7233, S.lawn], a: [0xa08d68, S.gravel], w: [0x8f897d, S.flags], f: [0x3d2f22, S.soil], v: [0x43331f, S.soil], h: [0x5d7233, S.lawn], t: [0x5d7233, S.lawn], o: [0x33443a, S.pond], g: [0xa08d68, S.gravel], s: [0xa08d68, S.gravel] };
   for (let z = 0; z < D; z++) {
     for (let x = 0; x < W; ) { const t = g(x, z), [c, s] = G[t] || []; let n = 1; if (!c) { x++; continue; } while (x + n < W && G[g(x + n, z)]?.[1] === s && G[g(x + n, z)][0] === c) n++; flat(n * C, C, c, s, X(x + n / 2), t === "o" ? 0.0 : t === "a" || t === "w" || t === "s" ? 0.07 : 0.05, Z(z + 0.5)); x += n; }      // (a run of the same ground is one sheet)
     for (let x = 0; x < W; x++) {
@@ -207,7 +207,13 @@ function garden(b, p, W, D, X, Z) {
       else if (t === "g") { const along = g(x - 1, z) === "h" || g(x + 1, z) === "h" || !(g(x, z - 1) === "h" || g(x, z + 1) === "h"), e = C / 2 - 0.13;      // a gate in the hedge: two posts, and the hedge brought up to them (the leaf itself is hung by the world, so that it can swing)
         for (const k of [-1, 1]) { const px = cx + (along ? k * e : 0), pz = cz + (along ? 0 : k * e); b.box(0.2, 1.38, 0.2, 0x6e5536, S.wood, px, 0, pz); b.box(0.26, 0.06, 0.26, 0x5a4630, S.wood, px, 1.38, pz); if (g(x + (along ? k : 0), z + (along ? 0 : k)) === "h") b.box(along ? 0.5 : 0.8, 1.22, along ? 0.8 : 0.5, 0x2f4a22, S.leaf, cx + (along ? k * (C / 2 + 0.12) : 0), 0, cz + (along ? 0 : k * (C / 2 + 0.12))); } }
       else if (t === "s") { b.box(1.2, 0.06, 0.56, 0xa07c4e, S.plain, cx, 0.74, cz); for (const k of [-0.42, 0.42]) { b.box(0.07, 0.68, 0.46, 0x7a5c3a, S.plain, cx + k, 0.07, cz); for (const q of [-0.52, 0.52]) b.box(0.07, 0.36, 0.2, 0x7a5c3a, S.plain, cx + k, 0.07, cz + q); } for (const q of [-0.52, 0.52]) b.box(1.2, 0.05, 0.24, 0x94703f, S.plain, cx, 0.43, cz + q); }
-      else if (t === "o") for (const [a, c, r] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0], [0, -1, 0]]) if (g(x + a, z + c) !== "o" && g(x + a, z + c) !== "") b.box(r ? 0.26 : C + 0.26, 0.07, r ? C + 0.26 : 0.26, STONE, S.stone, cx + a * C / 2, 0, cz + c * C / 2);
+      else if (t === "o") { const dry = (a, c) => g(x + a, z + c) !== "o", R = 0.76;
+        // a pond, not a basin: an earth bank with rushes standing in it, the corners worn round, and a few lily pads lying on the water
+        for (const [a, c, r] of [[1, 0, 1], [-1, 0, 1], [0, 1, 0], [0, -1, 0]]) if (dry(a, c) && g(x + a, z + c) !== "") { b.box(r ? 0.22 : C, 0.045, r ? C : 0.22, 0x4b4632, S.soil, cx + a * (C / 2 - 0.09), 0.01, cz + c * (C / 2 - 0.09));
+          for (let i = 0; i < 4; i++) if (rnd(x * 3 + a, z * 3 + c, i) < 0.6) { const u = (rnd(x + a * 2, z + c * 2, i + 5) - 0.5) * (C - 0.5), h = 0.4 + rnd(x + a, z + c, i + 9) * 0.55, e = C / 2 - 0.2 - rnd(x, z, i + 13) * 0.16; tuft(0.055, i % 2 ? 0x5f6b2e : 0x7a7440, S.leaf, cx + a * e + (r ? 0 : u), h * 0.5, cz + c * e + (r ? u : 0), h * 9); } }
+        for (const [a, c] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) if (dry(a, 0) && dry(0, c)) { const sh = new THREE.Shape(), [gc, gs] = G[g(x + a, z)] && g(x + a, z) !== "o" ? G[g(x + a, z)] : G.l; sh.moveTo(a * R, -c * R); sh.lineTo(a * R, 0); for (let q = 1; q <= 6; q++) { const th = q / 6 * Math.PI / 2; sh.lineTo(a * R * Math.cos(th), -c * R * Math.sin(th)); } sh.closePath();
+          b.add(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), gc, gs, cx + a * (C / 2 - R), 0.052, cz + c * (C / 2 - R)); }
+        for (let i = 0; i < 2; i++) if (rnd(x, z, i + 31) < 0.42) b.add(new THREE.CircleGeometry(0.13 + rnd(x, z, i + 33) * 0.07, 7).rotateX(-Math.PI / 2), 0x3f6a34, S.leaf, cx + (rnd(x, z, i + 35) - 0.5) * 0.9, 0.012, cz + (rnd(x, z, i + 37) - 0.5) * 0.9); }
     }
   }
   // where the land falls away the plot is held up by a low wall

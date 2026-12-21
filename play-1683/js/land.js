@@ -72,6 +72,9 @@ export class Land {
       this.wood[k] = this.forest(x, z);
     }
   }
+  // where a hull keeps to, `off` to one side of the middle of the river: at Paris it stands off round the islands, each lane on its own side
+  lane(x, off) { const z = this.river(x) + off; if (this.place !== "paris") return z; const s = off < 0 ? -1 : 1, shut = m => this.wet(x, z + s * m) >= 18 || this.wet(x, z + s * (m - 10)) >= 22; if (!shut(0)) return z;
+    let a = 0, b = 2; while (b < 70 && shut(b)) { a = b; b += 2; } for (let n = 0; n < 7; n++) { const m = (a + b) / 2; if (shut(m)) a = m; else b = m; } return z + s * b; }
   river(x) { const P = this.P;
     if (this.place === "london") return 82 + 150 * (1 - smooth(-370, -120, x)) + 12 * Math.sin(x * 0.011 + 1) + 46 * smooth(120, 370, x);      // up from Lambeth, round the bend at Westminster, east past the Tower
     if (this.place === "paris") return 8 + 0.0009 * x * x;                 // the Seine: in from the south-east, north through the middle of the city, out to the south-west

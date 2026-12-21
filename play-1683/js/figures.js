@@ -61,7 +61,7 @@ async function figure(url, { cell = 0.03, part = () => 0, skip = () => false, ti
     }
     const I = g.index; for (let i = 0; i < I.count; i += 3) { const a = ids[I.getX(i)], b = ids[I.getX(i + 1)], d = ids[I.getX(i + 2)]; if (a !== b && b !== d && a !== d && !(bare && /hat/.test(n))) tri.push(a, b, d); }
   });
-  const nv0 = members.length; let hatG = null, hat0 = null; if (hat) { hatG = hat(); const n = hatG.attributes.position.count; for (let i = 0; i < n; i++) { members.push(null); const hc = hatG.attributes.color; cols.push([hc.getX(i), hc.getY(i), hc.getZ(i)]); parts.push(0); tri.push(nv0 + i); } }
+  const nv0 = members.length; let hatG = null, hat0 = null; if (hat) { hatG = hat(); if (hatG.index) hatG = hatG.toNonIndexed(); const n = hatG.attributes.position.count; for (let i = 0; i < n; i++) { members.push(null); const hc = hatG.attributes.color; cols.push([hc.getX(i), hc.getY(i), hc.getZ(i)]); parts.push(0); tri.push(nv0 + i); } }
   for (const a of acts) LEN[a] = DRILL[a] ? DRILL[a].len : clip(a).duration; const GR = {}; let lastB = performance.now();
   const nv = members.length, rows = FRAMES + 1 + acts.length * AF, P = new Float32Array(nv * rows * 4), Q = new Float32Array(nv * rows * 4), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idxA = new THREE.BufferAttribute(new Uint32Array(tri), 1); let lift = 0, tall = 0;
   for (let f = 0; f < rows; f++) {
@@ -107,9 +107,20 @@ const cocked = () => {
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals();
   b.add(g.toNonIndexed(), c, S.plain); b.add(new THREE.SphereGeometry(0.104, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.72, 1), c, S.plain, 0, -0.012, 0); return b.done();
 };
+// the hats of the 1680s. A working man's: felt, a low round crown and a broad brim gone soft with weather
+const brim = (b, c, R, droop, lift = () => 0) => { const N = 28, M = 4, P = [], I = []; for (let j = 0; j <= M; j++) for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, t = j / M, r = 0.1 + (R - 0.1) * t; P.push(Math.sin(a) * r, -0.012 - droop * t * t * (0.6 + 0.4 * Math.sin(a * 2 + 1)) + lift(a) * t * t, Math.cos(a) * r); } for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const p = j * (N + 1) + i, q = p + N + 1; I.push(p, q, p + 1, p + 1, q, q + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); b.add(g.toNonIndexed(), c, S.plain); };
+const slouch = () => { const b = new Builder(), c = 0x3a3027; brim(b, c, 0.215, 0.03); b.cyl(0.105, 0.088, 0.085, c, S.plain, 0, -0.014, 0, 12); b.cyl(0.107, 0.106, 0.02, 0x241e19, S.plain, 0, -0.012, 0, 12); return b.done(); };
+// a man of substance: the brim cocked up on the left and pinned, a plume laid round the crown, a full periwig down on to the shoulders and a lace cravat at the throat
+const cavalier = () => { const b = new Builder(), c = 0x1d1917, wig = 0x4a3524;
+  brim(b, c, 0.235, 0.012, a => 0.11 * Math.max(0, Math.sin(a)) ** 2); b.cyl(0.105, 0.092, 0.095, c, S.plain, 0, -0.014, 0, 12); b.cyl(0.107, 0.106, 0.018, 0x6a5a2a, S.plain, 0, -0.012, 0, 12);
+  for (let i = 0; i < 9; i++) { const a = -0.4 - i * 0.26; b.ball(0.036 - i * 0.0015, 0xcfc8b6, S.cloth, Math.sin(a) * 0.132, 0.022 + i * 0.004, Math.cos(a) * 0.132, 0.5); }
+  for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) b.ball(0.062 - i * 0.004, wig, S.cloth, sd * (0.098 + i * 0.012), -0.1 - i * 0.075, 0.012 - i * 0.004, 1.1);
+  for (let i = 0; i < 4; i++) for (const u of [-0.07, 0, 0.07]) b.ball(0.066, wig, S.cloth, u, -0.09 - i * 0.075, -0.09 - i * 0.012, 1.05);
+  b.box(0.085, 0.1, 0.03, 0xe6e0d2, S.cloth, 0, -0.41, 0.105); b.box(0.11, 0.035, 0.035, 0xe6e0d2, S.cloth, 0, -0.315, 0.1); return b.done(); };
 export const F = {};
 // The cut figures are kept in the browser's own store, so only the first start after an update has to make them.
-const KEPT = "figures 5|" + FRAMES + "|" + AF + "|" + ACTS.join(), store = () => new Promise((ok, no) => { const r = indexedDB.open("1683-figures", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
+const KEPT = "figures 8|" + FRAMES + "|" + AF + "|" + ACTS.join(), store = () => new Promise((ok, no) => { const r = indexedDB.open("1683-figures", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
 async function recall() {
   try { const db = await store(), all = await new Promise((ok, no) => { const t = db.transaction("f").objectStore("f"), out = {}; const c = t.openCursor(); c.onsuccess = () => { const q = c.result; if (q) { out[q.key] = q.value; q.continue(); } else ok(out); }; c.onerror = () => no(c.error); }); db.close();
     if (all["?"]?.key !== KEPT || !all["?"].names.every(n => all[n])) return false; Object.assign(LEN, all["?"].LEN); Object.assign(HIT, all["?"].HIT); Object.assign(HAND, all["?"].HAND); Object.assign(GRIP, all["?"].GRIP);
@@ -124,16 +135,16 @@ async function keep() {
 export async function loadFigures(progress = () => {}) {
   const gone = n => /eyes|iris|handgrip|metal|tash/.test(n), man = n => /coat/.test(n) ? 1 : /legs|vest/.test(n) ? 2 : 0, late = n => /coat/.test(n) ? 1 : /legs|stockings/.test(n) ? 2 : 0, woman = n => /coat/.test(n) ? 1 : /skirt/.test(n) ? 2 : 0;
   const jobs = {
-    man: ["townsman", { part: man, skip: gone, acts: ACTS }], burgher: ["townsman", { part: man, skip: gone, hat: cocked, acts: ACTS }], woman: ["townswoman", { part: woman, skip: gone, acts: ACTS }],
+    man: ["townsman", { part: man, skip: gone, hat: slouch, bare: true, acts: ACTS }], cavalier: ["townsman", { part: man, skip: gone, hat: cavalier, bare: true, acts: ACTS }], burgher: ["townsman", { part: man, skip: gone, hat: cocked, acts: ACTS }], woman: ["townswoman", { part: woman, skip: gone, acts: ACTS }],
     hand: ["townsman", { part: late, skip: gone, hat: flatCap, bare: true, acts: ACTS }],
     gent: ["townsman", { part: late, skip: n => gone(n), hat: topHat, acts: ACTS }], lady: ["townswoman", { part: woman, skip: n => gone(n) || /apron/.test(n), tint: (n, c) => /hat/.test(n) ? c.multiply(new THREE.Color(0.28, 0.2, 0.17)) : c, acts: ACTS }],
     horse: ["horse", { cell: 0.055, height: 2.15 }], hare: ["hare", { cell: 0.016, height: 0.34, walk: "Running", rest: "Sitting.000" }], fox: ["fox", { cell: 0.022, height: 0.5 }], dog: ["dog", { cell: 0.03, height: 0.74, tint: (n, c) => c.lerp(new THREE.Color(0.4, 0.29, 0.18), 0.5) }], deer: ["deer", { cell: 0.05, height: 1.75, rest: "Eat.001", tint: (n, c) => c.lerp(new THREE.Color(0.36, 0.25, 0.16), 0.7) }],
   };
   if (await recall()) return;
-  const todo = Object.keys(jobs).length + 12; let done = 0; const tick = p => progress((done + p) / todo);
+  const todo = Object.keys(jobs).length + 14; let done = 0; const tick = p => progress((done + p) / todo);
   for (const [k, [f, o]] of Object.entries(jobs)) { F[k] = await figure(`models/${f}.glb`, { cell: 0.026, ...o, tick }); done++; tick(0); }
   // the same people cut much coarser, for the far end of the street
-  for (const k of ["man", "burgher", "woman", "hand", "gent", "lady"]) { const [f, o] = jobs[k]; F[k + "_far"] = await figure(`models/${f}.glb`, { ...o, cell: 0.075, tick }); done++; F[k + "_wee"] = await figure(`models/${f}.glb`, { ...o, cell: 0.15, tick }); done++; }
+  for (const k of ["man", "cavalier", "burgher", "woman", "hand", "gent", "lady"]) { const [f, o] = jobs[k]; F[k + "_far"] = await figure(`models/${f}.glb`, { ...o, cell: 0.075, tick }); done++; F[k + "_wee"] = await figure(`models/${f}.glb`, { ...o, cell: 0.15, tick }); done++; }
   for (const k in POSED) delete POSED[k];
   keep();
 }

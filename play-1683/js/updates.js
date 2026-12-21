@@ -1,5 +1,23 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.31", "Drawbridges, bucket lines and the clothes of the 1680s", [
+    "Bridges are taller. The roadway climbs from either bank to a hump in the middle, up to six and a half metres over a wide river, on longer piles and piers.",
+    "A merchantman's masts stand higher than any bridge a cart could climb, so the middle of a bridge over the fairway is a drawbridge: a timber gate, balance beams with a box of stones at their heels, and chains down to the roadway. The keeper rings a hand bell, the two halves are hauled up, the ship goes through and they come down again, with the timber creaking and a thud as they seat.",
+    "Nobody is left standing on a bridge that opens. People and carts wait at the edge, the roadway does not lift until the last of them is off it, and a ship lies to until it is up.",
+    "Fishing boats lower their masts to pass under a low bridge.",
+    "There are no piles or piers in the fairway any more, and ships berth clear of a bridge instead of under it.",
+    "The hung bridges of the last age have the raised roadway too. Their towers stand clear of the fairway and their cables hang above the masts.",
+    "At Paris the ships go round the islands, a lane to each side, and no longer sail through them.",
+    "People keep inside the rails when they cross a bridge.",
+    "Ponds look like ponds: an earth bank with rushes, rounded corners, darker water and lily pads, in place of a stone kerb round a square of blue.",
+    "A house laid out over several lots costs far more to build: four fifths again for every lot past the first.",
+    "When a building burns the street turns out with buckets. A file of neighbours runs to the nearest water (the river, a well, or the pump a few doors down), fills, runs back and throws it on the wall, where it goes up in steam. They no longer only run away.",
+    "Clothes of the 1680s. Working men wear a broad-brimmed felt hat. Men of substance wear a plumed hat cocked on one side, a full periwig to the shoulders and a lace cravat. The three-cornered hat arrives in 1700, when it did.",
+    "The borders on the map of Europe are easier to see: a heavier frontier line, and each crown's colour laid on strong along the inside of it, as the old atlases did.",
+    "People sit on a bench instead of hovering over it: thighs on the seat, feet on the ground, and clear of the backrest.",
+    "A wall or a gate no longer turns the ground under it to bare earth.",
+    "The drill sergeant's orders are heard only when raiders are coming or at the walls, never while you are building.",
+  ]],
   ["Version 0.30", "Large maps no longer stall when you build", [
     "On a large map every building put up or pulled down stopped the game for about a tenth of a second, and a night of the woods growing did the same. The ground, the long grass and the woods now redo only the few plots that changed, which takes under a hundredth. The picture is the same, checked pixel for pixel.",
     "Smaller maps gain too: the same work takes about half as long as it did.",
