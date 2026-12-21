@@ -16,6 +16,7 @@ export const UPDATES = [
     "The borders on the map of Europe are easier to see: a heavier frontier line, and each crown's colour laid on strong along the inside of it, as the old atlases did.",
     "People sit on a bench instead of hovering over it: thighs on the seat, feet on the ground, and clear of the backrest.",
     "Clearing rubble puts out what was still burning in it. The glow and the embers no longer hang over the empty plot.",
+    "Gates set one after another along a street join into a single gatehouse, walled and roofed over from the first arch to the last.",
     "A wall or a gate no longer turns the ground under it to bare earth.",
     "The drill sergeant's orders are heard only when raiders are coming or at the walls, never while you are building.",
   ]],

@@ -572,8 +572,10 @@ export class World {
     if (n) { this.joinM = new THREE.Mesh(b.done(), this.mat); this.joinM.receiveShadow = true; this.joinM.castShadow = true; this.scene.add(this.joinM); } }
   // the gates: one over each street a wall crosses, turned to the way the street runs; the leaves are hung while raiders are at the walls
   setGates() { const s = this.sim; this.gateG ||= (() => { const g = new THREE.Group(); this.scene.add(g); return g; })(); const key = [...s.gates].join(); if (key !== this.gateKey) { this.gateKey = key; this.gateG.clear();
-      for (const g of s.gates) { const i = g % N, j = Math.floor(g / N), x = tx(i), z = tz(j), ns = s.isRoad(i, j - 1) || s.isRoad(i, j + 1), ew = s.isRoad(i - 1, j) || s.isRoad(i + 1, j), ry = ns && !ew ? 0 : ew && !ns ? Math.PI / 2 : s.gates.has(idx(i - 1, j)) || s.gates.has(idx(i + 1, j)) || s.at(i - 1, j)?.kind === "wall" || s.at(i + 1, j)?.kind === "wall" ? 0 : Math.PI / 2;
+      const turn = (i, j) => { const ns = s.isRoad(i, j - 1) || s.isRoad(i, j + 1), ew = s.isRoad(i - 1, j) || s.isRoad(i + 1, j); return ns && !ew ? 0 : ew && !ns ? Math.PI / 2 : s.gates.has(idx(i - 1, j)) || s.gates.has(idx(i + 1, j)) || s.at(i - 1, j)?.kind === "wall" || s.at(i + 1, j)?.kind === "wall" ? 0 : Math.PI / 2; };
+      for (const g of s.gates) { const i = g % N, j = Math.floor(g / N), x = tx(i), z = tz(j), ry = turn(i, j);
         const gr = new THREE.Group(); gr.position.set(x, this.land.height(x, z), z); gr.rotation.y = ry; gr.userData = { x, z, open: 1, leaves: [] }; const m = new THREE.Mesh(G.p_gate, this.mat); m.castShadow = m.receiveShadow = true; gr.add(m);
+        { const ni = ry ? i + 1 : i, nj = ry ? j : j + 1; if (inside(ni, nj) && s.gates.has(idx(ni, nj)) && turn(ni, nj) === ry) { const l = new THREE.Mesh(G.p_gate_link, this.mat); l.castShadow = l.receiveShadow = true; gr.add(l); } }      // (the next gate along the street: roofed through to it)
         for (const sd of [-1, 1]) { const l = new THREE.Mesh(G.p_gate_leaf, this.mat); l.castShadow = true; l.position.set(sd * 2.38, 0, 0); l.userData.sd = sd; gr.add(l); gr.userData.leaves.push(l); } this.gateG.add(gr); } }
     this.gateTick(0); }
   // the leaves stand open in peace; with raiders about they are shut, and swing open for the company when it comes up to go through, and to behind it
