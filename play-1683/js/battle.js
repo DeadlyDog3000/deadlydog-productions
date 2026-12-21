@@ -37,23 +37,27 @@ export class Battle {
     else if (col) { const [x, z, h] = u.trail(Math.floor(k / 3) * 1.5 + 0.6), ln = (k % 3 - 1) * 1.15; return [x + Math.cos(h) * ln, z - Math.sin(h) * ln, Math.floor(k / 3)]; } else { const W = Math.max(1, Math.ceil(n / 2)); lane = (k % W - (W - 1) / 2) * 1.05; row = Math.floor(k / W) * 1.6; }
     const fx = Math.sin(u.a), fz = Math.cos(u.a); return [u.x - fx * row + fz * lane, u.z - fz * row - fx * lane, Math.floor(k / (side ? 10 : col ? 4 : Math.max(1, Math.ceil(n / 2))))];
   }
-  sync(list, side, n, u, col) {
+  sync(list, side, n, u, col, peace) {
     const live = list.filter(a => a.st !== "dying"), well = live.filter(a => a.doom == null); let extra = well.length - n;
     // the town's count has fallen: that many of them are hit, over the next few seconds, the ones in the thick of it first
+    // (paid off in peace, they hand in their pieces and go home: nobody is shot for it)
+    if (extra > 0 && peace) { const out = new Set(well.slice(well.length - extra)); for (let i = list.length - 1; i >= 0; i--) if (out.has(list[i])) list.splice(i, 1); extra = 0; }
     if (extra > 0) { well.sort((a, b) => (b.opp ? 1 : 0) - (a.opp ? 1 : 0) + (a.rank - b.rank) * 0.3 + Math.random() - 0.5); const spread = Math.min(14, 2 + extra * 0.5); for (let i = 0; i < extra; i++) well[i].doom = 0.3 + Math.random() * spread; }
     const add = Math.max(0, n - well.length);
     for (let i = 0; i < add; i++) { const k = list.length, [x, z] = this.slot(side, k, Math.max(n, k + 1), u, col); list.push({ id: (side ? -90000 : -91000) - (this.serial = (this.serial || 0) + 1) % 900, side, x: x - Math.sin(u.a) * (list.length && !side ? 6 : 0), z: z - Math.cos(u.a) * (list.length && !side ? 6 : 0), a: u.a, ph: Math.random() * 9, st: "form", t: rnd(0.5, 4), sw: side ? k % 5 < 2 : false, col: !side && k === 0, seed: Math.random(), rank: 0, v: 0 }); }
   }
   // can this man go straight at that one, with no wall or house between them
   sees(c, a, e) { const d = Math.hypot(e.x - a.x, e.z - a.z), n = Math.ceil(d / 1.4); for (let k = 1; k < n; k++) { const f = k / n; if (!c.free(a.x + (e.x - a.x) * f, a.z + (e.z - a.z) * f)) return false; } return true; }
+  // has he a clear shot at any of them: looked for again every half second or so, at the nearest few
+  shotAt(c, a, enemy, T) { if (!c.free) return true; if (a.los != null && T < a.losT) return a.los; a.losT = T + 0.45 + a.seed * 0.3; const near = enemy.filter(e => e.st !== "dying").map(e => [Math.hypot(e.x - a.x, e.z - a.z), e]).sort((p, q) => p[0] - q[0]).slice(0, 5); a.los = near.some(([, e]) => this.sees(c, a, e)); return a.los; }
   tick(c) {
     const dt = c.dt, O = this.ours, F = this.foes; this.t += dt; const T = this.t;
     if (!c.show) { if (O.length || F.length || this.dead.length) { this.calm += dt; if (this.calm > 1) this.clear(); } this.draw(c); return; } this.calm = 0;
     if (!c.on && F.length) { for (const a of F) if (a.st !== "dying") { a.st = "dying"; a.t = 9; a.gone = true; } }                 // (the raid is over: what is left of them is gone)
     { const mode = !O.length ? "" : c.melee ? "charge" : c.ours.go && !c.close ? "column" : c.close ? "line" : c.ours.go ? "column" : "halt"; if (mode !== this.mode) { if (mode && (this.mode || mode !== "halt")) this.say(c, mode, 2); this.mode = mode; } }
-    this.sync(O, 0, c.ours.n, c.ours, c.ours.go && !c.close); if (c.on) this.sync(F, 1, c.foes.n, c.foes, false);
+    this.sync(O, 0, c.ours.n, c.ours, c.ours.go && !c.close, !c.on); if (c.on) this.sync(F, 1, c.foes.n, c.foes, false);
     // the company fires by ranks on a clock; the raiders as each man is ready
-    this.clock += dt; const vol = 6.2, vph = this.clock % vol;
+    this.clock += dt; const vol = 17, vph = this.clock % vol;
     for (const [list, enemy, u, side] of [[O, F, c.ours, 0], [F, O, c.foes, 1]]) {
       const live = list.filter(a => a.st !== "dying"), col = !side && u.go && !c.close; let k = 0, kb = 0;
       for (const a of list) {
@@ -67,15 +71,20 @@ export class Battle {
           if (a.opp) { const e = a.opp, d = Math.hypot(e.x - a.x, e.z - a.z) || 1; gx = e.x - (e.x - a.x) / d * 1.15; gz = e.z - (e.z - a.z) / d * 1.15; sp = 4.6; face = Math.atan2(e.x - a.x, e.z - a.z); fight = d < 1.7; }
         } else a.opp = null;
         const ex = gx - a.x, ez = gz - a.z, d = Math.hypot(ex, ez); if (d > 5) sp = Math.max(sp, 4.4);
-        if (d > 0.25 && !fight) { const st = Math.min(d, sp * dt), nx = a.x + ex / d * st, nz = a.z + ez / d * st; if (c.free && a.opp && !c.free(nx, nz) && c.free(a.x, a.z)) { a.mv = false; a.opp = null; continue; } a.x = nx; a.z = nz; let da = Math.atan2(ex, ez) - a.a; da = Math.atan2(Math.sin(da), Math.cos(da)); a.a += da * Math.min(1, dt * 9); a.ph += st * (sp > 4 ? 0.36 : 0.62); a.v = sp; a.mv = true; if (a.st !== "form") { a.st = "form"; a.t = rnd(0.4, 2.5); } continue; }
-        a.mv = false; { let da = face - a.a; da = Math.atan2(Math.sin(da), Math.cos(da)); a.a += da * Math.min(1, dt * 7); }
+        if (d > 0.25 && !fight) { const st = Math.min(d, sp * dt); let nx = a.x + ex / d * st, nz = a.z + ez / d * st; if (c.free && !c.free(nx, nz) && c.free(a.x, a.z)) { if (a.opp) { a.mv = false; a.opp = null; continue; }
+            // (nobody walks through a house or a wall: he goes along it, the way that gains most ground, and round the corner)
+            const along = Math.abs(ex) >= Math.abs(ez) ? [[Math.sign(ex) * st, 0], [0, (Math.sign(ez) || (a.seed < 0.5 ? 1 : -1)) * st], [0, -(Math.sign(ez) || (a.seed < 0.5 ? 1 : -1)) * st]] : [[0, Math.sign(ez) * st], [(Math.sign(ex) || (a.seed < 0.5 ? 1 : -1)) * st, 0], [-(Math.sign(ex) || (a.seed < 0.5 ? 1 : -1)) * st, 0]]; if (a.sl != null && a.slT > T) along.unshift(a.sl); let ok = false; for (const [ux, uz] of along) if (c.free(a.x + ux, a.z + uz) && c.free(a.x + ux * 4, a.z + uz * 4)) { nx = a.x + ux; nz = a.z + uz; if (a.sl == null || a.slT <= T) { a.sl = [ux, uz]; a.slT = T + 2.5; } ok = true; break; } if (!ok) { a.mv = false; continue; } } a.x = nx; a.z = nz; let da = Math.atan2(ex, ez) - a.a; da = Math.atan2(Math.sin(da), Math.cos(da)); a.a += da * Math.min(1, dt * 9); a.ph += st * (sp > 4 ? 0.36 : 0.62); a.v = sp; a.mv = true; a.mvT = T + 0.6; a.lin = false; if (a.st !== "form") { a.st = "form"; a.t = rnd(0.4, 2.5); } continue; }
+        a.mv = false; a.lin = !side && u.go && a.mvT > T && a.v <= 4; if (a.lin) a.ph += (u.sp || 2.4) * dt * 0.62;      // (a man who has caught his place up in a moving column keeps the step, not a halt and a start every pace)
+        { let da = face - a.a; da = Math.atan2(Math.sin(da), Math.cos(da)); a.a += da * Math.min(1, dt * 7); }
         if (fight) { if (a.st !== "melee") { a.st = "melee"; a.t = rnd(0, 0.8); a.blow = "Guard"; } a.t -= dt; if (a.flinch > 0) a.flinch -= dt;
           if (a.t <= 0) { a.blow = a.blow === "Guard" || Math.random() < 0.5 ? (a.sw ? (Math.random() < 0.6 ? "Slash" : "Overhead") : (Math.random() < 0.65 ? "Hit" : "Overhead")) : "Guard"; a.t = a.blow === "Guard" ? rnd(0.5, 1.1) : 0.95; a.bt = T; if (a.blow !== "Guard") { if (Math.random() < 0.5) c.clash?.(a); if (a.opp && Math.random() < 0.4) { a.opp.flinch = 0.45; a.opp.bled = 6; } } } continue; }
         if (!c.close || a.sw && side) { a.st = "form"; continue; }
         // load, present, fire
-        if (a.st === "form") { a.st = "load"; a.t = side ? rnd(1, 6) : 99; }
-        if (!side && !a.sw) { const mine = (vph - rank * vol / 2 + vol) % vol; if (a.st === "load" && mine > vol - 1.5 - a.seed * 0.3) { a.st = "aim"; this.say(c, "present", 3); } else if (a.st === "aim" && mine < 1 && mine >= a.seed * 0.22) { a.st = "fire"; a.t = 0.5; this.say(c, "fire", 1.5); c.shot?.(a, face); } else if (a.st === "fire" && (a.t -= dt) <= 0) { a.st = "load"; this.say(c, "ready", 5); } }
-        else if (!a.sw) { a.t -= dt; if (a.t <= 0) { if (a.st === "load") { a.st = "aim"; a.t = rnd(0.7, 1.5); } else if (a.st === "aim") { a.st = "fire"; a.t = 0.5; c.shot?.(a, face); } else { a.st = "load"; a.t = rnd(4.5, 8); } } }
+        if (a.st === "form") { a.st = "load"; a.t = side ? rnd(2, 14) : 99; }
+        // (nobody fires into a house: a man with a wall between him and all of them keeps his piece loaded and waits)
+        if (!a.sw && a.st !== "fire" && !this.shotAt(c, a, enemy, T)) { if (a.st === "aim") { a.st = "load"; if (side) a.t = rnd(0.5, 2); } if (side) a.t = Math.max(a.t, 0.4); else continue; }
+        if (!side && !a.sw) { const mine = (vph - rank * vol / 2 + vol) % vol; if (a.st === "load" && mine > vol - 1.8 - a.seed * 0.3) { a.st = "aim"; this.say(c, "present", 3); } else if (a.st === "aim" && mine < 1 && mine >= a.seed * 0.22) { a.st = "fire"; a.t = 0.5; this.say(c, "fire", 1.5); c.shot?.(a, face); } else if (a.st === "fire" && (a.t -= dt) <= 0) { a.st = "load"; this.say(c, "ready", 5); } }
+        else if (!a.sw) { a.t -= dt; if (a.t <= 0) { if (a.st === "load") { a.st = "aim"; a.t = rnd(0.7, 1.5); } else if (a.st === "aim") { a.st = "fire"; a.t = 0.5; c.shot?.(a, face); } else { a.st = "load"; a.t = rnd(13, 20); } } }
       }
     }
     // men of one side never stand in one another: shoulder to shoulder at the closest
@@ -89,12 +98,12 @@ export class Battle {
     const arm = (mesh, i, a, y, lx, ly, lz, rx, rz = 0) => { const s = Math.sin(a.a), co = Math.cos(a.a); q.setFromAxisAngle(up, a.a); q2.setFromAxisAngle(X, rx); q.multiply(q2); if (rz) { q2.setFromAxisAngle(new V3(0, 0, 1), rz); q.multiply(q2); } mesh.setMatrixAt(i, m.compose(p.set(a.x + co * lx + s * lz, y + ly, a.z - s * lx + co * lz), q, one)); };
     // a piece laid through a point of the man (his own space: right at -x, forward +z), along a line, the point `at` along its length sitting there
     const lay = (mesh, i, a, y, P, D, at, back = 0) => { const s = Math.sin(a.a), co = Math.cos(a.a), w = (x, z) => [co * x + s * z, -s * x + co * z], [dx, dz] = w(D[0], D[2]), d = this.vd.set(dx, D[1], dz).normalize(), [px, pz] = w(P[0], P[2]); this.vu.set(-s * 0.35, 1, -co * 0.35); if (Math.abs(d.y) > 0.9) this.vu.set(-s, 0.2, -co); m.lookAt(d, this.v0, this.vu); q.setFromRotationMatrix(m); mesh.setMatrixAt(i, m.compose(p.set(a.x + px - d.x * (at + back), y + P[1] - d.y * (at + back), a.z + pz - d.z * (at + back)), q, one)); };
-    if (c.show || this.dead.length) for (const list of [this.ours, this.foes, this.dead]) for (const a of list) {
+    if (c.show || this.dead.length) for (const list of c.show ? [this.ours, this.foes, this.dead] : [this.dead]) for (const a of list) {
       const pal = a.side ? c.foes.coat : c.ours.coat, y = c.ground(a.x, a.z) + (a.h || 0), lying = list === this.dead;
       if (lying || a.st === "dying") { const f = lying ? 1 : Math.min(1, Math.max(0, (a.t - 0.35) / 0.75)), e = f * f * (3 - 2 * f); c.lay(a.id, pal, a.x, a.z, a.fa ?? a.a, e, lying ? -1 : act("HitHead", Math.min(a.t, 0.5) * 0.9), a.h || 0); if (!a.gone && ng < 140 && !a.sw) arm(this.guns, ng++, { x: a.x + 0.6, z: a.z + 0.2, a: (a.fa ?? a.a) + 0.8 }, y, 0, 0.07 + (1 - e) * 1.1, 0, 0); continue; }
       // every pose is one the hands were set for: the piece is laid through the palms, wherever they are
       let pose = "Port", pt = T * 0.4 + a.seed * 7, hold = "two";
-      if (a.mv) { if (a.v > 4) { pose = a.sw ? "Run" : "Charge"; pt = a.ph * 0.5 * (a.sw ? 1 : 1 / (LEN.Run || 1)); } else if (a.sw) { pose = null; } else { pose = "March"; pt = a.ph; hold = "slope"; } }
+      if (a.mv || a.lin) { if (a.mv && a.v > 4) { pose = a.sw ? "Run" : "Charge"; pt = a.ph * 0.5 * (a.sw ? 1 : 1 / (LEN.Run || 1)); } else if (a.sw) { pose = null; } else { pose = "March"; pt = a.ph; hold = "slope"; } }
       else if (a.st === "melee") { const bl = a.flinch > 0 ? "HitChest" : a.blow, u = Math.min(0.99, (T - (a.bt || 0)) / 0.95); if (bl === "HitChest") { pose = bl; pt = T + a.seed * 3; hold = "one"; } else if (a.sw) { pose = bl; pt = bl === "Guard" ? T + a.seed * 3 : u * (LEN[bl] || 1); } else if (bl === "Guard") { pose = "Port"; } else { pose = "Thrust"; pt = u * 0.95; } }
       else if (a.st === "aim" || a.st === "fire") { pose = "Aim"; pt = 0; }
       else if (a.st === "load") { pose = "Load"; pt = T + a.seed * 5; hold = "up"; }

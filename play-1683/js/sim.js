@@ -610,6 +610,8 @@ export class Sim {
     // the boats bring in fish, except when the river's frozen
     if (S !== WINTER) for (const o of this.b) if (o.kind === "quay" || o.kind === "fishport") this.food += (o.kind === "quay" ? 5 : 3.4) * Q * mulOf(o) * staff * skill;
     // barns and stores hold only so much: old corn spoils, and benches stand idle when nobody is buying
+    // a bigger town wants more a head: fewer of its mouths grow anything, and there are horses, brewhouses and bakers' ovens to feed besides
+    const big = this.big = this.city ? 1 : 1 + Math.min(1.5, pop / 400);
     { const store = this.store = 120 + pop * 2.5 + this.b.reduce((a, o) => a + (o.kind === "granary" && !o.rise ? 400 * Math.max(1, mulOf(o)) : o.kind === "farm" ? 45 * mulOf(o) : 0), 0), over = this.food - store;
       if (over > 0) { this.food = store; this.spoiled = (this.spoiled || 0) + over; }
       if (S === HARVEST) { if (this.rotted > 25 && this.rotted > this.harvested * 0.12) this.say("Corn left standing", `${Math.round(this.rotted)} bushels rotted in the fields: there were not hands enough to bring them in.`, "bad"); this.rotted = 0; }
@@ -617,21 +619,23 @@ export class Sim {
     const room0 = 80 + pop * 0.6, glut = this.goods > room0 ? 0.12 : 1; this.glut = glut < 1;
     if (glut < 1) { shopsWood *= glut; for (const o of this.b) if (o.want) o.out *= glut; }
     // fuel first in winter, then the benches; a factory buys coal and wood when the yard is bare
-    if (S === WINTER) { const f = pop * 0.12; const got = Math.min(this.wood, f); this.wood -= got; if (f > got) { this.gold -= (f - got) * 2; this.book("bought in", -(f - got) * 2); this.boughtWood = (this.boughtWood || 0) + (f - got) * 2; } }
+    if (S === WINTER) { const f = pop * 0.12 * big; const got = Math.min(this.wood, f); this.wood -= got; if (f > got) { this.gold -= (f - got) * 2; this.book("bought in", -(f - got) * 2); this.boughtWood = (this.boughtWood || 0) + (f - got) * 2; } }
     if (shopsWood > this.wood) { const need = shopsWood - this.wood; this.gold -= need * 2.5; this.wood += need; this.book("bought in", -need * 2.5); this.boughtWood = (this.boughtWood || 0) + need * 2.5; }
     this.wood -= shopsWood;
     for (const o of this.b) if (o.want) { o.made = o.out * staff; made += o.made; o.want = 0; }
     this.goods += made; this.madeGoods = made; { const d = this.deal; if (d?.what === "goods" && d.got < d.n) { const g = Math.min(this.goods, made * 0.6, d.n - d.got); this.goods -= g; d.got += g; } }
 
     // bread
-    const eat = pop / TURNS; this.hungry = false;
+    const eat = pop / TURNS * big; this.hungry = false;
+    // corn does not keep for ever: what lies beyond two years' bread goes to rats, weevils and damp, a tenth of it a season
+    { const keep = eat * TURNS * 2, old = this.food - keep; if (old > 1 && !this.city) { const lost = old * 0.1; this.food -= lost; this.mice = (this.mice || 0) + lost; } if (S === 5) { if (this.mice > 30) this.say("Old corn lost", `${Math.round(this.mice)} bushels went to rats, weevils and damp this year. Corn does not keep beyond a second winter: a town this size cannot eat what it has laid by.`, "bad"); this.mice = 0; } }
     if (this.food >= eat) this.food -= eat;
     else {
       const short = eat - this.food; this.food = 0;
       const bill = short * (this.city ? CORN : 2.6); this.gold -= bill; this.book(this.city ? "corn by the river" : "bought in", -bill); this.hungry = !this.city; if (!this.city) this.boughtFood = (this.boughtFood || 0) + bill;      // (a great city never fed itself: its corn comes in by barge and wagon, at the market's price)
     }
     // what the households use up
-    const use = this.b.reduce((a, o) => a + (o.kind === "house" && o.level > 1 ? capOf(o) * 0.02 * Q * (o.level - 1) : 0), 0) * (this.cap ? pop / this.cap : 0);
+    const use = this.b.reduce((a, o) => a + (o.kind === "house" && o.level > 1 ? capOf(o) * 0.02 * Q * (o.level - 1) : 0), 0) * (this.cap ? pop / this.cap : 0) * big + pop * 0.004 * Q * (big - 1);
     this.supplied = use === 0 ? 0 : Math.min(1, this.goods / use); this.goods = Math.max(0, this.goods - use);
 
     // trade: the station first (it pays best), then the quay, then the market

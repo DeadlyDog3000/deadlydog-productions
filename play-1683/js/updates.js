@@ -1,5 +1,19 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.33", "A bigger town eats more, and soldiers mind the houses", [
+    "A growing town wants more a head: more bread, more winter fuel, more goods. A village of a hundred eats a quarter more than it did, and a town of six hundred eats two and a half times the old ration, so farms have to keep pace with the streets.",
+    "Corn no longer keeps for ever. Whatever lies in store beyond two years of bread is lost to rats, weevils and damp, a tenth of it each season. The food figure at the top tells you how many seasons the store will last.",
+    "Soldiers and raiders no longer fire through houses and walls. A man with a building between him and every enemy keeps his musket loaded and waits for a clear shot.",
+    "Nobody marches through a building any more: men go along the wall and round the corner.",
+    "Loading a musket takes about three times as long, near enough what it truly took. A company fires a volley about every seventeen seconds.",
+    "A marching column keeps its step. Men no longer flick between marching and standing as they catch up their places.",
+    "Soldiers you pay off go home. Before, their muskets and colours could be left standing in the street with nobody holding them.",
+    "Overview hangs a satchel over every house with somebody out of work, however few.",
+    "People coming up to the same door fall into a line with room between them, and at the market they take a seat first when one is free.",
+    "A livery stable has three horses for hire. Nobody walks down to the stables when every horse is out, so the crowd at the stable door that left again on foot is gone.",
+    "Hedges of neighbouring gardens close up properly: the square holes where two plots met are filled.",
+    "Flat roofs no longer show pale stripes when the sun is low.",
+  ]],
   ["Version 0.32", "A newspaper office, and the town goes on past 1900", [
     "A newspaper office can be built (Administrative). Homes in its reach are better contented, and it has work for five.",
     "With an office in the town, the paper is a real one: written articles with what people said about the news, a leader that takes the council to task for whatever the town truly lacks, a letter from somebody who lives here, the market in words, notices and advertisements of the age, and now and then news from abroad in the year it happened.",
