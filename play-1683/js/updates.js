@@ -1,5 +1,8 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.38", "No snow on green leaves", [
+    "When spring came in, the oaks put their new leaves out while the winter snow was still melting, and the snow got painted onto the leaves, so the woods looked patchy white. Leafy trees don't hold snow on their leaves any more. The firs still do.",
+  ]],
   ["Version 0.37", "Overview shows where hands are wanted", [
     "Overview now marks every place of work with a place still to fill, as well as every house with somebody out of work, so you can see at a glance which to join up.",
   ]],

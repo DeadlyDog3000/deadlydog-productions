@@ -165,7 +165,7 @@ function treeMaterial(tex, kind) {
       vec3 tc=texture2D(map,vTreeUv).rgb; vec3 col;
       if(vK<.5) col=vec3(.20,.15,.11);
       else { ${leaf ? "vec3 gr=mix(vec3(.13,.24,.06),vec3(.27,.34,.09),vR); gr=mix(gr,vec3(.34,.44,.10),uSpring*.6); vec3 au=mix(vec3(.62,.30,.06),vec3(.55,.42,.09),fract(vR*7.)); au=mix(au,vec3(.42,.14,.06),step(.8,fract(vR*13.))); col=mix(gr,au,smoothstep(0.,1.,uAutumn*1.5-vR*.5));" : "col=mix(vec3(.08,.16,.085),vec3(.13,.21,.10),vR);"} col*=tc*1.75*vShade; ${leaf ? "float bl=uSpring*step(.7,fract(vR*5.3))*smoothstep(.42,.78,vn(vTreeUv*5.+vR*40.))*smoothstep(.25,.7,vShade); col=mix(col,mix(vec3(.86,.82,.72),vec3(.84,.66,.68),step(.5,fract(vR*17.)))*(.45+.5*vShade)*(.75+.45*tc.g),bl*.5);" : ""} }
-      col=mix(col,vec3(.84,.88,.93),uSnow*smoothstep(.15,.85,vUp.y+.25*(tc.g-.5))*(vK<.5?0.:.85)); diffuseColor.rgb*=col;`);
+      col=mix(col,vec3(.84,.88,.93),uSnow*smoothstep(.15,.85,vUp.y+.25*(tc.g-.5))*(vK<.5?0.:${leaf ? "0." : ".85"})); diffuseColor.rgb*=col;`);
   };
   const m = new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.95 }); m.onBeforeCompile = sh => hook(sh, false); m.customProgramCacheKey = () => "tree" + kind;
   // (both faces of a leaf card lit as one: the crown's round, not its cards)
