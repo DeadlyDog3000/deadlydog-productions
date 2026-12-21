@@ -677,7 +677,7 @@ addEventListener("keyup", e => { down.delete(e.key.toLowerCase()); if (e.key ===
 addEventListener("keydown", e => { if (e.key === "Meta") down.clear(); if (e.key === "Escape") { if (pend) { pend = null; lotsBar(); } document.body.classList.remove("bare"); follow = false; down.clear(); drag = null; world.strip(null); sane(); } }, true);
 // a button that was clicked must not keep the keyboard: Space or Enter would press it again
 addEventListener("click", e => { const b = e.target.closest?.("button"); if (b) b.blur(); }, true);
-addEventListener("visibilitychange", () => { down.clear(); drag = null; });
+addEventListener("visibilitychange", () => { down.clear(); drag = null; }); addEventListener("pagehide", () => save());        // (closing the window keeps the town as it stands)
 // a drag whose release was never seen (the pointer was taken away, a gesture cut in) must not go on steering the view
 for (const k of ["pointercancel", "lostpointercapture"]) cv.addEventListener(k, () => { if (drag && !ed.o) { const d = drag; drag = null; if (d.tie) world.strings(true, null, overFocus); if (d.path) world.strip(null); } });
 function keysMove(dt) {
