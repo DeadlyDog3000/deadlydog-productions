@@ -16,6 +16,22 @@ export class Sound {
   }
   music() { if (!this.ac || !this.on) return; if (!this.songs?.length) { const l = ["cello_prelude", "barricades", "scarlatti_k159", "fireworks_minuet", ...((this.age || 1) >= 2 ? ["nachtmusik_romance", "nachtmusik_minuet"] : [])].sort(() => Math.random() - 0.5); this.songs = this.played ? [...l, "goldberg_aria"] : ["goldberg_aria", ...l]; this.played = 1; } this.song.src = `art/music/${this.songs.shift()}.ogg`; this.song.play().catch(() => {}); }
   get(f) { return this.buf[f] || (this.buf[f] = fetch("art/sfx/" + f).then(r => r.arrayBuffer()).then(b => this.ac.decodeAudioData(b)).catch(() => null)); }
+  // while the town is being raised: the windmill on the cover turning, and a ratchet clicking round as the bar goes up. A browser keeps
+  // quiet until the page has been touched, so there it joins in at the first key or click; the app plays from the start
+  loading(vol = 1) {
+    if (this.mute || !vol) return { to() {}, stop() {} };
+    const a = new AudioContext(), out = a.createGain(), B = [], wake = () => a.resume().catch(() => {}); out.gain.value = vol; out.connect(a.destination); let last = 0, next = 0, over = false;
+    const get = f => fetch("art/sfx/" + f).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).catch(() => null);
+    for (const e of ["pointerdown", "keydown"]) addEventListener(e, wake);
+    get("loop_mill.ogg").then(b => { if (!b || over) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; g.gain.setValueAtTime(0, a.currentTime); g.gain.linearRampToValueAtTime(0.55, a.currentTime + 0.8); s.connect(g).connect(out); s.start(); });
+    for (let i = 0; i < 3; i++) get(`tick_0${i}.ogg`).then(b => { if (b) B.push(b); });
+    return {
+      // the bar has got to p (0 to 1): a click for every fiftieth it has gained, laid out ahead on the sound card's own clock so a busy moment can't bunch them
+      to: p => { const n = Math.floor(p * 50 + 1e-6); if (n <= last) return; const k = n - last; last = n; if (over || !B.length || a.state !== "running") return; let t = Math.max(a.currentTime + 0.01, next);
+        for (let i = 0; i < k && t < a.currentTime + 1.2; i++) { const s = a.createBufferSource(), g = a.createGain(); s.buffer = B[Math.floor(Math.random() * B.length)]; s.playbackRate.value = 0.94 + Math.random() * 0.12; g.gain.value = 0.3 + Math.random() * 0.12; s.connect(g).connect(out); s.start(t); t += 0.055 + Math.random() * 0.02; } next = t; },
+      stop: () => { if (over) return; over = true; for (const e of ["pointerdown", "keydown"]) removeEventListener(e, wake); out.gain.setTargetAtTime(0, a.currentTime + 0.3, 0.5); setTimeout(() => a.close().catch(() => {}), 3500); },
+    };
+  }
   toggle() { if (this.mute) return; this.on = !this.on; if (this.main) this.main.gain.setTargetAtTime(this.on ? 0.8 * this.vol : 0, this.ac.currentTime, 0.1); if (this.song) { if (this.on) this.song.src ? this.song.play().catch(() => {}) : this.music(); else this.song.pause(); } }
   async play(k, vol = 1, pan = 0) {
     if (!this.ac || !this.on || !COUNT[k]) return; const b = await this.get(`${k}_0${Math.floor(Math.random() * COUNT[k])}.ogg`); if (!b) return;

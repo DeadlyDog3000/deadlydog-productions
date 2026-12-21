@@ -1,5 +1,11 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.41", "Floods and plagues you can see", [
+    "When the river comes up it now really is in the streets: brown water round the houses by the bank, going down again the day after.",
+    "In a plague, houses are shut up with a red cross on the door, pitch is burned outside them against the bad air, and most people stay indoors. The crosses come off once it has passed.",
+    "Both are in the paper. A plague is news every day it lasts, and the paper's picture is taken where it is happening.",
+    "The loading screen has sound: the windmill turning, and a ratchet clicking round as the bar goes up. In a browser it stays quiet until you click or press a key, because browsers insist on it.",
+  ]],
   ["Version 0.40", "Town works, and a long list of fixes", [
     "The town hall now orders great town works: paved streets, sewers and clean water, a river embankment and a horse tramway. Each is paid for once and does something real: fewer plagues, no more floods, happier streets, better taxes. They cost a lot. That's the point: a rich town finally has something worth spending on.",
     "The crown takes a bigger bite out of a treasury that's far richer than the town needs (more than 60,000 thalers, plus 20 for every head). Spend it.",

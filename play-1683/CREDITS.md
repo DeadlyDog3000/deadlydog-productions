@@ -29,6 +29,7 @@
 - **Ships** (`models/ship_dutch_m.glb`, `models/ship_pinnace.glb`): Poly Haven's Dutch ship (medium) and pinnace, CC0, polyhaven.com, as prepared for Reckoning.
 - **Sounds** (`art/sfx/hoof_*, snort_*, doorOpen_*, stStone_*, stDirt_*, knock_*, goat_*`): from Reckoning's foley, DeadlyDog Productions' own (recorded, or made with ElevenLabs' sound generation).
 - **Red deer** (`models/deer.glb`): by Čestmír Dammer for Kelgar, CC0, https://opengameart.org/users/cdmir, as prepared for Reckoning.
+- **The windmill and the ratchet on the loading screen** (`art/sfx/loop_mill.ogg, tick_*`): made for this game with ElevenLabs' sound generation, DeadlyDog Productions' own.
 - **Button clicks** (`js/clicks.js`): made in code for Peacekeeper, DeadlyDog Productions' own.
 - **Talk and laughter** (`art/sfx/talkM_*, talkF_*, talkX_*, laugh_*, kids_*, hawker_*, cough_*, sneeze_*, whistle_*, hum_*, baby_*`): made for this game with ElevenLabs' sound generation, DeadlyDog Productions' own. Indistinct speech, no words.
 - **Hare** (`models/hare.glb`): by Čestmír Dammer for Kelgar, CC0, https://opengameart.org/users/cdmir, as prepared for Reckoning.
