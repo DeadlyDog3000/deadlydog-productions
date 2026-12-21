@@ -247,7 +247,16 @@ export class World {
 
   setSim(sim) {
     this.sim = sim; this.land = sim.land;
-    for (const k of ["ground", "water", "rail", "treeG"]) if (this[k]) { this.scene.remove(this[k]); this[k].traverse?.(o => o.isInstancedMesh && o.dispose()); this[k] = null; }
+    for (const k of ["ground", "water", "rail", "treeG"]) if (this[k]) { this.scene.remove(this[k]);
+      if (k === "ground" || k === "water") { this[k].geometry.dispose(); this[k].material.dispose(); }        // (each town makes its own; the textures they sample are shared and kept)
+      else if (k === "rail") { if (this.train) { this[k].remove(this.train); this.train = null; } this[k].traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); o.material.dispose(); if (o.isInstancedMesh) o.dispose(); }); }      // (the train's shapes are shared: taken off first)
+      else this[k].traverse?.(o => o.isInstancedMesh && o.dispose());
+      this[k] = null; }
+    if (this.mask) { this.mask.dispose(); this.mask = null; }
+    // nothing of the last town carries over: its company, its fires, the carts' ways through its streets, the men of its last fight
+    this.coy = null; this.fires = []; this.boom = null; this.flameKey = null; this.trafKey = null; this.traf = null; this.fleeKey = null; this.fleePaths = null; this.frontKey = null; this.fsKey = null; this.wallKey = null; this.wallPosts = null; this.fieldKey = null; this.fieldAt = null; this.raidAt = null;
+    if (this.boomL) { this.boomL.intensity = 0; this.fireM.visible = this.sparkM.visible = this.bits.visible = false; }
+    if (this.battle) { const B = this.battle; B.clear(); B.guns.count = B.blades.count = B.pole.count = B.blood.count = 0; B.flag.visible = false; }
     this.boats?.by.clear(); this.grow.clear(); this.felling = []; this.buildGround(); this.buildTrees(); this.folk = null; this.refresh(true);
     sim.dirty = false; this.fresh = true;
   }
@@ -447,7 +456,7 @@ export class World {
     for (const [name, list] of lists) {
       let im = this.inst.get(name);
       if (!im || im.instanceMatrix.count < list.length) {
-        if (im) { this.scene.remove(im); im.dispose(); }        // (its shape is shared, so it's left alone)
+        if (im) { this.scene.remove(im); const og = im.geometry; if (og !== this.treeGeo.oak[0]) { for (const k of Object.keys(og.attributes)) if (!og.attributes[k].isInstancedBufferAttribute) og.deleteAttribute(k); og.setIndex(null); og.dispose(); } im.dispose(); }        // (its shape is shared, so that is let go of first and only its own per-house colours are freed)
         const lime = name === "limes"; let g = lime ? this.treeGeo.oak[0] : G[name]; const room = Math.ceil(list.length * 1.5) + 4;
         if (!lime) { const src = g; g = new THREE.BufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]); if (src.index) g.setIndex(src.index); for (const k of ["aWall", "aRoof", "aTrim"]) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4)); g.setAttribute("aBuild", new THREE.InstancedBufferAttribute(new Float32Array(room * 2), 2)); }
         im = new THREE.InstancedMesh(g, lime ? this.treeMat.oak[0] : this.mat, room); if (lime) im.customDepthMaterial = this.treeMat.oak[1]; else im.customDepthMaterial = this.cutD ||= cutDepth();
@@ -640,7 +649,7 @@ export class World {
     this.halo = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.soft, color: 0xffb766, size: 2.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); this.halo.frustumCulled = false; this.scene.add(this.halo);
   }
   setLamps(l) {
-    if (this.pools) { this.scene.remove(this.pools); this.pools.dispose(); this.pools = null; } this.halo.visible = l.length > 0; if (!l.length) return;
+    if (this.pools) { this.scene.remove(this.pools); this.pools.geometry.dispose(); this.pools.dispose(); this.pools = null; } this.halo.visible = l.length > 0; if (!l.length) return;
     const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.pools = new THREE.InstancedMesh(g, this.poolMat, l.length); const m = new THREE.Matrix4(); l.forEach(([x, y, z, k], i) => { const s = 9 + k * 5; this.pools.setMatrixAt(i, m.makeScale(s, 1, s).setPosition(x, y + 0.3, z)); }); this.pools.frustumCulled = false; this.pools.renderOrder = 2; this.scene.add(this.pools);
     this.halo.geometry.dispose(); this.halo.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(l.flatMap(([x, y, z, , h]) => [x, y + h, z]), 3));
   }
@@ -821,7 +830,7 @@ export class World {
       C[kind].add(m, f < 0.32 ? near * 1.2 : f < 0.7 ? act("Reach", T + p.v * 3) : act("Sit", 0), d.a, d.b); };
     const ride = (p, x, z, a) => { const d = this.dress(p); sc.setScalar(0.9); m.compose(P.set(x - Math.sin(a) * 0.55, ground(x, z) + 0.62, z - Math.cos(a) * 0.55), q.setFromAxisAngle(up, a + Math.PI), sc); C[p.x ? "woman" : "man"].add(m, act("Sit", 0), d.a, d.b); };
     // through traffic: carts, coaches and riders who are simply on their way along the streets. More of them as the town grows, and by the age of steam the streets are full of wheels
-    if (!s.raid && s.roads > 14 && day > 0.05 && day < 0.82 && K.all?.length) { const key = s.roads + ":" + s.gates.size; if (this.trafKey !== key) { this.trafKey = key; this.traf = this.routes(s); }
+    if (!s.raid && s.roads > 14 && day > 0.05 && day < 0.82 && K.all?.length) { const key = s.roads + ":" + s.gates.size; if (this.trafKey !== key || this.trafSim !== s) { this.trafKey = key; this.trafSim = s; this.traf = this.routes(s); }
       const n = Math.min(this.traf.length, Math.round(Math.min(18, 1 + s.pop / 40 + (s.age - 1) * 2.5))), T = this.workT;
       for (let k = 0; k < n; k++) { const R = this.traf[k], rider = k % 3 === 0, sp = rider ? 8.5 : 5.6 + (k % 4) * 0.5, L = (R.length - 1) * TILE, d0 = (T * sp + k * 53.7) % (2 * L), back = d0 > L, d = back ? 2 * L - d0 : d0, n0 = Math.min(R.length - 2, Math.floor(d / TILE)), f = d / TILE - n0, a = R[n0], b = R[n0 + 1];
         let ex = b[0] - a[0], ez = b[1] - a[1]; if (back) { ex = -ex; ez = -ez; } const hd = Math.atan2(ex, ez), el = Math.hypot(ex, ez) || 1, lx = ez / el * -1.7, lz = ex / el * 1.7, x = a[0] + (b[0] - a[0]) * f + lx, z = a[1] + (b[1] - a[1]) * f + lz, walked = T * sp;

@@ -186,6 +186,7 @@ export class Speech {
     let r = Math.random() * sum; let txt = L[0][1]; for (const [w, x] of L) if ((r -= w) <= 0) { txt = x; break; } this.told.set(txt, this.t); return txt.replace(/\{a\}/g, a.n).replace(/\{b\}/g, b.n).split("|");
   }
   frame(dt, sim, folk, day, speed, on) {
+    if (folk !== this.folk) { this.folk = folk; if (this.live.length) this.clear(); }        // (another town: the last one's talk stops where it was)
     const W3 = this.world, cam = W3.cam, v = W3.view; if (!on || !folk || v.dist > 78) { if (this.live.length) this.clear(); if (folk) folk.ear = null; return; } const run = speed ? dt * (speed > 1 ? Math.min(1.6, 1 + speed * 0.12) : 1) : 0; this.t += run; this.look -= run; folk.ear = [v.x, v.z, 14 + v.dist * 0.5];
     if (this.look < 0 && this.live.length < 6) { this.look = 0.35; const R = 12 + v.dist * 0.55, fx = cam.position.x, fz = cam.position.z, free = t => !t.saying && !t.done && Math.abs(t.x - v.x) < R && Math.abs(t.z - v.z) < R && Math.hypot(t.x - fx, t.z - fz) < 75 && folk.age(t.p) >= 14;
       const stood = [], stroll = []; for (const t of folk.trips) { if (t.ride && t.leg === 1 || this.live.length >= 6 || !free(t)) continue; let o = null, at = "";

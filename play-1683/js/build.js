@@ -90,7 +90,7 @@ function mill(v = 0) {
   b.cyl(2.8, 2.7, 0.9, 0x8d8371, S.stone, 0, 0, 0, 14); b.cyl(2.5, 1.7, 8.3, LIME, WS, 0, 0.5, 0, SIDES); if (v === 1) for (const y of [3.9, 6.9]) b.cyl(2.5 - (y - 0.5) * 0.096 + 0.04, 2.5 - (y - 0.3) * 0.096 + 0.04, 0.2, CREAM, S.stone, 0, y, 0, 14); if (v === 2) b.cyl(2.75, 2.6, 1.6, 0x8c4a35, S.brick, 0, 0.5, 0, 8);
   b.cyl(3.35, 3.35, 0.14, WOODC, S.wood, 0, 3.1, 0, 14); for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; b.cyl(0.05, 0.05, 0.95, TAR, S.wood, Math.cos(a) * 3.25, 3.2, Math.sin(a) * 3.25, 5); if (i % 2 === 0) b.add(new THREE.BoxGeometry(0.1, 0.1, 1.5).translate(0, 0, 0.75), TAR, S.wood, Math.cos(a) * 2.2, 2.35, Math.sin(a) * 2.2, Math.PI / 2 - a, -0.55); }
   b.add(new THREE.TorusGeometry(3.25, 0.045, 4, 28).rotateX(Math.PI / 2), TAR, S.wood, 0, 4.15, 0);
-  b.box(1.0, 2.0, 0.16, TAR, S.wood, 0, 0.9, 2.46); for (const [y, r] of [[4.6, 2.03], [6.5, 1.84]]) for (const a of [0.9, -0.9, Math.PI]) b.add(new THREE.BoxGeometry(0.55, 0.8, 0.12), 0x22262b, S.glass, Math.sin(a) * r, y, Math.cos(a) * r, a);
+  b.box(1.0, 2.0, 0.16, TAR, S.wood, 0, 0.9, 2.46); for (const [y, r] of [[4.6, 2.1], [6.5, 1.91]]) for (const a of [0.9, -0.9, Math.PI]) b.add(new THREE.BoxGeometry(0.55, 0.8, 0.2), 0x22262b, S.glass, Math.sin(a) * r, y, Math.cos(a) * r, a);
   b.add(new THREE.SphereGeometry(1.95, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.95, 1.12), TAR, S.wood, 0, 8.7, 0.1); b.cyl(2.0, 1.95, 0.22, TAR, S.wood, 0, 8.6, 0.1, 14);
   b.add(new THREE.CylinderGeometry(0.17, 0.2, 1.5, 8).rotateX(Math.PI / 2), TAR, S.wood, HUB[0], HUB[1], HUB[2] - 0.75); b.add(new THREE.BoxGeometry(0.16, 0.16, 5.6).translate(0, 0, -2.8), TAR, S.wood, 0, 8.9, -1.6, 0, -0.9);
   return b.done();
@@ -109,8 +109,8 @@ function cemetery() {
   for (const s of [-1, 1]) { b.box(0.4, 1.2, R * 2, ST, S.stone, s * R, 0, 0); b.box(0.5, 0.1, R * 2 + 0.1, DK, S.stone, s * R, 1.2, 0); b.box(R - 1.2, 1.2, 0.4, ST, S.stone, s * (R + 1.2) / 2, 0, R); b.box(R - 1.1, 0.1, 0.5, DK, S.stone, s * (R + 1.2) / 2, 1.2, R); b.box(0.6, 2.1, 0.6, ST, S.stone, s * 1.35, 0, R); b.box(0.74, 0.14, 0.74, DK, S.stone, s * 1.35, 2.1, R); b.ball(0.2, DK, S.stone, s * 1.35, 2.42, R); for (let k = 0; k < 4; k++) b.box(0.04, 1.5, 0.04, IRON, S.plain, s * (0.2 + k * 0.28), 0.1, R); b.box(1.1, 0.05, 0.05, IRON, S.plain, s * 0.6, 1.5, R); b.box(1.1, 0.05, 0.05, IRON, S.plain, s * 0.6, 0.3, R);
     b.cyl(0.16, 0.12, 0.9, 0x4a3a2a, S.wood, s * 6.5, 0, 6.3, 7); b.add(new THREE.ConeGeometry(1.25, 4.6, 9), 0x24391f, S.leaf, s * 6.5, 3.1, 6.3); }
   b.box(R * 2, 1.2, 0.4, ST, S.stone, 0, 0, -R); b.box(R * 2 + 0.1, 0.1, 0.5, DK, S.stone, 0, 1.2, -R);
-  b.box(4, 3.2, 5, 0xa9a292, S.stone, 0, 0, -4.6); b.box(4.2, 0.4, 5.2, DK, S.stone, 0, 0, -4.6); b.roof(4, 5, 2.4, SLATE, S.roof, 0, 3.2, -4.6, { over: 0.25, gable: 0xa9a292, gsurf: S.stone });
-  b.box(1, 2, 0.1, 0x3b2e24, S.wood, 0, 0.1, -2.06); b.box(1.3, 0.16, 0.16, DK, S.stone, 0, 2.15, -2.04); b.box(0.5, 1, 0.5, 0xa9a292, S.stone, 0, 5.2, -2.5); b.box(0.1, 0.8, 0.1, IRON, S.plain, 0, 6.2, -2.5); b.box(0.44, 0.1, 0.1, IRON, S.plain, 0, 6.65, -2.5);
+  b.box(4, 3.2, 5, 0xa9a292, S.stone, 0, 0, -4.6); b.box(4.2, 0.4, 5.2, DK, S.stone, 0, 0, -4.6); b.roof(5, 4, 2.4, SLATE, S.roof, 0, 3.2, -4.6, { ry: Math.PI / 2, over: 0.25, gable: 0xa9a292, gsurf: S.stone });
+  b.box(1, 2, 0.1, 0x3b2e24, S.wood, 0, 0.1, -2.06); b.box(1.3, 0.16, 0.16, DK, S.stone, 0, 2.15, -2.04); b.box(0.5, 1, 0.5, 0xa9a292, S.stone, 0, 5.4, -2.5); b.box(0.1, 0.8, 0.1, IRON, S.plain, 0, 6.4, -2.5); b.box(0.44, 0.1, 0.1, IRON, S.plain, 0, 6.85, -2.5);
   for (const s of [-1, 1]) b.box(0.08, 1.2, 0.7, 0x39424a, S.glass, s * 2.01, 1.2, -4.6);
   return b.done();
 }
@@ -139,12 +139,12 @@ function press(late) {
   for (const x of [-0.25, 0.42, 1.28, 1.95]) for (const y of [1.08, 1.82]) b.box(0.44, 0.58, 0.02, PAPER, S.plain, x, y, F + 0.085);
   b.windows(3, 3.6, late ? 3.95 : 3.55, F + 0.03, { ww: 0.62, wh: 1.25, frame: trim }); b.windows(2, 2.4, 1.4, Z - d / 2 - 0.03, { ww: 0.62, wh: 1.4, frame: trim, face: -1 });
   // the sign hung out over the door on an iron bracket
-  b.box(0.05, 0.05, 1.0, IRON, S.plain, -1.8, 3.3, F + 0.5); b.box(0.05, 0.62, 0.72, DK, S.wood, -1.8, 2.6, F + 0.6); b.box(0.07, 0.4, 0.5, PAPER, S.plain, -1.8, 2.71, F + 0.6);
+  b.box(0.05, 0.05, 1.0, IRON, S.plain, -1.8, 3.3, F + 0.5); b.box(0.05, 0.62, 0.72, DK, S.wood, -1.8, 2.68, F + 0.6); b.box(0.07, 0.4, 0.5, PAPER, S.plain, -1.8, 2.79, F + 0.6);
   // bundles for the carrier, and the handcart they go out on
-  for (const [x, z, n] of [[-0.4, 0.75, 3], [0.2, 0.8, 2]]) for (let k = 0; k < n; k++) { b.box(0.5, 0.2, 0.36, PAPER, S.plain, x, 0.3 + k * 0.21, F + z, k * 0.2); b.box(0.06, 0.21, 0.38, 0x7a6a4c, S.plain, x, 0.3 + k * 0.21, F + z, k * 0.2); }
+  for (const [x, z, n] of [[-0.4, 0.75, 3], [0.2, 0.8, 2]]) for (let k = 0; k < n; k++) { b.box(0.5, 0.2, 0.36, PAPER, S.plain, x, k * 0.21, F + z, k * 0.2); b.box(0.06, 0.21, 0.38, 0x7a6a4c, S.plain, x, k * 0.21, F + z, k * 0.2); }
   b.box(1.15, 0.1, 0.72, 0x6b5238, S.wood, 1.9, 0.62, F + 0.95); for (const z of [0.6, 1.3]) b.box(1.15, 0.26, 0.05, 0x6b5238, S.wood, 1.9, 0.7, F + z); for (const z of [0.52, 1.38]) b.add(new THREE.CylinderGeometry(0.36, 0.36, 0.06, 12).rotateX(Math.PI / 2), 0x3b2e24, S.wood, 1.9, 0.36, F + z);
   for (const z of [0.66, 1.24]) b.box(0.9, 0.05, 0.05, 0x3b2e24, S.wood, 2.9, 0.7, F + z); b.box(0.06, 0.6, 0.06, 0x3b2e24, S.wood, 1.5, 0.02, F + 0.95); b.box(0.7, 0.24, 0.5, PAPER, S.plain, 1.85, 0.72, F + 0.95);
-  if (late) b.stack(4.6, 0x74412f, 1.9, h - 1.2, Z - 1.5, 0.7, 0.7); else b.stack(1.7, 0x8a7a68, 1.7, h + 1.2, Z - 0.5, 0.55, 0.3);
+  if (late) b.stack(4.6, 0x74412f, 1.9, h - 1.2, Z - 1.5, 0.7, 0.7); else b.stack(1.7, 0x8a7a68, 1.7, h + 1.6, Z - 0.5, 0.55, 0.3);
   return b.done();
 }
 function school(late) {
@@ -156,7 +156,7 @@ function school(late) {
   b.windows(3, 3.4, 1.35, Z - d / 2 - 0.03, { ww: 0.62, wh: 1.5, frame: trim, face: -1 });
   // the bell in its turret on the ridge
   const ty = h + 0.3 + 2.5; for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) b.box(0.09, 1.0, 0.09, TAR, S.wood, x, ty - 0.1, Z + z); b.box(0.8, 0.5, 0.8, wall, ws, 0, ty - 0.45, Z);
-  b.add(new THREE.ConeGeometry(0.66, 0.8, 4).rotateY(Math.PI / 4), late ? SLATE : 0x8d4a36, S.roof, 0, ty + 1.3, Z); b.add(new THREE.CylinderGeometry(0.12, 0.24, 0.34, 8), 0xb08d3c, S.plain, 0, ty + 0.5, Z); b.cyl(0.02, 0.02, 0.5, IRON, S.plain, 0, ty + 0.9, Z, 4);
+  b.add(new THREE.ConeGeometry(0.66, 0.8, 4).rotateY(Math.PI / 4), late ? SLATE : 0x8d4a36, S.roof, 0, ty + 1.3, Z); b.add(new THREE.CylinderGeometry(0.12, 0.24, 0.34, 8), 0xb08d3c, S.plain, 0, ty + 0.5, Z); b.cyl(0.02, 0.02, 0.23, IRON, S.plain, 0, ty + 0.67, Z, 4);
   b.stack(1.6, 0x8a7a68, 2.0, h + 1.5, Z - 0.6, 0.55, 0.3);
   // the yard: a paling along the street with a gap at the door, and a bench under the window
   for (let i = 0; i < 15; i++) { const x = -3.5 + i * 0.5; if (Math.abs(x) < 0.9) continue; b.box(0.09, 0.85, 0.05, 0xcfc8b6, S.wood, x, 0, 3.55); } for (const sx of [-1, 1]) { b.box(2.7, 0.07, 0.04, 0xcfc8b6, S.wood, sx * 2.25, 0.55, 3.52); b.box(0.12, 1.0, 0.12, 0xbdb5a2, S.wood, sx * 0.95, 0, 3.55); }
@@ -167,9 +167,9 @@ function school(late) {
 function stables() {
   const b = new Builder(), TAR = 0x3b2e24, W = 7, D = 4.6;
   b.box(W, 0.3, D, 0x8a8273, S.stone, 0, 0, -0.6); b.box(W - 0.2, 2.5, D - 0.2, BRICK, S.brick, 0, 0.3, -0.6); b.box(W - 0.2, 1.1, D - 0.2, 0x6b5238, S.wood, 0, 2.8, -0.6);
-  b.roof(W + 0.5, D + 0.7, 2.0, 0x8d4a36, S.roof, 0, 3.9, -0.6, { over: 0.3, gable: 0x6b5238, gsurf: S.wood });
+  b.roof(W - 0.2, D - 0.2, 2.0, 0x8d4a36, S.roof, 0, 3.9, -0.6, { over: 0.4, gable: 0x6b5238, gsurf: S.wood });
   for (const x of [-2.4, 0, 2.4]) { b.box(1.5, 2.2, 0.1, 0x241c16, S.plain, x, 0.3, 1.66); b.box(1.5, 1.1, 0.12, 0x5d4534, S.wood, x, 0.3, 1.7); b.box(1.6, 0.1, 0.14, TAR, S.wood, x, 1.4, 1.7); b.box(1.7, 0.16, 0.14, CREAM, S.stone, x, 2.5, 1.68); }
-  b.box(1.1, 0.9, 0.1, 0x241c16, S.plain, 0, 2.95, 1.66); b.box(0.12, 0.12, 1.2, TAR, S.wood, 0, 3.75, 2.1); b.box(0.2, 0.3, 0.2, 0xffd9a0, S.lamp, 3.2, 2.3, 1.85);
+  b.box(1.1, 0.45, 0.1, 0x241c16, S.plain, 0, 2.82, 1.66); b.box(0.12, 0.12, 1.2, TAR, S.wood, 0, 3.3, 2.1); b.box(0.2, 0.3, 0.2, 0xffd9a0, S.lamp, 3.2, 2.3, 1.85);
   b.box(0.9, 0.5, 0.6, 0x8a8273, S.stone, 3.2, 0, 2.6); b.box(0.5, 0.25, 0.6, 0x8a8273, S.stone, 3.45, 0.5, 2.6);
   b.box(1.8, 0.5, 0.6, 0x6b5238, S.wood, -2.6, 0, 2.7); b.box(1.6, 0.04, 0.44, 0x2d4a4c, S.pond, -2.6, 0.48, 2.7);
   for (const [x, z] of [[-0.6, 2.9], [0.5, 3.1], [-0.1, 3.4]]) b.ball(0.38, 0xb9a05a, S.thatch, x, 0.18, z, 0.6);
@@ -180,8 +180,8 @@ function granary() {
   const b = new Builder(), TAR = 0x3b2e24, W = 5, D = 5.4;
   for (const x of [-2, 0, 2]) for (const z of [-2.2, 0, 2.2]) { b.cyl(0.22, 0.3, 0.7, 0x9a9384, S.stone, x, 0, z, 8); b.cyl(0.5, 0.5, 0.14, 0x9a9384, S.stone, x, 0.7, z, 10); }
   b.box(W, 0.2, D, TAR, S.wood, 0, 0.84, 0); b.box(W - 0.3, 3.6, D - 0.3, 0x6b5238, S.wood, 0, 1.04, 0); for (let i = 0; i < 9; i++) b.box(W - 0.24, 0.05, D - 0.24, 0x57432e, S.wood, 0, 1.3 + i * 0.4, 0);
-  b.roof(W + 0.4, D + 0.9, 2.3, THATCH, S.thatch, 0, 4.64, 0, { over: 0.35, gable: 0x6b5238, gsurf: S.wood, thick: 0.3 });
-  b.box(1.1, 1.9, 0.1, 0x3b2e24, S.wood, 0, 1.04, D / 2 - 0.1); b.box(0.9, 0.9, 0.1, 0x241c16, S.plain, 0, 3.4, D / 2 - 0.1); b.box(0.12, 0.12, 1.3, TAR, S.wood, 0, 4.9, D / 2 + 0.4);
+  b.roof(D - 0.3, W - 0.3, 2.3, THATCH, S.thatch, 0, 4.64, 0, { ry: Math.PI / 2, over: 0.5, gable: 0x6b5238, gsurf: S.wood, thick: 0.3 });
+  b.box(1.1, 1.9, 0.1, 0x3b2e24, S.wood, 0, 1.04, D / 2 - 0.1); b.box(0.9, 0.9, 0.1, 0x241c16, S.plain, 0, 3.4, D / 2 - 0.1); b.box(0.12, 0.12, 1.3, TAR, S.wood, 0, 5.4, D / 2 + 0.4);
   for (let i = 0; i < 4; i++) b.box(1.3, 0.22, 0.34, 0x7a6446, S.wood, 0, i * 0.22, D / 2 + 1.3 - i * 0.34);
   for (const [x, z] of [[1.6, 3.2], [2.1, 3.0], [1.8, 3.5]]) b.ball(0.34, 0xa39472, S.cloth, x, 0.2, z, 0.75);
   return b.done();
@@ -191,9 +191,9 @@ function wing(late) {
   const b = new Builder(), W = 6.2, D = 5.6, wall = late ? BRICK : PLASTER;
   b.box(W + 0.2, 0.3, D + 0.2, 0x8a8273, S.stone, 0, 0, 0); b.box(W, 2.7, D, wall, late ? S.brick : S.plaster, 0, 0.3, 0);
   if (!late) for (const x of [-W / 2, -1, 1, W / 2]) for (const z of [-D / 2, D / 2]) b.box(0.16, 2.7, 0.16, OAK, S.wood, x, 0.3, z);
-  b.roof(W + 0.5, D + 0.6, 2.2, late ? 0x8d4a36 : THATCH, late ? S.roof : S.thatch, 0, 3.0, 0, { over: 0.3, gable: late ? BRICK : 0x6a5036, gsurf: late ? S.brick : S.wood, thick: late ? 0.15 : 0.32 });
+  b.roof(W, D, 2.2, late ? 0x8d4a36 : THATCH, late ? S.roof : S.thatch, 0, 3.0, 0, { over: 0.55, gable: late ? BRICK : 0x6a5036, gsurf: late ? S.brick : S.wood, thick: late ? 0.15 : 0.32 });
   b.box(1.9, 2.2, 0.1, 0x5d4534, S.wood, 0, 0.3, D / 2 + 0.02); for (const x of [-2.1, 2.1]) b.box(0.7, 0.8, 0.08, 0x22262b, S.glass, x, 1.5, D / 2 + 0.02);
-  b.box(0.5, 1.4, 0.5, late ? BRICK : 0x8a8273, late ? S.brick : S.stone, W / 2 - 0.8, 4.0, -0.6);
+  b.box(0.5, 2.0, 0.5, late ? BRICK : 0x8a8273, late ? S.brick : S.stone, W / 2 - 0.8, 4.0, -0.6);
   return b.done();
 }
 // a rick: the harvest stacked in the yard and thatched against the rain; and one sheaf, for carrying
@@ -226,7 +226,7 @@ function station() {
   b.add(new THREE.CylinderGeometry(0.85, 0.85, 0.16, 24).rotateX(Math.PI / 2), 0xf0ead8, S.lamp, 0, 10.6, 6.75); b.box(0.07, 0.6, 0.05, IRON, S.plain, 0, 10.6, 6.86); b.box(0.45, 0.07, 0.05, IRON, S.plain, 0.2, 10.56, 6.86);
   for (const s of [-1, 1]) { b.windows(4, 6.4, 1.4, 5.5, { x: s * 8.6, ww: 1.1, wh: 3, lintel: CREAM }); b.stack(3, Y, s * 9, 7.6, 1.5, 0.8, 0.6); }
   // platform and its glazed iron shed, over the line
-  b.box(31, 1, 12, 0xa59c8a, S.stone, 0, 0, -9.5); b.box(31, 0.12, 0.5, 0xd5cdb8, S.stone, 0, 1, -15.2);
+  b.box(31, 1, 13, 0xa59c8a, S.stone, 0, 0, -9.0); b.box(31, 0.12, 0.5, 0xd5cdb8, S.stone, 0, 1, -15.2);
   for (let i = 0; i < 9; i++) for (const z of [-4.5, -14.4]) { const x = -14 + i * 3.5; b.cyl(0.13, 0.11, 4.6, 0x30403a, S.plain, x, 1, z, 7); }
   b.roof(31, 10.4, 1.9, 0x59636a, S.roof, 0, 5.6, -9.4, { over: 0.5, gable: 0x30403a, gsurf: S.plain }); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) b.add(new THREE.BoxGeometry(2.6, 0.06, 2.4), 0x6b7a80, S.glass, -12.2 + i * 3.5, 6.78, -9.4 + s * 2.6, 0, s * 0.35);
   return b.done();
@@ -242,7 +242,7 @@ function gardenBits() {
 function fishport() {
   const b = new Builder(), TARRED = 0x3b2f27;
   b.box(7.2, 1.2, 2.4, 0x6b5238, S.wood, 0, -0.6, 1.2); b.box(2.2, 0.3, 6.4, 0x6b5238, S.wood, 1.6, 0.3, 5.6); for (const [x, z] of [[0.6, 3.2], [2.6, 3.2], [0.6, 5.6], [2.6, 5.6], [0.6, 8.4], [2.6, 8.4]]) b.cyl(0.16, 0.16, 4, 0x46352a, S.wood, x, -3.2, z, 7);
-  b.box(4.6, 3, 3.4, TARRED, S.wood, -1.2, 0, -1.6); b.roof(4.6, 3.4, 2.2, 0x6f5a3c, S.thatch, -1.2, 3, -1.6, { gable: TARRED, gsurf: S.wood }); b.box(1.1, 2, 0.1, 0x4c3926, S.wood, -1.2, 0, 0.12); b.box(0.9, 0.8, 0.1, 0x4c3926, S.wood, -1.2, 3.2, 0.12);
+  b.box(4.6, 3, 3.4, TARRED, S.wood, -1.2, 0, -1.6); b.roof(4.6, 3.4, 2.2, 0x6f5a3c, S.thatch, -1.2, 3, -1.6, { gable: TARRED, gsurf: S.wood }); b.box(1.1, 2, 0.1, 0x4c3926, S.wood, -1.2, 0, 0.12); b.box(0.1, 0.8, 0.9, 0x4c3926, S.wood, -3.52, 3.2, -1.6);
   for (const x of [-3.3, -2.3]) b.cyl(0.07, 0.07, 1.9, 0x5b442d, S.wood, x, 0.6, 2.0, 6); b.box(1.2, 0.06, 0.06, 0x5b442d, S.wood, -2.8, 2.4, 2.0); b.box(1.1, 1.3, 0.04, 0x7d7a68, S.cloth, -2.8, 1.1, 2.0);
   for (const [x, z] of [[2.9, 1.2], [3.3, 1.9], [2.7, 2.0]]) b.cyl(0.3, 0.26, 0.6, 0x8a744c, S.thatch, x, 0.6, z, 8);
   b.box(0.9, 0.34, 2.6, 0x5a4632, S.wood, -0.4, 0.6, 1.6); b.box(0.7, 0.1, 2.3, 0x3a2d22, S.wood, -0.4, 0.86, 1.6);
@@ -258,14 +258,14 @@ function barracks() {
   b.stack(1.6, 0x8a4a38, -4, 7.2, -1); b.stack(1.6, 0x8a4a38, 4, 7.2, -1);
   b.box(0.9, 2.3, 0.9, 0x2f3b33, S.wood, 1.8, 0, zf + 0.9); b.roof(1.1, 1.1, 0.6, 0x2a2622, S.wood, 1.8, 2.3, zf + 0.9, {});
   b.cyl(0.09, 0.06, 8.4, 0x5b442d, S.wood, -6.2, 0, zf + 1.4, 8); b.box(1.7, 1.0, 0.04, 0x8a1f1c, S.cloth, -5.3, 7.2, zf + 1.4);
-  b.box(2.2, 0.08, 0.3, 0x5b442d, S.wood, -2.6, 1.0, zf + 0.5); for (let k = 0; k < 5; k++) b.add(new THREE.BoxGeometry(0.07, 1.7, 0.07), 0x3a2d22, S.wood, -3.4 + k * 0.4, 0, zf + 0.5, 0, 0.14);
+  b.box(2.2, 0.08, 0.3, 0x5b442d, S.wood, -2.6, 1.0, zf + 0.5); for (let k = 0; k < 5; k++) b.add(new THREE.BoxGeometry(0.07, 1.7, 0.07), 0x3a2d22, S.wood, -3.4 + k * 0.4, 0.85, zf + 0.5, 0, 0.14);
   return b.done();
 }
 function quay(t) {
   const b = new Builder(), late = t >= 3, wall = late ? BRICK : PLASTER, TIM = 0x6b5238, PILE = 0x46352a, TAR = 0x3a2d24, ROPE = 0x9a8a62, IRONC = 0x2b2a29, D = 0.7;
   const G = (g, col, surf, x, y, z) => b.add(g, col, surf, x, y, z), lean = (w, h, d, rx, rz) => new THREE.BoxGeometry(w, h, d).rotateX(rx || 0).rotateZ(rz || 0);
   // faces the water (+z). The wharf: in timber on piles with a planked face to the bank, or later a wall of dressed stone with a coping
-  if (late) { b.box(15.6, 2.5, 5.4, 0x8d8778, S.stone, 0, -1.9, 5.9); b.box(15.8, 0.22, 0.7, 0xa9a292, S.stone, 0, D - 0.1, 8.4); for (let i = 0; i < 6; i++) b.box(0.3, 2.2, 0.26, PILE, S.wood, -6.6 + i * 2.64, -1.7, 8.72); for (let i = 0; i < 3; i++) G(new THREE.TorusGeometry(0.16, 0.035, 5, 10), IRONC, S.plain, -5.3 + i * 5.3, -0.1, 8.63); }
+  if (late) { b.box(15.6, 2.6, 5.4, 0x8d8778, S.stone, 0, -1.9, 5.9); b.box(15.8, 0.22, 0.7, 0xa9a292, S.stone, 0, D - 0.1, 8.4); for (let i = 0; i < 6; i++) b.box(0.3, 2.2, 0.26, PILE, S.wood, -6.6 + i * 2.64, -1.7, 8.72); for (let i = 0; i < 3; i++) G(new THREE.TorusGeometry(0.16, 0.035, 5, 10), IRONC, S.plain, -5.3 + i * 5.3, -0.1, 8.63); }
   else { b.box(15.6, 0.3, 5.4, TIM, S.wood, 0, D - 0.3, 5.9); b.box(15.6, 2.4, 0.2, TAR, S.wood, 0, -1.9, 3.3); for (let i = 0; i < 9; i++) for (const z of [4.6, 8.4]) b.cyl(0.19, 0.17, z > 8 ? 5.2 : 4.4, PILE, S.wood, -7.4 + i * 1.85, -4, z, 7); for (let i = 0; i < 8; i++) G(lean(0.12, 0.14, 4.3, 0.62), PILE, S.wood, -6.5 + i * 1.85, -0.9, 6.5); b.box(15.6, 0.22, 0.22, PILE, S.wood, 0, D - 0.52, 8.4); for (let i = 0; i < 26; i++) b.box(0.03, 0.02, 5.4, 0x4c3926, S.plain, -7.5 + i * 0.6, D, 5.9); }
   // a finger jetty out from it, a ladder, and mooring posts along the edge
   { const x = -5.2; b.box(3, 0.26, 5.2, late ? 0x7a6a50 : TIM, S.wood, x, D - 0.26, 11.2); for (const z of [9.6, 11.4, 13.5]) for (const u of [-1.3, 1.3]) b.cyl(0.18, 0.16, 5.4, PILE, S.wood, x + u, -4, z, 7); for (const z of [9.6, 13.5]) G(lean(2.9, 0.1, 0.12, 0, 0.45), PILE, S.wood, x, -0.5, z); for (const u of [-1.38, 1.38]) b.box(0.14, 0.14, 5.2, PILE, S.wood, x + u, D, 11.2);
@@ -282,9 +282,9 @@ function quay(t) {
   if (late) {
     // a steam crane on its rails: the carriage, the boiler and its funnel, the cab, a lattice jib out over the water with a sling of crates on the hook
     for (const z of [5.3, 6.9]) b.box(15.4, 0.07, 0.09, IRONC, S.plain, 0, D, z); for (let i = 0; i < 11; i++) b.box(0.2, 0.05, 2.1, 0x4a3a2a, S.wood, -7 + i * 1.4, D - 0.01, 6.1);
-    const cx = 4.6, cz = 6.1; b.box(2.4, 0.4, 2.1, IRONC, S.plain, cx, D + 0.28, cz); for (const u of [-0.8, 0.8]) for (const z of [5.3, 6.9]) G(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 10).rotateX(Math.PI / 2), IRONC, S.plain, cx + u, D + 0.26, z);
+    const cx = 4.6, cz = 6.1; b.box(2.4, 0.4, 3.0, IRONC, S.plain, cx, D + 0.28, cz - 0.45); for (const u of [-0.8, 0.8]) for (const z of [5.3, 6.9]) G(new THREE.CylinderGeometry(0.26, 0.26, 0.1, 10).rotateX(Math.PI / 2), IRONC, S.plain, cx + u, D + 0.26, z);
     b.cyl(0.9, 0.9, 0.22, 0x3a3a38, S.plain, cx, D + 0.68, cz, 12); b.box(1.7, 1.9, 1.5, 0x4d5a4a, S.wood, cx, D + 0.9, cz - 0.35); b.box(1.9, 0.12, 1.7, 0x35332f, S.plain, cx, D + 2.8, cz - 0.35); b.box(0.7, 0.7, 0.06, 0x1c2026, S.glass, cx, D + 1.7, cz + 0.42);
-    b.cyl(0.42, 0.42, 1.7, IRONC, S.plain, cx - 0.2, D + 0.9, cz - 1.5, 10); b.cyl(0.14, 0.17, 1.6, IRONC, S.plain, cx - 0.2, D + 2.6, cz - 1.5, 8); b.smoke.push([cx - 0.2, D + 4.3, cz - 1.5, 0.5]);
+    b.cyl(0.42, 0.42, 1.92, IRONC, S.plain, cx - 0.2, D + 0.68, cz - 1.5, 10); b.cyl(0.14, 0.17, 1.6, IRONC, S.plain, cx - 0.2, D + 2.6, cz - 1.5, 8); b.smoke.push([cx - 0.2, D + 4.3, cz - 1.5, 0.5]);
     const jl = 7.6, ja = 0.86; for (const u of [-0.32, 0.32]) G(lean(0.1, jl, 0.1, ja), IRONC, S.plain, cx + u, D + 1.2 + Math.cos(ja) * jl / 2, cz + 0.5 + Math.sin(ja) * jl / 2); for (let k = 1; k < 7; k++) { const q = k / 7 * jl; G(lean(0.7, 0.05, 0.05, ja, k % 2 ? 0.5 : -0.5), IRONC, S.plain, cx, D + 1.2 + Math.cos(ja) * q, cz + 0.5 + Math.sin(ja) * q); }
     const tx2 = cz + 0.5 + Math.sin(ja) * jl, ty = D + 1.2 + Math.cos(ja) * jl; G(lean(0.03, Math.hypot(ty - D - 2.8, tx2 - cz + 0.3), 0.03, Math.atan2(tx2 - cz + 0.3, ty - D - 2.8)), ROPE, S.plain, cx, (ty + D + 2.8) / 2, (tx2 + cz - 0.3) / 2);
     b.box(0.03, ty - 3.3, 0.03, ROPE, S.plain, cx, 3.3, tx2); b.box(1.1, 0.9, 1.1, 0x7f6443, S.wood, cx, 2.4, tx2); b.box(1.16, 0.06, 1.16, IRONC, S.plain, cx, 2.8, tx2);
@@ -295,7 +295,7 @@ function quay(t) {
   } else {
     // a wooden crane: a post in a frame of struts, a jib that slews, the windlass at its foot and a cask on the fall
     const cx = 5, cz = 6.2; b.cyl(0.26, 0.2, 6.6, 0x5b442d, S.wood, cx, D, cz, 8); for (const [u, v] of [[-1.5, -1.2], [1.5, -1.2], [0, 1.4]]) G(lean(0.16, 3.6, 0.16, Math.atan2(-v, 3.1), Math.atan2(u, 3.1)), 0x5b442d, S.wood, cx + u / 2, D + 1.55, cz + v / 2); b.box(3.4, 0.16, 0.2, 0x5b442d, S.wood, cx, D, cz - 1.2);
-    const jl = 6.2, ja = 0.95; G(lean(0.22, jl, 0.22, ja), 0x5b442d, S.wood, cx, D + 3.6 + Math.cos(ja) * jl / 2, cz + Math.sin(ja) * jl / 2); G(lean(0.12, 3.4, 0.12, 2.0), 0x5b442d, S.wood, cx, D + 5.8, cz + 1.5);
+    const jl = 6.2, ja = 0.95; G(lean(0.22, jl, 0.22, ja), 0x5b442d, S.wood, cx, D + 3.6 + Math.cos(ja) * jl / 2, cz + Math.sin(ja) * jl / 2); G(lean(0.12, 2.76, 0.12, 2.0), 0x5b442d, S.wood, cx, D + 5.94, cz + 1.2);
     const jz = cz + Math.sin(ja) * jl, jy = D + 3.6 + Math.cos(ja) * jl; b.box(0.035, jy - 3.1, 0.035, ROPE, S.plain, cx, 3.1, jz); G(new THREE.CylinderGeometry(0.4, 0.4, 1, 10).rotateZ(Math.PI / 2), 0x6e5034, S.wood, cx, 2.7, jz); for (const u of [-0.3, 0.3]) G(new THREE.TorusGeometry(0.41, 0.025, 4, 10).rotateY(Math.PI / 2), IRONC, S.plain, cx + u, 2.7, jz);
     G(new THREE.CylinderGeometry(0.24, 0.24, 1.1, 8).rotateZ(Math.PI / 2), 0x4c3926, S.wood, cx, D + 0.9, cz - 0.55); for (const u of [-0.65, 0.65]) b.box(0.1, 1.1, 0.5, 0x5b442d, S.wood, cx + u, D, cz - 0.55);
     // what is waiting to go aboard: casks standing and lying, chests, sacks in a heap, a coil of rope, a plank out to the ship
@@ -352,8 +352,8 @@ function props() {
   link.box(4.8, 1.5, 4.8, STN, S.stone, 0, 4.1, 4); link.box(5.0, 0.22, 4.8, STN, S.stone, 0, 5.6, 4); for (const x of [-2.2, 2.2]) link.box(0.5, 0.5, 4.8, STN, S.stone, x, 3.6, 4);
   const leaves = new Builder(); for (const x of [-1.2, 1.2]) { leaves.box(2.36, 4.0, 0.2, OAK, S.wood, x, 0.05, 0); for (const y of [0.7, 2.0, 3.3]) leaves.box(2.36, 0.16, 0.26, IRON, S.plain, x, y, 0); }
   // a field gun on its carriage, muzzle to +z
-  const gun = new Builder(), BRZ = 0x4a4436; gun.add(new THREE.CylinderGeometry(0.16, 0.22, 2.3, 10).rotateX(Math.PI / 2 - 0.12), BRZ, S.plain, 0, 1.05, 0.35); gun.box(0.5, 0.22, 2.6, OAK, S.wood, 0, 0.62, -0.75); gun.box(1.5, 0.12, 0.12, IRON, S.plain, 0, 0.72, 0.1);
-  for (const x of [-0.8, 0.8]) { gun.add(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 14).rotateZ(Math.PI / 2), OAK, S.wood, x, 0.06, 0.1); gun.add(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 8).rotateZ(Math.PI / 2), IRON, S.plain, x, 0.62, 0.1); }
+  const gun = new Builder(), BRZ = 0x4a4436; gun.add(new THREE.CylinderGeometry(0.16, 0.22, 2.3, 10).rotateX(Math.PI / 2 - 0.12), BRZ, S.plain, 0, 1.05, 0.35); gun.add(new THREE.BoxGeometry(0.5, 0.22, 2.75).rotateX(-0.263), OAK, S.wood, 0, 0.5, -0.98); gun.box(1.5, 0.12, 0.12, IRON, S.plain, 0, 0.66, 0.1);
+  for (const x of [-0.8, 0.8]) { gun.add(new THREE.CylinderGeometry(0.72, 0.72, 0.1, 14).rotateZ(Math.PI / 2), OAK, S.wood, x, 0.72, 0.1); gun.add(new THREE.CylinderGeometry(0.16, 0.16, 0.2, 8).rotateZ(Math.PI / 2), IRON, S.plain, x, 0.72, 0.1); }
   const leaf = new Builder(); leaf.box(2.36, 4.0, 0.2, OAK, S.wood, 1.18, 0.05, 0); for (const y of [0.7, 2.0, 3.3]) leaf.box(2.36, 0.16, 0.26, IRON, S.plain, 1.18, y, 0); leaf.box(0.16, 4.1, 0.3, IRON, S.plain, 0.05, 0.02, 0);          // one leaf, hung from its edge
   return { p_cannon: gun.done(), p_gate: gate.done(), p_gate_link: link.done(), p_gate_shut: leaves.done(), p_gate_leaf: leaf.done(), p_wall_post: post.done(), p_wall_arm: arm.done(), p_wall_arm_p: armOf([0.8]).done(), p_wall_arm_m: armOf([-0.8]).done(), p_wall_arm_0: armOf([]).done(), p_wall_fill: fill.done(), p_wall_post_in: postIn.done(), p_bench: bench.done(), p_shrub_0: shrub(0), p_shrub_1: shrub(1), p_flowers: fl.done(), p_statue: st.done() };
 }
@@ -380,7 +380,7 @@ function trimmings() {
 export function loco() {
   const b = new Builder(), G = 0x2d4a35;                     // runs toward +x
   b.box(7.4, 0.3, 2.2, 0x2a2522, S.plain, 0, 1, 0); b.add(new THREE.CylinderGeometry(0.82, 0.82, 4.6, 16).rotateZ(Math.PI / 2), G, S.plain, 1, 2.25, 0); for (const x of [-0.6, 1, 2.6]) b.add(new THREE.CylinderGeometry(0.85, 0.85, 0.1, 16).rotateZ(Math.PI / 2), 0xb08a45, S.plain, x, 2.25, 0);
-  b.cyl(0.24, 0.32, 1.5, 0x1d1c1b, S.plain, 2.8, 2.9, 0, 10); b.ball(0.45, 0xb08a45, S.plain, 0.7, 3.1, 0); b.box(1.9, 2.2, 2.2, G, S.plain, -2.4, 1.2, 0); b.box(2.3, 0.14, 2.5, 0x2a2522, S.plain, -2.4, 3.6, 0); b.box(0.06, 0.7, 1.6, 0x39424a, S.glass, -1.42, 2.6, 0);
+  b.cyl(0.24, 0.32, 1.5, 0x1d1c1b, S.plain, 2.8, 2.9, 0, 10); b.ball(0.45, 0xb08a45, S.plain, 0.7, 3.1, 0); b.box(1.9, 2.2, 2.2, G, S.plain, -2.4, 1.2, 0); b.box(2.3, 0.14, 2.5, 0x2a2522, S.plain, -2.4, 3.4, 0); b.box(0.06, 0.7, 1.6, 0x39424a, S.glass, -1.42, 2.6, 0);
   for (const s of [-1, 1]) { for (const [x, r] of [[2.5, 0.48], [0.8, 0.78], [-1, 0.78], [-2.9, 0.48]]) b.add(new THREE.CylinderGeometry(r, r, 0.14, 16).rotateX(Math.PI / 2), 0x6d2a22, S.plain, x, r + 0.1, s * 0.85); b.box(2.4, 0.12, 0.08, 0x9a9a94, S.plain, -0.1, 0.75, s * 0.98); }
   return b.done();
 }

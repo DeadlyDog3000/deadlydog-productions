@@ -26,10 +26,10 @@ const along = (bay, a) => bay == null ? a : Math.cos(a - bay) >= 0 ? bay : bay +
 export class Folk {
   constructor(sim, saved) {
     this.sim = sim; this.all = []; this.by = new Map(); this.next = 1; this.trips = []; this.todo = []; this.k = 0; this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; this.roads = 0; this.fields = new Map(); this.near = new Map(); this.max = 420; this.day = 0; this.parked = [];
-    if (saved) { for (const [id, n, s, x, b, h, j, m, pa, ma, a, r, to] of saved.p) this.join({ id, n, s, x, b, h, j, m, pa, ma, a, r: r || undefined, to: to || undefined }); this.next = saved.next; this.year = saved.year || this.year; }
+    if (saved) { for (const [id, n, s, x, b, h, j, m, pa, ma, a, r, to] of saved.p) this.join({ id, n, s, x, b, h, j, m, pa, ma, a, r: r || undefined, to: to ? Math.abs(to) : undefined, toH: to < 0 ? 1 : undefined }); this.next = saved.next; this.year = saved.year || this.year; }
     this.settle(); this.morning();
   }
-  save() { return { next: this.next, year: this.year, p: this.all.map(p => [p.id, p.n, p.s, p.x, +p.b.toFixed(2), p.h, p.j, p.m, p.pa, p.ma, p.a, p.r || 0, p.to || 0]) }; }
+  save() { return { next: this.next, year: this.year, p: this.all.map(p => [p.id, p.n, p.s, p.x, +p.b.toFixed(2), p.h, p.j, p.m, p.pa, p.ma, p.a, p.r || 0, p.to ? (p.toH ? -p.to : p.to) : 0]) }; }
   join(p) { p.at = p.h; p.v = (p.id * 0.618034) % 1; this.all.push(p); this.by.set(p.id, p); return p; }
   get now() { return this.sim.year + (this.sim.past || 0) + part(this.sim.season) / TURNS; }
   age(p) { return Math.floor(this.now - p.b); }
@@ -49,7 +49,7 @@ export class Folk {
     if (short > 0) for (const w of this.all.slice()) { if (short <= 0) break; if (!w.x || !w.m || old(w) < 19 || old(w) > 42 || R() > 0.26 * yr * 2.2) continue; const h = this.by.get(w.m); this.person({ x: R() < 0.5 ? 1 : 0, s: w.s, b: now, h: w.h, pa: h?.id || 0, ma: w.id }); T.born++; short--; }
     while (short > 0) {                                     // newcomers, a family at a time
       const b = now - 20 - R() * 16, s1 = pick(NAMES), a = this.person({ b, s: s1, a: s.year }); short--; T.came++; if (short <= 0 || R() < 0.25) continue; const w = this.person({ x: 1, b: b + R() * 5, s: s1, a: s.year, m: a.id }); a.m = w.id; short--; T.came++;
-      for (let k = Math.floor(R() * 3); k-- && short > 0; short--, T.came++) this.person({ x: R() < 0.5 ? 1 : 0, b: now - R() * Math.min(13, now - w.b - 18 || 1), s: s1, a: s.year, pa: a.id, ma: w.id });
+      for (let k = Math.floor(R() * 3); k-- && short > 0; short--, T.came++) this.person({ x: R() < 0.5 ? 1 : 0, b: now - R() * Math.max(0, Math.min(13, now - w.b - 18)), s: s1, a: s.year, pa: a.id, ma: w.id });
     }
     if (short < 0) for (const p of this.all.slice().sort(() => R() - 0.5)) { if (short >= 0) break; const sick = want < n0 * 0.95 && R() < 0.5; this.drop(p); short++; T[sick ? "died" : "left"]++; }
     this.all = this.all.filter(p => !p.gone); this.settle(); this.notables();
@@ -89,7 +89,10 @@ export class Folk {
         const head = from.find(q => now - q.b > 20) || from[0], go = [head, ...from.filter(q => q !== head && (q.id === head.m || q.m === head.id || now - q.b < 18 && (q.ma === head.id || q.pa === head.id || q.ma === head.m && head.m || q.pa === head.m && head.m)))].slice(0, Math.max(1, capOf(o)));
         if (go.length >= from.length) continue; for (const q of go) { q.h = o.id; from.splice(from.indexOf(q), 1); if (!q.trip) q.at = o.id; } live.set(o.id, go); moves++; } }
     const jobs = new Map(); for (const o of s.b) { const n = jobsOf(o); if (n) jobs.set(o.id, n); }
-    const posts = new Map(jobs), can = p => now - p.b >= 14 && now - p.b < 66; for (const p of this.all) if (p.to && !jobs.has(p.to)) delete p.to; for (const p of this.all) if (p.j) { const n = jobs.get(p.j); if (!n || !can(p)) p.j = 0; else jobs.set(p.j, n - 1); }
+    const posts = new Map(jobs), can = p => now - p.b >= 14 && now - p.b < 66; for (const o of house) if (o.sends && !jobs.has(o.sends)) delete o.sends;
+    // (whoever went with their house to a place is free again once the house is untied, or they live somewhere else now)
+    for (const p of this.all) { if (p.to && p.toH && at.get(p.h)?.sends !== p.to) delete p.to; if (p.to && !jobs.has(p.to)) delete p.to; if (!p.to) delete p.toH; }
+    for (const p of this.all) if (p.j) { const n = jobs.get(p.j); if (!n || !can(p)) p.j = 0; else jobs.set(p.j, n - 1); }
     // when there are fewer hands than places, every master gets his share of them, however far out he stands: the nearer works do not take everybody and leave his empty (a place the player has sent a house to keeps all its places open)
     { const able = this.all.filter(p => !p.j && can(p) && at.get(p.h)).length, working = this.all.filter(p => p.j).length, H = Math.min(Math.round(this.all.length * 0.58), working + able); let J = 0; for (const n of posts.values()) J += n;
       if (H < J && H > 0) { const tied = new Set(); for (const p of this.all) { if (p.to) tied.add(p.to); const sd = at.get(p.h)?.sends; if (sd) tied.add(sd); }
@@ -119,8 +122,9 @@ export class Folk {
   }
   // the player ties a house to a place of work: its hands go there, and whoever held those places from elsewhere looks again
   assign(h, w) {
-    const mine = this.all.filter(p => p.h === h.id && this.able(p)), idle = mine.filter(p => !p.j && !p.to), go = idle.length ? idle : mine.filter(p => !p.to || p.to === w.id); if (!idle.length) h.sends = w.id;
-    let n = 0; for (const p of go) if (this.takeJob(p, w)) { n++; if (idle.length) p.to = w.id; }
+    const mine = this.all.filter(p => p.h === h.id && this.able(p)), own = p => p.to && !p.toH, idle = mine.filter(p => !p.j && !own(p)), go = idle.length ? idle : mine.filter(p => !own(p) || p.to === w.id);
+    let n = 0; for (const p of go) if (this.takeJob(p, w)) { n++; if (idle.length && !own(p)) { p.to = w.id; p.toH = 1; } }
+    if (n || !idle.length) h.sends = w.id;        // (the house is tied either way, so clicking it again can untie it)
     this.settle(); return n;
   }
   // of an age to work, and free to
@@ -128,7 +132,7 @@ export class Folk {
   // one person into one place: if it is full, somebody nobody chose for it gives theirs up
   takeJob(p, w) { if (p.j === w.id) return true; const held = this.all.filter(q => q.j === w.id); if (held.length >= jobsOf(w)) { const q = held.filter(q => q.to !== w.id && this.at.get(q.h)?.sends !== w.id).pop() || held.filter(q => q.to !== w.id).pop(); if (!q) return false; q.j = 0; } p.j = w.id; return true; }
   // the player names where one person works (or, with nothing, leaves them to find the nearest work again)
-  place(p, w) { if (!w) { delete p.to; this.settle(); return true; } if (!this.able(p)) return false; const was = p.to; p.to = w.id; if (!this.takeJob(p, w)) { if (was) p.to = was; else delete p.to; return false; } this.settle(); return true; }
+  place(p, w) { if (!w) { delete p.to; delete p.toH; this.settle(); return true; } if (!this.able(p)) return false; const was = p.to, wasH = p.toH; p.to = w.id; delete p.toH; if (!this.takeJob(p, w)) { if (was) { p.to = was; if (wasH) p.toH = wasH; } else delete p.to; return false; } this.settle(); return true; }
   // grown, able, wanting work and without it
   jobless() { let n = 0; for (const p of this.all) { if (p.j) continue; const a = this.age(p); if (a >= 16 && a < 62 && !(p.x && p.m && this.sim.age < 3)) n++; } return Math.max(0, n - (this.sim.offJobs || 0)); }
   trade(p) { const o = this.at.get(p.j); if (o) return TRADE[o.kind]?.[p.x] || "labourer"; const a = this.age(p); return a < 1 ? "a baby" : a < 14 ? "a child" : a >= 66 ? "past working" : p.x && p.m ? "keeps house" : "out of work"; }
@@ -174,7 +178,7 @@ export class Folk {
       for (const l of Q.values()) { if (l.length < 2) continue; l.sort((a, b) => a[0] - b[0]); for (let i = 1; i < l.length; i++) if (l[i][0] - l[i - 1][0] < 0.95) { l[i][1].held = 1; l[i][0] = Math.max(l[i][0], l[i - 1][0] + 0.5); } } }
     for (const t of T) {
       if (t.chat > 0 && this.sim.shutAt && t.x !== undefined && this.sim.shutAt(t.x, t.z)) t.chat = 0; if (t.pause > 0 && t.k > 1 && t.k < t.pts.length - 3 && this.sim.shutAt && t.x !== undefined && this.sim.shutAt(t.x, t.z)) t.pause = 0; if (t.chat > 0) { t.chat -= dt * Math.min(pace, 3); if (t.chat <= 0) t.cool = 90; continue; } if (t.cool > 0) t.cool -= dt * pace;
-      if (t.wait > 0) { t.wait -= dt * pace; if (t.wait <= 0) t.done = 1; continue; } if (t.pause > 0) { t.pause -= dt * Math.min(pace, 3); continue; } if (t.ride && t.leg === 1 && t.a !== undefined && held(t) && (t.stuck = (t.stuck || 0) + dt * pace) < 25) continue;
+      if (t.wait > 0) { t.wait -= dt * pace; if (t.wait <= 0) t.done = 1; continue; } if (t.pause > 0) { t.pause -= dt * Math.min(pace, 3); continue; } if (t.ride && t.leg === 1 && t.a !== undefined && held(t)) { if ((t.stuck = (t.stuck || 0) + dt * pace) < 25) continue; } else if (t.stuck) t.stuck = 0;      // (once it gets moving the patience starts over)
       let d = t.held ? 0 : dt * pace * (t.ride && t.leg === 1 ? DRIVE : WALK * t.v); if (d > 0 && this.sim.shutAt && t.x !== undefined) { const a = t.pts[t.k], b = t.pts[t.k + 1]; if (b) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, r = t.ride && t.leg === 1 ? 7 : 2.5; if (this.sim.shutAt(t.x + (b[0] - a[0]) / l * r, t.z + (b[1] - a[1]) / l * r) && !this.sim.shutAt(t.x, t.z)) d = 0; else if (this.sim.shutAt(t.x, t.z)) d *= 1.8; } }      // (the bridge is up for a ship: wait at the edge)
       while (d > 0 && !t.done && !(t.wait > 0)) { const a = t.pts[t.k], b = t.pts[t.k + 1]; if (!b) { this.arrive(t); break; } const l = Math.hypot(b[0] - a[0], b[1] - a[1]), left = l - t.u; if (d < left) { t.u += d; t.walked += d; d = 0; } else { d -= left; t.walked += left; t.u = 0; t.k++; if (!t.ride && t.pts.sb && t.k === t.pts.length - 2) { t.pause = 0.7; t.knock = 1; d = 0; }      // (a hand to the latch before going in)
           if (t.ride) { const l = t.k < 1 ? 0 : t.k >= t.pts.length - 2 ? 2 : 1; if (l !== t.leg) { t.leg = l; t.pause = BOARD; d = 0; if (l === 2) { const px = t.pts[t.k][0], pz = t.pts[t.k][1]; this.parked = this.parked.filter(q => Math.hypot(q.x - px, q.z - pz) > 5); } if (l === 2) t.a = along(t.pts.vb, t.a); if (l === 2) this.parked.push({ x: t.pts[t.k][0], z: t.pts[t.k][1], a: t.a, v: t.ride, id: t.p.id, ttl: 40 }); } } } }
@@ -209,16 +213,29 @@ export class Folk {
   horses() { let n = 0; for (const o of this.sim.b) if (o.kind === "stables" && !o.rise) n += 3; return Math.min(18, n); }
   owns(p, from, to) { const h = this.at.get(p.h); return !!h?.look?.extras?.coach && (from === h || to === h); }
   // ---- finding the way
-  changed() { this.fields.clear(); this.near.clear(); this.at = new Map(this.sim.b.map(o => [o.id, o])); for (const p of this.all) if (!this.at.has(p.at)) p.at = p.h; }
+  changed() { this.fields.clear(); this.near.clear(); this.at = new Map(this.sim.b.map(o => [o.id, o])); for (const p of this.all) if (!this.at.has(p.at)) p.at = p.h;
+    // a place pulled down or burnt out under people going to it, or sitting at it: they get up, or turn back the way they came, and go home
+    for (const t of this.trips) { if (t.done || this.at.has(t.to.id)) continue; const p = t.p, home = this.at.get(p.h);
+      if (t.still || t.ride || !t.from || !this.at.has(t.from.id) || !t.pts || t.x === undefined) { t.done = 1; t.wait = 0; t.chat = 0; if (home && home !== t.to) p.then = p.h; continue; }
+      t.pts = [[t.x, t.z], ...t.pts.slice(0, t.k + 1).reverse()]; if (t.pts.length < 2) t.pts.push([t.x, t.z]); t.k = 0; t.u = 0; t.chat = 0; t.pause = 0; const back = t.from; t.from = t.to; t.to = back; p.then = back !== home && home ? p.h : 0; } }
   // the doorstep of a building with a door we know: [x, z] a stride out from it (in < 0) or a stride inside (in > 0)
   sill(o, inn) { const d = !OUTDOORS[o.kind] && !o.draft && doorOf(o); if (!d) return null; const [fx, fz] = facing(o), cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, ry = d[2] || 0, z = d[1] - inn * Math.cos(ry), x = d[0] - inn * Math.sin(ry); return [cx + fx * z + fz * x, cz + fz * z - fx * x]; }
   door(o) { const sl = this.sill(o, 0.75); if (sl) return sl; const [fx, fz] = facing(o), cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF; if (o.kind === "monument") { const a = R() * 6.28, r = 2.9 + R() * 0.6; return [cx + Math.sin(a) * r, cz + Math.cos(a) * r]; } return o.kind === "inn" ? (q => [cx + fx * q + fz * (R() - 0.5) * 5.8, cz + fz * q - fx * (R() - 0.5) * 5.8])(3.2 + R() * 1.7) : OUTDOORS[o.kind] ? (f => [cx + (R() - 0.5) * o.w * 4.5 + fx * f, cz + (R() - 0.5) * o.d * 4.5 + fz * f])(o.kind === "market" && this.fair ? 1.5 + R() * 4.5 : 1.5) : [cx + fx * (o.w / 2 * TILE - 1.4), cz + fz * (o.d / 2 * TILE - 1.4)]; }
   // the gate in a building's own hedge, if it has one: whoever goes in or out goes by it
   wicket(o) { const p = o.plan; if (!p?.g || !p.g.includes("g") || o.cx == null) return null; if (o.wk?.p === p) return o.wk.at; const d = doorOf(o) || [0, 0], W = p.W, D = p.D, a = o.rot * Math.PI / 2 + (o.skew || 0), ca = Math.cos(a), sa = Math.sin(a); let best = null, bd = 1e9; p.g.forEach((t, i) => { if (t !== "g") return; const lx = (i % W + 0.5 - W / 2) * CELL, lz = (Math.floor(i / W) + 0.5 - D / 2) * CELL, q = Math.hypot(lx - d[0], lz - d[1]); if (q < bd) { bd = q; best = [o.cx + lx * ca + lz * sa, o.cz - lx * sa + lz * ca]; } }); o.wk = { p, at: best }; return best; }
   gate(o) {                                                // the bit of street before the door
-    if (this.near.has(o.id)) return this.near.get(o.id); const s = this.sim, [fx, fz] = D4[o.rot], mx = o.i + (o.w - 1) / 2, mz = o.j + (o.d - 1) / 2; let best = null, bd = 1e9;
-    for (let r = 1; r < 12 && !best; r++) for (let j = o.j - r; j < o.j + o.d + r; j++) for (let i = o.i - r; i < o.i + o.w + r; i++) { if (!s.isRoad(i, j)) continue; const d = Math.hypot(i - mx - fx * o.w * 0.5, j - mz - fz * o.d * 0.5); if (d < bd) { bd = d; best = [i, j]; } }
+    if (this.near.has(o.id)) return this.near.get(o.id); const s = this.sim, [fx, fz] = D4[o.rot] || D4[0], mx = o.i + (o.w - 1) / 2, mz = o.j + (o.d - 1) / 2, c = [(o.i + o.w / 2) * TILE - HALF, (o.j + o.d / 2) * TILE - HALF], linked = (i, j) => D4.some(([a, b]) => s.isRoad(i + a, j + b)); let best = null;
+    // the nearest bit of street that runs on somewhere and can be walked to from the door: not over the river, a wall or somebody else's house
+    for (let r = 1; r < 12 && !best; r++) { const L = []; for (let j = o.j - r; j < o.j + o.d + r; j++) for (let i = o.i - r; i < o.i + o.w + r; i++) { if (!s.isRoad(i, j) || !linked(i, j)) continue; L.push([Math.hypot(i - mx - fx * o.w * 0.5, j - mz - fz * o.d * 0.5), i, j]); }
+      L.sort((a, b) => a[0] - b[0]); for (const [, i, j] of L) if (this.overland([c, [tx(i), tx(j)]], o)) { best = [i, j]; break; } }
     this.near.set(o.id, best); return best;
+  }
+  // can somebody walk this line over open ground: no water but a bridge, no wall, no house or yard but the ones they come from and go to
+  overland(pts, ...own) {
+    const s = this.sim, ids = new Set(own.filter(Boolean).map(o => o.id));
+    for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / (TILE / 4)));
+      for (let q = 0; q <= n; q++) { const x = a[0] + (b[0] - a[0]) * q / n, z = a[1] + (b[1] - a[1]) * q / n, i = Math.floor((x + HALF) / TILE), j = Math.floor((z + HALF) / TILE); if (!inside(i, j)) return false; if (s.isWater(i, j) && !s.isRoad(i, j)) return false; const g = s.grid[idx(i, j)]; if (g > 0 && !ids.has(g) && s.at(i, j)?.kind !== "lot") return false; } }
+    return true;
   }
   bay(o) { const g = this.gate(o); if (!g) return null; const gx = tx(g[0]), gz = tx(g[1]), cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, dx = cx - gx, dz = cz - gz, h = Math.abs(dx) >= Math.abs(dz), sx = h ? Math.sign(dx) : 0, sz = h ? 0 : Math.sign(dz); const L = this.sim.land, bx = gx + sx * TILE * 0.36 + sz * 1.2, bz = gz + sz * TILE * 0.36 + sx * 1.2; if (L.wet(bx, bz) < 30 || L.wet(gx, gz) < 30) return [gx + sz * 1.1, gz + sx * 1.1, Math.atan2(sz, sx)];      // on a bridge or a quay there is no verge to pull on to: stop in the roadway
     return [bx, bz, Math.atan2(sz, sx)]; }
@@ -228,7 +245,7 @@ export class Folk {
   }
   route(from, to, p) {
     const A = this.door(from), B = this.door(to), g = this.gate(from), h = this.gate(to), f = g && h && this.field(...h);
-    const sa = this.sill(from, -1.1), sb = this.sill(to, -1.1); if (!f || !f[idx(...g)]) return Math.hypot(A[0] - B[0], A[1] - B[1]) < 9 * TILE ? [A, sa, this.wicket(from), this.wicket(to), sb, B].filter(Boolean) : null;                 // (no street between them: over the grass, if it isn't far)
+    const sa = this.sill(from, -1.1), sb = this.sill(to, -1.1); if (!f || !f[idx(...g)]) { if (Math.hypot(A[0] - B[0], A[1] - B[1]) >= 9 * TILE) return null; const l = [A, sa, this.wicket(from), this.wicket(to), sb, B].filter(Boolean); return this.overland(l, from, to) ? l : null; }                 // (no street between them: over the grass, if it isn't far and nothing stands in the way)
     const c = [g]; let [i, j] = g; while (f[idx(i, j)] > 1) { const o = this.sim.streetSteps(i, j).filter(([a, b]) => f[idx(a, b)] === f[idx(i, j)] - 1); const last = c.length > 1 && [2 * i - c.at(-2)[0], 2 * j - c.at(-2)[1]], on = last && o.find(q => q[0] === last[0] && q[1] === last[1]); const nx = on || o[Math.floor((p.v || 0) * o.length)] || o[0]; if (!nx) break; [i, j] = nx; c.push([i, j]); }        // (a street changed under the map of the way: go as far as it leads)
     const cars = this.horses(), own = this.owns(p, from, to), ride = this.age(p) > 5 && (own ? c.length > 7 : from.kind === "stables" && c.length > 9) && this.trips.reduce((n, t) => n + (t.ride ? 1 : 0), 0) < cars + (own ? 2 : 0) ? own ? 2 : 1 : 0, lane = ride ? 1.25 : 1.9 + ((p.id * 7) % 10) * 0.15, out = [A];                           // keep to the right; walkers along the edge
     c.forEach(([a, b], k) => { const P = c[k - 1] || c[k], Q = c[k + 1] || c[k]; let dx = Q[0] - P[0], dz = Q[1] - P[1]; const x = tx(a), z = tx(b); if (c.length === 1) { const s = Math.sign((A[0] - x) * 1 || 1); out.push([x, z]); return; } const d1 = [c[k][0] - P[0], c[k][1] - P[1]], d2 = [Q[0] - c[k][0], Q[1] - c[k][1]], ox = -(k ? d1[1] : 0) - (k < c.length - 1 && !(k && d1[1] === d2[1] && d1[0] === d2[0]) ? d2[1] : 0), oz = (k ? d1[0] : 0) + (k < c.length - 1 && !(k && d1[1] === d2[1] && d1[0] === d2[0]) ? d2[0] : 0); const ln = this.sim.isWater(a, b) ? Math.min(lane, 2.2) : lane; out.push([x + ox * ln, z + oz * ln]); });       // (inside the rails on a bridge)

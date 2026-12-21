@@ -1,5 +1,20 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.40", "Town works, and a long list of fixes", [
+    "The town hall now orders great town works: paved streets, sewers and clean water, a river embankment and a horse tramway. Each is paid for once and does something real: fewer plagues, no more floods, happier streets, better taxes. They cost a lot. That's the point: a rich town finally has something worth spending on.",
+    "The crown takes a bigger bite out of a treasury that's far richer than the town needs (more than 60,000 thalers, plus 20 for every head). Spend it.",
+    "After 1900 the calendar stays put and the town carries on as free play. It now saves every year, as before 1900, so nothing is lost.",
+    "A petition no longer disappears when a raid warning or a new age turns up at the same moment. They wait their turn, and Esc doesn't quietly turn one down.",
+    "Undoing a street gives back what the street cost and no more. It used to wind the whole treasury back to before you laid it.",
+    "The engine house covers workplaces as well as homes.",
+    "People don't walk through the river, the town wall or other buildings any more when there's no street to follow.",
+    "A tied house can be untied again, and loses its tie when its workplace is pulled down. People walking to a building that's gone turn round.",
+    "When a town is over, there's a way back to the title, and founding another goes through the proper card.",
+    "Loading a town no longer brings soldiers, fires or carts from the last one.",
+    "A town hall still being built doesn't pay out its bonus yet. A plague can't get stuck if the town shrinks. Winter papers after 1900 have the right date.",
+    "Buildings: the crystal palace and the station have proper glass arches overhead. The opera's stage roof faces the right way. The cathedral, Louvre and Versailles have real pediments. Columns and statues that floated are standing on something. The cemetery bell sits on its roof. The granary, stables and fishing port hoists sit under their gables. The field gun's wheels are out of the ground.",
+    "Memory that leaked a little every day and every time a town was loaded is now given back.",
+  ]],
   ["Version 0.39", "The quay's hoist is back on its warehouse", [
     "The hoist beam over the quay warehouse's doors was hanging in the air in front of the roof. It now comes out of a little dormer on the roof, with a loading door, and the rope hangs from it as it should.",
     "The brick warehouse's chimneys were buried in its roof. They stand up properly now.",

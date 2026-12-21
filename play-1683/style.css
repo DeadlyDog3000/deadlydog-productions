@@ -182,3 +182,8 @@ body:has(#cmd) #news{top:262px}@media(max-width:760px){#cmd{top:118px}body:has(#
 .news .art.lead p:first-of-type::first-letter{font-size:2.5em;float:left;line-height:.85;padding:3px 5px 0 0}.news .art.go{cursor:pointer}.news .art.go:hover h4{text-decoration:underline}.news .leader h4{font-style:italic}.news .sign{text-align:right!important;font-style:italic}
 .news .ads p{font-size:13.5px!important;border-top:1px dotted #26201950;padding-top:6px;text-align:left}.news figure{break-inside:avoid;margin:0 0 14px}.news .plate{display:block;width:100%;height:auto;border:1px solid #262019;padding:3px;background:#f6f1e4}.news figcaption{font-size:13px;font-style:italic;text-align:center;margin-top:5px;opacity:.85}
 .news .act{display:block;margin:6px auto 0}
+
+/* town works, in the town hall panel */
+.work { margin: 10px 0 12px; }
+.work b { display: block; margin-bottom: 2px; }
+.work .act { margin-top: 4px; }
