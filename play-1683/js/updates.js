@@ -1,5 +1,14 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.42", "Horse trams, a rival town and playing on a phone", [
+    "The town works can be seen. Paving lays level stone and kerbs in every street, the embankment is a real stone wall along the water, the sewers bring pumps to the street corners, and the tramway has rails, cars and horses. At the end of the line the horses are walked round to the other end.",
+    "Town works cost more the bigger the town is, and so does keeping them up.",
+    "From the Age of Steam there is a rival town a day's ride off. It grows and builds as you do. Be ahead of it in three things out of four and the crown pays you for being first. The town's page (T) shows how you stand.",
+    "In the Victorian Age you can hold a great exhibition from the town hall. It is very expensive, half the country comes, and whether it pays depends on what you have built.",
+    "A town can be saved to a file and loaded again, on this computer or another. Save to a file is in the pause menu.",
+    "It can be played on a phone or tablet: pinch to come nearer, twist to turn, slide two fingers to tilt. Tap once to see a building where it would stand, and again to build it.",
+    "The menu button no longer falls off the edge in a narrow window.",
+  ]],
   ["Version 0.41", "Floods and plagues you can see", [
     "When the river comes up it now really is in the streets: brown water round the houses by the bank, going down again the day after.",
     "In a plague, houses are shut up with a red cross on the door, pitch is burned outside them against the bad air, and most people stay indoors. The crosses come off once it has passed.",
