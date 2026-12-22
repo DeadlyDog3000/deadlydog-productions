@@ -1,0 +1,51 @@
+// What the town is known for. The council settles on one thing, once, and the town grows round it: its own great building, its own people, its own trouble.
+import { KINDS, TURNS } from "./sim.js";
+const num = v => Math.round(v).toLocaleString("en-GB"), r10 = v => Math.round(v / 10) * 10;
+export const NATURES = {
+  port: { name: "A port", kind: "customs", what: "The river is the high street. Merchants in every inn, tar on every sleeve.", gives: "Quays sell half as much again, and at a better price.", costs: "Smugglers, and now and then a fever off a ship.", need: s => s.b.some(o => o.kind === "quay" && !o.rise) ? "" : "A port wants a working quay first." },
+  university: { name: "A university town", kind: "college", what: "Gowns in the street, lamps in the garrets, an argument on every corner.", gives: "Scholars bring money to spend, and every few years one of them finds something out.", costs: "Students. They riot.", need: s => s.b.some(o => o.kind === "school" && !o.rise) ? "" : "A university wants a school in the town first." },
+  mill: { name: "A mill town", kind: "clothhall", what: "The looms start at six, and you can hear them from the hill.", gives: "Workshops, brickworks and factories all make a fifth more.", costs: "The hands stop work when they've had enough.", need: s => s.b.filter(o => ["workshop", "brickworks", "factory"].includes(o.kind) && !o.rise).length >= 4 ? "" : "A mill town wants four workshops, brickworks or factories first." },
+  garrison: { name: "A garrison town", kind: "arsenal", what: "Drums at dawn, and a uniform at every dance.", gives: "Soldiers cost half as much to arm and fight a quarter better.", costs: "Brawls on pay night, and somebody has to mend the windows.", need: s => s.barracks() ? "" : "A garrison wants a barracks first." },
+};
+// the town is what it says it is once the building stands
+export const natureUp = (s, k) => !!s.nature && (!k || s.nature === k) && s.b.some(o => o.kind === NATURES[s.nature].kind && !o.rise && !o.draft);
+export function natureWhy(s, k) { if (s.nature) return "The council has already chosen."; if (s.age < 2) return "Not before the Enlightenment."; if (s.pop < 500) return "A town of 500 people can make a name for itself."; if (!s.b.some(o => o.kind === "townhall" && !o.rise)) return "It is decided in the town hall. Build one."; return NATURES[k].need(s) || null; }
+export function chooseNature(s, k) {
+  if (s.over || natureWhy(s, k)) return false; const T = NATURES[k]; s.nature = k; s.natureAt = s.clock; s.moodShock += 4; s.dirty = true;
+  s.say(`${T.name}, and proud of it`, `The council sat until the candles were down and settled it. ${T.what} The ${KINDS[T.kind].name.toLowerCase()} can be built now: it is with the public services.`, "good"); s.on("nature", { k }); return true;
+}
+export const quayTrade = s => natureUp(s, "port") ? 1.5 : 1, quayPrice = s => natureUp(s, "port") ? 1.12 : 1;
+export const madeMore = s => (natureUp(s, "mill") ? 1.2 : 1) * (s.strike > 0 ? 0.35 : 1);
+export const armCost = s => natureUp(s, "garrison") ? 0.5 : 1, fightWell = s => natureUp(s, "garrison") ? 1.25 : 1;
+// day by day
+export function natureDay(s) { if (s.strike > 0 && --s.strike === 0) s.say("Back to work", "The looms started again at six this morning. Nobody is saying who won.", "good"); if (natureUp(s, "university")) { const v = s.pop * 0.35 / TURNS; s.gold += v; s.book("trade", v); } }
+const FOUND = [["A new star", "somebody at the college has found a star that isn't on the charts, and has named it after the town. The town has decided to be pleased."], ["A better plough", "a professor who has never held one has drawn a better plough. The smith made it for a bet, and it works."], ["A cure for the shakes", "bark, boiled twice, and the shakes are gone in a week. The infirmary has bought every ounce."], ["A bridge on paper", "a student has worked out how to carry a road over a river on half the stone. An engineer came from the capital to check the sums, and went home quiet."], ["A dictionary, finished", "thirty-one years, and he has got to the end of Z. The college rang its bell for an hour."], ["A new blue", "it was meant to be a medicine. The dyers have bought the receipt."]];
+// year by year: the good of it and the bad of it
+export function natureYear(s, R) {
+  if (!natureUp(s) || s.raid) return; const x = R(), say = (t, d, m, tone, gold = 0) => { s.moodShock += m; if (gold) { s.gold += gold; s.book("events", gold); } s.say(t, d, tone); }, big = s.pop;
+  if (s.nature === "port") {
+    if (x < 0.13) { const n = r10(80 + big * 0.35); say("Brandy under the herring", `The customs men have found a false floor in a fishing boat and, under it, the reason the inns have been so cheap. What got through this year would have paid ${num(n)} thalers in duty.`, -1, "bad", -n); }
+    else if (x < 0.19) { const cared = s.b.some(o => o.kind === "infirmary" && !o.rise), n = Math.round(big * (cared ? 0.006 : 0.02)); s.pop = Math.max(0, s.pop - n); say("Fever off a ship", `She came up the river with half her crew below. ${n} of ours are dead of it. ${cared ? "It would have been far worse without the infirmary." : "There was nowhere to put the sick."}`, cared ? -2 : -5, "bad"); }
+    else if (x < 0.36) { const n = r10(150 + big * 0.7); say("Three ships on one tide", `Sugar, tobacco and a parrot. The duty on the first two came to ${num(n)} thalers.`, 2, "good", n); }
+  } else if (s.nature === "university") {
+    if (x < 0.2) { const [t, d] = FOUND[Math.floor(R() * FOUND.length)], n = r10(200 + big * 0.6); say(t, `${d[0].toUpperCase() + d.slice(1)} A prize of ${num(n)} thalers came with the letter.`, 4, "good", n); }
+    else if (x < 0.29) { const n = r10(60 + big * 0.25); say("The students are out", `It began over the price of beer, and by midnight it was about liberty. ${num(n)} thalers of windows.`, -3, "bad", -n); s.stage?.("riot", R); }
+  } else if (s.nature === "mill") {
+    if (x < 0.1 && s.mood < 62) { s.strike = 3; say("The looms have stopped", "The hands walked out at noon and are standing about in the street with their arms folded. Contented people strike less.", -2, "bad"); s.stage?.("riot", R); }
+    else if (x < 0.36) { const n = r10(200 + big * 0.8); say("An order from abroad", `Eleven hundred bolts of blue, and they don't care what it costs. ${num(n)} thalers over the usual.`, 1, "good", n); }
+  } else if (s.nature === "garrison") {
+    if (x < 0.16) { const n = r10(50 + big * 0.2); say("Pay night", `The grenadiers met the carters in the inn yard. ${num(n)} thalers for benches, glass and a door.`, -3, "bad", -n); }
+    else if (x < 0.34) { const n = r10(150 + big * 0.5); say("The general inspects", `He walked down the line for an hour and found one button undone. The crown sends ${num(n)} thalers towards the arsenal.`, 3, "good", n); if (s.troops) s.stage?.("parade", R); }
+  }
+}
+// what is asked of the council, by the town it has become. These go at the end of the list of petitions, which saved towns count along
+export const ASKS = [
+  { t: "A light at the river mouth", s: "Two barges on the bar since Easter. The pilots ask the town to pay a man to keep a lamp there.", yes: s => ({ gold: -r10(120 + s.pop * 0.3), mood: 4 }), no: { mood: -2 }, did: "The lamp is lit at dusk. The pilots have stopped swearing, for now.", not: "The pilots will go on feeling their way in.", when: s => natureUp(s, "port") },
+  { t: "The captain's cargo", s: "He has forty chests of tea and no papers. He'd be glad to leave a third of the profit in the town hall and say nothing about it.", yes: s => ({ gold: r10(150 + s.pop * 0.5), mood: -4 }), no: { mood: 2 }, did: "The money was counted twice, and the shutters were closed. Everybody knows.", not: "He was gone on the next tide. The customs men drank the council's health.", when: s => natureUp(s, "port"), label: ["Say nothing", "Send for the customs men"] },
+  { t: "The students want longer hours", s: "They ask that the inns stay open till two. The professors ask that they shut at nine.", yes: s => ({ mood: 3, gold: -r10(30 + s.pop * 0.1) }), no: { mood: -2 }, did: "The inns shut at two. So do the lectures, nearly.", not: "Nine o'clock. There was singing under the mayor's window until four.", when: s => natureUp(s, "university") && s.has("inn"), label: ["Till two", "Shut at nine"] },
+  { t: "Books for the college", s: "A dead bishop's library is for sale: nine thousand books, and some of them are even about God. The college can't afford it.", yes: s => ({ gold: -r10(250 + s.pop * 0.5), mood: 5 }), no: { mood: -1 }, did: "It took eleven carts. Scholars have written from four countries to ask if they may come.", not: "The library went to auction and is in forty towns now.", when: s => natureUp(s, "university") },
+  { t: "Ten hours", s: "The hands ask for a ten-hour day. The masters say it will be the end of them. They say that about everything.", yes: s => ({ gold: -r10(150 + s.pop * 0.45), mood: 7 }), no: { mood: -5 }, did: "The bell goes at four now, and there are fathers in the street in daylight.", not: "The bell goes at six, as it did. It is very quiet in the yard.", when: s => natureUp(s, "mill"), label: ["Ten hours", "It stays as it is"] },
+  { t: "The river runs blue", s: "It's the dye works. On Tuesdays it runs red. The washerwomen ask for a drain below the town.", yes: s => ({ gold: -r10(200 + s.pop * 0.35), mood: 5 }), no: { mood: -3 }, did: "The drain is dug. The ducks are the proper colour again.", not: "People here have the brightest sheets in the province.", when: s => natureUp(s, "mill") },
+  { t: "Billets", s: "A regiment is marching through and wants beds for a week. They pay, mostly.", yes: s => ({ gold: r10(120 + s.pop * 0.4), mood: -4 }), no: { mood: 1 }, did: "They paid, mostly. The hens have not been seen since.", not: "They slept in a field, in the rain, and sang about us.", when: s => natureUp(s, "garrison"), label: ["Take them in", "Send them on"] },
+  { t: "A band for the garrison", s: "The colonel has a drummer and wants a band. He says it's for discipline. He plays the flute.", yes: s => ({ gold: -r10(100 + s.pop * 0.2), mood: 5 }), no: { mood: -1 }, did: "They play in the square on Sundays. The colonel has a solo.", not: "The colonel practises alone, at a window.", when: s => natureUp(s, "garrison") },
+];

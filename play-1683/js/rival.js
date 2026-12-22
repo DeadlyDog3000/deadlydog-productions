@@ -1,6 +1,7 @@
 // The other town: a neighbour of about the same size that wants the same things, and the great exhibition a rich town can hold.
 // Both are only numbers and news; nothing here draws.
 import { TURNS, KINDS } from "./sim.js";
+import { joined } from "./country.js";
 
 const NAMES = {
   hre: ["Grauenfels", "Neuenmark", "Osterwald"], brandenburg: ["Friedrichsaue", "Neuenmark", "Havelstedt"], austria: ["Sankt Florian", "Traunegg", "Ennsbruck"], swiss: ["Aarwil", "Sankt Urs", "Oberwald"],
@@ -14,7 +15,7 @@ const r1 = v => Math.round(v), num = v => Math.round(v).toLocaleString("en-GB");
 const wonders = s => s.b.filter(o => KINDS[o.kind].wonder && !o.rise && !o.draft).length, count = (s, k) => s.b.filter(o => o.kind === k && !o.rise && !o.draft).length;
 
 // how this town measures up, in the same four things as the other
-export const standing = s => ({ people: r1(s.pop), trade: r1(Math.max(0, s.ledger().trade || 0)), splendour: wonders(s) * 3 + Object.keys(s.works || {}).length * 2 + (s.expos || 0) * 2 + (s.charters || 0) + Math.min(3, count(s, "monument")), mood: r1(s.mood) });
+export const standing = s => ({ people: r1(s.pop), trade: r1(Math.max(0, s.ledger().trade || 0)), splendour: wonders(s) * 3 + Object.keys(s.works || {}).length * 2 + (s.expos || 0) * 2 + (s.charters || 0) + joined(s).length + Math.min(3, count(s, "monument")), mood: r1(s.mood) });
 export const aheadIn = s => { const r = s.rival, m = standing(s); return r ? MEASURES.filter(([k]) => m[k] > r[k]).map(([k]) => k) : []; };
 
 // once a year
@@ -34,22 +35,25 @@ export function rivalYear(s, R) {
 }
 
 // ---- the great exhibition: a year of building it, a year of holding it
-export const EXPO = { age: 4, pop: 800, gap: 15 };
+export const EXPO = { age: 4, pop: 800, gap: 15, even: 1.45 };
 export const expoCost = s => r1((12000 + 14 * s.pop) * s.dearness() / 100) * 100;
 export function expoWhy(s) {
   if (s.expo) return s.expo.t < TURNS ? "It is being built." : "It is open now."; if (s.age < EXPO.age) return "Not before the Victorian Age."; if (s.pop < EXPO.pop) return `Not before ${EXPO.pop} people live here.`;
   if (!wonders(s)) return "It needs a finished wonder to be held around."; const left = s.expoAt != null ? EXPO.gap - (s.clock - s.expoAt) : 0; if (left > 0) return `The last one is too fresh. Again in ${left} year${left === 1 ? "" : "s"}.`;
   if (s.raid || s.plague) return "Not while the town is in trouble."; return s.afford(expoCost(s)) ? null : "The bankers won't lend so much.";
 }
-// what draws people to it: about 1 for a plain town, 2 and more for a splendid one
-export const expoDraw = s => 0.35 + Math.min(0.5, wonders(s) * 0.12) + s.mood / 140 + (s.has("station") ? 0.35 : 0) + (s.works?.tramway ? 0.15 : 0) + (s.works?.paving ? 0.08 : 0) + (s.works?.sewers ? 0.07 : 0) + Math.min(0.24, count(s, "inn") * 0.04) + (s.has("gasworks") ? 0.1 : 0);
+// what draws people to it, thing by thing: [what, what it is worth here, the most it can be worth, how to get more]. In all, about 1 for a plain town and 2 and more for a splendid one; EXPO.even is where it pays for itself
+export const expoParts = s => [
+  ["Wonders to see", Math.min(0.48, wonders(s) * 0.12), 0.48, "Another wonder"], ["Contented people", s.mood / 140, 0.6, "A happier town"], ["The railway to come by", s.has("station") ? 0.35 : 0, 0.35, "The Grand Terminus"],
+  ["Town works", (s.works?.tramway ? 0.15 : 0) + (s.works?.paving ? 0.08 : 0) + (s.works?.sewers ? 0.07 : 0), 0.3, "Paving, sewers and a tramway"], ["Beds at the inns", Math.min(0.24, count(s, "inn") * 0.04), 0.24, "More inns, up to six"], ["Gaslight", s.has("gasworks") ? 0.1 : 0, 0.1, "A gasworks"], ["Villages of its own", Math.min(0.2, joined(s).length * 0.05), 0.2, "Villages brought under the town"]];
+export const expoDraw = s => 0.35 + expoParts(s).reduce((a, p) => a + p[1], 0);
 export function holdExpo(s) { if (s.over || expoWhy(s)) return false; const c = expoCost(s); s.gold -= c; s.book("building", -c); s.expo = { t: 0, cost: c, came: 0, took: 0 }; s.say("There is to be a great exhibition", "Every manufacturer, inventor and prize pig in the country is to be shown here. It opens a year from now, and the carpenters have started already.", "good"); s.on("expo", { k: "start" }); return true; }
 export function expoDay(s, R) {
   const e = s.expo; if (!e) return; e.t++; if (e.t === TURNS) s.dirty = true;
   if (e.t < TURNS) { if (e.t === TURNS - 2) s.say("The exhibition is nearly ready", "Crates have come from eleven countries. One of them is growling.", ""); return; }
   const k = e.t - TURNS, bad = s.raid || s.plague ? 0.2 : s.war > 0 ? 0.6 : 1;
   if (k === 0) { s.moodShock += 6; s.say("The great exhibition opens", "Flags across the streets, two brass bands, and a queue from the doors to the bridge before it was light. There is not a bed to be had in the town.", "good"); s.on("expo", { k: "open" }); }
-  if (k < TURNS) { const took = e.cost / TURNS * expoDraw(s) / 1.75 * (0.85 + R() * 0.3) * bad; e.took += took; e.came += took * 4; s.gold += took; s.book("events", took);
+  if (k < TURNS) { const took = e.cost / TURNS * expoDraw(s) / EXPO.even * (0.85 + R() * 0.3) * bad; e.took += took; e.came += took * 4; s.gold += took; s.book("events", took);
     if (k === 3) s.say("Half the country has come", bad < 1 ? "Fewer than were hoped for. People do not travel in times like these." : `${num(e.came)} visitors so far. The steam hammer cracks an egg every hour without spilling it, and people cheer every time.`, bad < 1 ? "bad" : ""); return; }
   const net = e.took - e.cost; s.expo = null; s.dirty = true; s.expoAt = s.clock; s.expos = (s.expos || 0) + 1; if (net >= 0) s.expoPaid = 1; s.moodShock += net >= 0 ? 6 : 2;
   s.say("The exhibition closes", `${num(e.came)} people came. It cost ${num(e.cost)} thalers and took ${num(e.took)} at the doors, so ${net >= 0 ? `the town is ${num(net)} to the good` : `the town is ${num(-net)} out of pocket`}. ${s.rival ? `Nobody in ${s.rival.name} will talk about it.` : "People will be talking about it for years."}`, net >= 0 ? "good" : "");

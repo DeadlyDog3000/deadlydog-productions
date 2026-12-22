@@ -200,3 +200,10 @@ body.touch #time button:first-child{display:block}
 @media(max-width:760px){body.draw #panel{top:auto;bottom:8px;max-height:46vh;max-height:46dvh;padding:14px 18px 0}body.draw #panel h2{font-size:21px;margin-bottom:4px}body.draw #panel h3{margin-top:8px}body.draw #panel h2+h3{margin-top:8px}body.draw #res{visibility:hidden}}
 @media(min-width:761px) and (max-width:1300px){#top{gap:6px;padding-left:10px;padding-right:10px}#when{min-width:0;padding:7px 13px 9px}#when b{font-size:17px}#res{gap:3px}#res span{padding:4px 7px;gap:5px}#paper{flex:none}#purse{padding:4px 9px 4px 8px}#purse small em{display:none}#time button{width:27px}}
 @media(min-width:761px) and (max-width:1060px){#purse small{display:none}#res{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}#res span{flex:none}#time{flex:none}}
+#panel .bar{height:7px;border-radius:4px;background:#0000001a;overflow:hidden}#panel .bar i{display:block;height:100%;border-radius:4px;background:#3f6b4a}.job .bar{margin:8px 0}.draws{display:grid;gap:6px;margin:10px 0}.draws>div{display:grid;grid-template-columns:1fr 96px;gap:12px;align-items:center;font-size:13px}
+
+#panel .kin .bar { margin: 4px 0 6px; }
+#panel .past { margin: 6px 0 0; padding-left: 16px; font-size: 0.86em; opacity: 0.8; }
+@media (min-width: 561px) and (max-height: 480px) { #panel { top: 62px; left: 10px; max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); z-index: 6; } }
+@media (min-width: 561px) and (max-height: 480px) { body:has(#panel:not([hidden])) #news { left: 300px; right: 10px; width: auto; transform: none; } }
+@media (max-width: 420px) { #bar #sub button.pic { width: calc(20% - 3px); min-width: 0; padding-left: 2px; padding-right: 2px; } #bar #sub { width: 100%; } }

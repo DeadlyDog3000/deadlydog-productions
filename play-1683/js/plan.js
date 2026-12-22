@@ -59,6 +59,8 @@ export function planted(p0) {
   let back = 0; while (back < D && !c.slice(back * W, back * W + W).some(Boolean)) back++;
   if (back > 3) { for (let z = 1; z < Math.min(back - 1, 5); z++) for (let x = 1; x < Math.floor(W / 2); x++) if (z % 3) set(x, z, "v"); for (let z = 2; z < back - 1; z += 3) for (let x = Math.floor(W / 2) + 2; x < W - 1; x += 3) set(x, z, "t"); }
   const door = [...edges("house", p, 0).values()].find(w => w.s === "door" && !w.v && w.b); if (door) for (let z = door.z; z < D; z++) { set(door.x, z, "w"); if (z < D - 1 && z - door.z < 2) for (const s of [-1, 1]) set(door.x + s, z, "f"); }
+  // a door in a side or back wall: a flagged path round to the street, through whatever was planted in its way
+  if (!door) { const w = wayOut("house", p, undefined, () => true); if (w?.way) for (const i of w.way) g[i] = "w"; }
   return p;
 }
 
@@ -78,11 +80,25 @@ export function stats(p) {
 const PEOPLE = [0, 0.25, 0.2, 0.2, 0.225, 0.325];          // to a square of floor, by the standing of the house
 export const sleeps = (p, level) => Math.max(1, Math.round(stats(p).cells * PEOPLE[level] * typeOf(p).people));
 export const size = (kind, p) => kind === "garden" ? Math.max(0.3, stats(p).open / 40) : stats(p).cells / stats(defaultPlan(kind)).cells;      // (a garden is measured by what is planted)
-export function wrong(kind, p, age) {
+// the street door, and the way from it: [the square it opens onto, the shortest way over walkable ground off the lot, or null if there is none]. `out` says whether the ground just over the edge can be walked on (left out, any edge will do)
+const PASS = { l: 1, a: 1, w: 1, f: 1, v: 1, g: 1 };
+export function wayOut(kind, p, out = () => true, pass = t => !t || !!PASS[t]) {
+  if (!p.W || !built(p)) return null; const { W, D } = p, c = p.f[0].c, door = [...edges(kind, p, 0).values()].find(w => w.s === "door"); if (!door) return null;
+  const x0 = door.v && !door.a ? door.x : door.v ? door.x - 1 : door.x, z0 = door.v ? door.z : door.b ? door.z : door.z - 1, on = (x, z) => x >= 0 && z >= 0 && x < W && z < D; if (!on(x0, z0)) return { at: null, way: out(x0, z0) ? [] : null };
+  const ok = i => !c[i] && pass(p.g?.[i]), i0 = z0 * W + x0; if (!ok(i0)) return { at: i0, way: null }; const from = new Map([[i0, -1]]), q = [i0]; let end = -1, edge = -1;
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % W, z = Math.floor(i / W); if (z === D - 1 && out(x, D)) { end = i; break; } if (edge < 0 && (!x && out(-1, z) || x === W - 1 && out(W, z) || !z && out(x, -1))) edge = i; for (const [a, b] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const n = (z + b) * W + x + a; if (on(x + a, z + b) && !from.has(n) && ok(n)) { from.set(n, i); q.push(n); } } }
+  if (end < 0) end = edge; if (end < 0) return { at: i0, way: null }; const way = []; for (let i = end; i >= 0; i = from.get(i)) way.unshift(i); return { at: i0, way };
+}
+export function shutIn(kind, p, out) {
+  const w = wayOut(kind, p, out); if (!w || w.way) return ""; const t = w.at == null ? "x" : p.g?.[w.at];
+  return t === "x" ? "The door opens straight onto the building next door. Move the entrance." : PASS[t] || !t ? "There is no way from the door to the street. Hang a gate in the hedge or clear a path." : `The door opens onto ${{ h: "a hedge", t: "a tree", o: "the pond", s: "a table" }[t] || "something in the way"}. Clear it${t === "h" ? ", hang a gate there" : ""} or move the entrance.`;
+}
+export function wrong(kind, p, age, out) {
   if (kind === "garden") { const g = {}; for (const t of p.g || []) if (t) g[t] = (g[t] || 0) + 1; const n = Object.values(g).reduce((a, b) => a + b, 0); return n < 12 ? "A public garden wants a dozen squares laid out at least: lawn, gravel walks, flowers, trees, a pond." : !(g.t || g.f || g.o) ? "Lawn and gravel alone are no garden: plant flowers or a tree, or dig a pond." : stats(p).ground > n ? "More building than garden." : ""; }
   const s = stats(p), T = kind === "house" ? typeOf(p) : null; if (!s.ground) return "There's no building on it yet."; if (p.f.length > MAX_FLOORS[age]) return `Nobody can build higher than ${MAX_FLOORS[age]} storeys yet.`;
   if (kind === "house" && p.f.length >= 4) { let x0 = 99, x1 = -1, z0 = 99, z1 = -1; p.f[0].c.forEach((v, i) => { if (v) { const x = i % p.W, z = Math.floor(i / p.W); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } }); const need = Math.ceil(p.f.length * 0.6); if (Math.min(x1 - x0, z1 - z0) + 1 < need) return `A house of ${p.f.length} storeys needs a broader footing: ${need} squares each way at least.`; }
   if (T?.floors && p.f.length > T.floors) return `A ${T.name.toLowerCase()} has ${T.floors > 1 ? T.floors + " storeys" : "one storey"} at most.`; if (T && T.age > age) return "Not in this age."; if (T?.garden && s.open < s.ground) return "A villa needs more garden."; { const least = LEAST[kind] || 4, all = p.f.reduce((n, f) => n + f.c.reduce((a, c) => a + (c ? 1 : 0), 0), 0); if (p.f.length > 1 ? all < least || s.ground < Math.max(2, Math.ceil(least / 3)) : s.ground < least) return "The building is too small for that."; }      // (rooms upstairs count: a tall building may stand on a small footing) return "";
+  return shutIn(kind, p, out);
 }
 // building new squares, pulling some down, refitting the rest for another use
 export function planCost(kind, level, price, from, to) {
@@ -137,7 +153,8 @@ export function widen(kind, p, side, age) {
 }
 export const withRoof = (p, r) => ({ ...p, r });
 // the street door moved to the front wall of the building in the column clicked (it always faces the street)
-export function withDoor(p0, x, z) {
+export function withDoor(p0, x, z) { const p = moveDoor(p0, x, z); return p !== p0 && p0.own ? planted(tidy(p)) : p; }
+function moveDoor(p0, x, z) {
   const p = copy(p0), W = p.W, D = p.D, c = p.f[0].c, at = (a, b) => a >= 0 && a < W && b >= 0 && b < D && !!c[b * W + a], was = p.e ? (/^[hv]/.test(p.e) ? p.e : "h" + p.e) : "";
   // open ground beside a wall: the door goes in the wall that looks onto it (in front first, then either side, then behind); a second click moves it round to the next
   if (!at(x, z)) { const opts = [at(x, z - 1) && "h" + x + "," + z, at(x + 1, z) && "v" + (x + 1) + "," + z, at(x - 1, z) && "v" + x + "," + z, at(x, z + 1) && "h" + x + "," + (z + 1)].filter(Boolean); if (opts.length) { p.e = opts[(opts.indexOf(was) + 1) % opts.length]; return p; } }

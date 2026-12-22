@@ -1,7 +1,7 @@
 // Raising a building from its plan: walls, windows, doors, roofs, and the ground about it.
 import * as THREE from "../lib/three.module.min.js";
 import { Builder, S, OAK, CREAM, STONE, IRON } from "./shape.js";
-import { CELL as C, dims, storey, edges } from "./plan.js";
+import { CELL as C, dims, storey, edges, wayOut } from "./plan.js";
 
 export const BASE = 0.35, PLATE = 0.5;                      // the ground floor's height above the plot; a storey's, on the drawing board
 const STYLE = {
@@ -98,7 +98,7 @@ export function raiseBuilding(kind, style, p, hand = 0) {
   const spot = w => w.v ? [X(w.x), Z(w.z + 0.5), w.a ? -Math.PI / 2 : Math.PI / 2] : [X(w.x + 0.5), Z(w.z), w.a ? Math.PI : 0];
   const late = style >= 4 && style < 7, DOOR = [0, 0x5d4029, 0x4b3626, 0x27402f, 0x22304a, 0x3a2024, 0x3c3026, 0x4f3b28][style];
   if (st.sl) st.slope *= st.sl; const nog = st.timber && st.tp === 3, wcol = nog ? 0x9a5a42 : st.wall, wsf = nog ? S.brick : st.s, QUOIN = 0xcfc7b3, GLASS = 0x39424a;
-  if (p.g) garden(b, p, W, D, X, Z);
+  if (p.g) garden(b, p, W, D, X, Z, wayOut(kind, p)?.way);
   for (let F = 0; F <= last; F++) {
     const y = BASE + F * H;
     for (const [, w] of edges(kind, p, F)) {
@@ -197,11 +197,12 @@ export function raiseBuilding(kind, style, p, hand = 0) {
 
 // ---- the ground about the house, a square at a time
 const BLOOM = [0xb8443c, 0xd8a83a, 0xd9d2c4, 0x8a5aa0, 0xc9748a], rnd = (x, z, n) => { const s = Math.sin(x * 127.1 + z * 311.7 + n * 74.7) * 43758.5; return s - Math.floor(s); };
-function garden(b, p, W, D, X, Z) {
+function garden(b, p, W, D, X, Z, way) {
   const g = (x, z) => x < 0 || z < 0 || x >= W || z >= D ? "" : p.g[z * W + x], flat = (w, d, c, s, x, y, z) => b.add(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), c, s, x, y, z), tuft = (r, c, s, x, y, z, sy = 1) => b.add(new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1), c, s, x, y, z, x * 7);
   const G = { l: [0x5d7233, S.lawn], a: [0xa08d68, S.gravel], w: [0x8f897d, S.flags], f: [0x3d2f22, S.soil], v: [0x43331f, S.soil], h: [0x5d7233, S.lawn], t: [0x5d7233, S.lawn], o: [0x34402f, S.pond], g: [0xa08d68, S.gravel], s: [0xa08d68, S.gravel] };
   // a gate in a hedge lays nothing of its own: the ground under it is what was there when it was set (kept in the plan); for a gate from before that was kept, whatever leads up to it
-  const under = (x, z) => { const t = g(x, z); if (t !== "g") return t; const kept = p.u?.[z * W + x]; if (kept && G[kept]) return kept; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, c]) => g(x + a, z + c)); return nb.find(q => q === "a" || q === "w") || nb.find(q => q === "s" || q === "f" || q === "v") || "l"; };
+  const trod = new Set(way || []);        // (a door is never left standing in the grass: where the lawn lies between it and the street, there is a gravel path)
+  const under = (x, z) => { const t = g(x, z); if ((t === "l" || !t) && trod.has(z * W + x)) return "a"; if (t !== "g") return t; const kept = p.u?.[z * W + x]; if (kept && G[kept]) return kept; const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, c]) => g(x + a, z + c)); return nb.find(q => q === "a" || q === "w") || nb.find(q => q === "s" || q === "f" || q === "v") || "l"; };
   for (let z = 0; z < D; z++) {
     for (let x = 0; x < W; ) { const t = under(x, z), [c, s] = G[t] || []; let n = 1; if (!c) { x++; continue; } while (x + n < W && G[under(x + n, z)]?.[1] === s && G[under(x + n, z)][0] === c) n++; flat(n * C, C, c, s, X(x + n / 2), t === "o" ? 0.0 : t === "a" || t === "w" || t === "s" ? 0.07 : 0.05, Z(z + 0.5)); x += n; }      // (a run of the same ground is one sheet)
     for (let x = 0; x < W; x++) {

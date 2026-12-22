@@ -12,6 +12,7 @@ import { carriage, cart, loadFigures } from "./figures.js";
 import { decorShapes } from "./decor.js";
 import { loadShips } from "./boats.js";
 import { wonderShapes } from "./wonders.js";
+import { civicShapes } from "./civic.js";
 import { rubble } from "./ruins.js";
 export { S };
 
@@ -425,7 +426,7 @@ export async function loadModels(progress) {
   Object.assign(G, decorShapes()); Object.assign(G, { stables: stables(), granary: granary(), wing_0: wing(false), wing_1: wing(true), rick: rick(), sheaf: sheaf() });
   Object.assign(G, props()); G.fishport = fishport(); G.barracks = barracks();
   { const b = new Builder(); b.cyl(0.105, 0.135, 0.27, 0x5a3f28, S.wood, 0, 0, 0, 10); for (const h of [0.05, 0.2]) b.cyl(0.118 + h * 0.11, 0.12 + h * 0.11, 0.022, 0x2b2a2c, S.plain, 0, h, 0, 10); b.cyl(0.118, 0.118, 0.012, 0x2d4a4c, S.pond, 0, 0.235, 0, 10); b.add(new THREE.TorusGeometry(0.13, 0.009, 4, 10, Math.PI), 0x3a2a1c, S.plain, 0, 0.27, 0); G.bucket = b.done(); }       // a fire bucket: staves, two hoops, a rope handle, water to the brim
-  Object.assign(G, { cemetery: cemetery(), grave: grave(), monument: monument(), school_0: school(false), school_1: school(true), press_0: press(false), press_1: press(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), pier_1: pier(false), pier_3: pier(true), ...drawGear(), loco: loco(), coach: coach(), ...trimmings() });
+  Object.assign(G, { ...civicShapes(), cemetery: cemetery(), grave: grave(), monument: monument(), school_0: school(false), school_1: school(true), press_0: press(false), press_1: press(true), innyard: innyard(), mill_0: mill(0), mill_1: mill(1), mill_2: mill(2), sails: sails(), factory: factory(), gasworks: gasworks(), ...wonderShapes(), garden: gardenBits(), stalls: stalls(), stall_0: stalls([[0, 0, 0xa58d62]]), stall_1: stalls([[0, 0, 0x7d4a3c]]), stall_2: stalls([[0, 0, 0x5c6b57]]), bridge_1: bridge(false), bridge_3: bridge(true), pier_1: pier(false), pier_3: pier(true), ...drawGear(), loco: loco(), coach: coach(), ...trimmings() });
   T0.push(Math.round(performance.now())); await Promise.all([loadFigures(p => progress(1, "Calling in the townsfolk", p)).then(() => T0.push("fig", Math.round(performance.now()))), loadShips().then(() => T0.push("ship", Math.round(performance.now())))]); G.cart = cart(); G.cart_3 = cart(true); G.carriage_1 = carriage(false); G.carriage_3 = carriage(true);
 }
 

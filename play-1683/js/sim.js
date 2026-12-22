@@ -1,4 +1,6 @@
 // The town's books. Everything that decides who wins is here, and nothing here draws.
+import { NATURES, ASKS, natureDay, natureYear, quayTrade, quayPrice, madeMore, armCost, fightWell } from "./character.js";
+import { countryDay, countryYear, demand, offerJob } from "./country.js";
 import { N, idx, inside, hash, rng, Land, tx, tz } from "./land.js";
 import { rivalYear, expoDay } from "./rival.js";
 import { foeOf, treaty, nameOf as realmName } from "./atlas.js";
@@ -29,6 +31,8 @@ export const DEEDS = [
   ["loyal", "Loyal to the crown", "Answer the crown's call in a war", s => (s.favour || 0) >= 1, 500],
   ["expo", "The world came here", "Hold a great exhibition that pays for itself", s => !!s.expoPaid, 5000],
   ["first", "The first town", "Stand ahead of the rival town for ten years", s => (s.rival?.led || 0) >= 10, 5000],
+  ["country", "Lord of the country round", "Bring all four villages under the town", s => (s.villages || []).filter(v => v.joined).length >= 4, 8000],
+  ["served", "The crown's right hand", "Finish five of the crown's commissions", s => (s.jobsDone || 0) >= 5, 4000],
   ["siege", "A long siege", "Hold out five days against a strong party with guns", s => (s.siegeHeld || 0) >= 1, 1000],
 ];
 const MARTS = ["Hamburg", "Amsterdam", "Leipzig", "Danzig", "Antwerp", "Bremen", "Frankfurt", "Lyon", "Venice", "Bristol"], WARES = { goods: ["goods", 4.5], food: ["bushels of corn", 0.7], wood: ["loads of timber", 1.1] };
@@ -38,16 +42,18 @@ function offer(s) { const R = s.rand, made = { goods: (s.madeGoods || 0) * TURNS
 export const CHARTERS = [null, "Market rights", "A royal charter", "A seat in the diet", "The freedom of the city"];
 // town works: great undertakings paid for once out of the treasury, for the whole town, bought at the town hall. A bigger town pays more for each, by more than its size, and what is already built has to grow with it: the yearly upkeep follows what the work would cost today
 export const WORKS = {
-  paving:     { name: "Paved streets", age: 2, cost: s => (1500 + 30 * (s.roads || 0)) * s.dearness(), t: "Cobbles on every street, with a gutter down each side. No more mud to the ankle in March, and the town looks like it means it.", did: "The paviours have gone over every street in town. People stop to look at their own front doors." },
+  paving:     { name: "Paved streets", age: 2, cost: s => (1500 + 30 * s.townStreets().length) * s.dearness(), t: "Level stone, kerbs and a gutter down each side of every street with houses on it. Lanes out to the farms stay dirt, and you can still pave any stretch yourself, or take it up again, from the Roads menu.", did: "The paviours have been down every street in the town. People stop to look at their own front doors." },
   sewers:     { name: "Sewers and clean water", age: 3, cost: s => (6000 + 25 * s.pop) * s.dearness(), t: "Brick sewers under the streets and water piped down from above the town. Plague rarely gets a hold, and every sickness takes fewer.", did: "The last sewer is bricked over and the standpipes run clean. The doctors say they have never seen the town so well." },
   embankment: { name: "River embankment", age: 3, cost: s => (9000 + 8 * s.pop) * s.dearness(), river: 1, t: "Dressed stone walls along the water, high enough for the worst spring. The river stays where it belongs.", did: "The embankment is finished. People walk along the top of it on a Sunday, and the cellars by the water stay dry." },
   tramway:    { name: "Horse tramway", age: 4, cost: s => (12000 + 35 * s.pop) * s.dearness(), t: "Rails down the main streets and a car every quarter of an hour. People can live further from their work and still be there by seven, and better work pays better tax.", did: "The first car ran this morning, full and with boys hanging off the back. Half the town rode it just to see." },
 };
+export const PAVE = 15;        // thalers to pave one square of street
+const RURAL = { farm: 1, woodcutter: 1, mill: 1, lot: 1, cemetery: 1, rubble: 1 };
 export const worksMood = s => (s.works?.paving ? 2 : 0) + (s.works?.sewers ? 1 : 0) + (s.works?.tramway ? 3 : 0);
 export const AGES = [
   null,
   { name: "The Baroque Town", year: 1683, pop: 0, line: "Timber frames, a market cross and the parish bell." },
-  { name: "The Enlightenment", year: 1750, pop: 90, line: "Brick fronts and paved streets. The council has begun to speak of drains, physicians and public walks." },
+  { name: "The Enlightenment", year: 1750, pop: 90, line: "Brick fronts and tall windows. The council has begun to speak of drains, physicians and public walks." },
   { name: "The Age of Steam", year: 1800, pop: 220, line: "Old privileges fall and chimneys rise. A factory does in a week what the guild did in a year." },
   { name: "The Victorian Age", year: 1845, pop: 450, line: "Iron rails, gaslight and tall brick terraces. The railway company has staked its line north of the town." },
 ];
@@ -92,6 +98,11 @@ export const KINDS = {
   station:   { name: "Grand Terminus", w: 4, d: 2, cost: 32000, wood: 120, jobs: 30, upkeep: 1500, age: 4, north: true, one: true, text: "Must stand on the northern edge, by the line. Pale stone, three great windows and a clock over the street; behind it the trains carry off all the goods the town can make." },
   tables:    { name: "Tables and Benches", w: 1, d: 1, cost: 90, wood: 8, upkeep: 3, age: 1, reach: 6, text: "Trestle tables on a patch of gravel. People who have bought bread at the market or a jug at the inn come here to sit down and eat it. Homes near by are the happier." },
   rubble:    { name: "Rubble", w: 1, d: 1, cost: 0, wood: 0, upkeep: 0, age: 1, reach: 3, prop: 1, gone: 1, text: "What a fire left. Nothing can be built here until it is cleared away." },
+  // what the town is known for: only the one its council chose
+  customs:   { name: "Customs House", nature: "port", w: 2, d: 2, cost: 5200, wood: 90, jobs: 10, upkeep: 110, age: 2, reach: 12, one: true, text: "Everything that comes up the river is weighed here and pays for the privilege. Quays sell half as much again, and at a better price." },
+  college:   { name: "College", nature: "university", w: 2, d: 2, cost: 6000, wood: 110, jobs: 12, upkeep: 130, age: 2, reach: 18, one: true, text: "Three sides of a court, a gate tower and a clock that is always wrong. Scholars bring money to spend, and now and then one of them finds something out." },
+  clothhall: { name: "Cloth Hall", nature: "mill", w: 2, d: 2, cost: 5600, wood: 110, jobs: 10, upkeep: 120, age: 2, reach: 10, one: true, text: "Every bolt made in the town is measured, sealed and sold under this roof. Workshops, brickworks and factories all make a fifth more." },
+  arsenal:   { name: "Arsenal", nature: "garrison", w: 2, d: 2, cost: 5400, wood: 80, jobs: 10, upkeep: 120, age: 2, one: true, text: "Powder, shot and three hundred muskets in racks. Soldiers cost half as much to arm, and fight a quarter better." },
   // the wonders: one of each to a town. Every home in sight of one is prouder for it, and the whole town a little
   cathedral: { name: "Cathedral", pop: 800, w: 3, d: 5, cost: 9000, wood: 300, jobs: 6, upkeep: 110, age: 1, reach: 26, one: true, wonder: 1, text: "Two towers, a rose window and a roof you can see from the next county. It takes years of anyone's money, and the town is never the same after." },
   estate:    { name: "Grand Estate", pop: 400, w: 4, d: 3, cost: 6500, wood: 200, jobs: 12, upkeep: 90, age: 1, reach: 18, one: true, wonder: 1, text: "A great house with a portico, two wings and a carriage sweep. Somebody very rich has decided to live here, and keeps a dozen in work." },
@@ -212,6 +223,8 @@ export const PETITIONS = [
   { t: "Words for the monument", s: "The stone stands bare. The guilds ask the town to pay a carver and a little gold leaf, so that it says what it is for.", yes: s => ({ gold: -r10(120 + s.pop * 0.1), mood: 5 }), no: { mood: -1 }, did: "The letters were cut and gilded. Strangers stop to read them.", not: "It stays a plain stone, and people argue about what it means.", when: s => s.has("monument") && !s.carved, once: "carved" },
   { t: "New sailcloth for the mill", s: "The gale last week split two sails from top to bottom. The miller asks the town to stand the cost of new cloth.", yes: s => ({ gold: -r10(30 + s.pop * 0.15), food: Math.round(12 + s.pop * 0.05), mood: 3 }), no: { mood: -2 }, did: "The mill turns again under new cloth, and the miller sent flour to the almshouse.", not: "The mill limps on with two sails patched.", when: s => s.has("mill") },
   { t: "The innkeeper's licence", s: "The innkeeper asks leave to keep his door open past the watch bell on market nights. The pastor asks that you refuse.", yes: s => ({ gold: r10(20 + s.pop * 0.1), mood: 3 }), no: { mood: -1 }, did: "The inn pays for its late licence, and nobody complains but the pastor.", not: "The door shuts at the bell. The pastor is pleased; the carters are not.", when: s => s.has("inn") },
+  { t: "A commission from the crown", from: "From the crown", yes: offerJob, no: {}, did: "The council has set its name to it. The town's page (T) shows how it stands.", not: "The crown will ask some other town.", label: ["Take it on", "Decline"], when: s => !!offerJob(s) },
+  ...ASKS,
 ];
 
 // trades nobody wants to live beside: how far it carries, in tiles, and how much they mind
@@ -220,7 +233,7 @@ export const FOUL = { factory: [8, 13], brickworks: [6, 9], gasworks: [6, 9], st
 // upkeep is a tenth of what it was before version 0.15: a young town keeps everything it has for about ten thalers a day
 export const compass = a => ["east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"][((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8];
 const PAY = 0.45, ARM = 22;        // a soldier: his pay a day, and what it costs to arm him
-const CHEAP = 0.1, CORN = 1.8;
+const CHEAP = 0.1, CORN = 1.5;
 // how hard a game is: what upkeep and the crown's dues are multiplied by, how often raiders come, and the purse a new town starts with
 export const HARD = { gentle: { name: "Gentle", keep: 0.5, dues: 0.45, raid: 0.5, gold: 8000, text: "A fuller purse, lighter dues, fewer raids." }, fair: { name: "Fair", keep: 0.75, dues: 0.7, raid: 0.8, gold: 5000, text: "As the game is meant." }, harsh: { name: "Harsh", keep: 1.1, dues: 1.15, raid: 1.5, gold: 3500, text: "A thin purse, heavy dues, raiders often." } };
 export const farOf = o => Math.min(6, Math.max(0, (o.far ?? o.toWork ?? 0) - 14) * 0.6);
@@ -228,7 +241,7 @@ const asBare = p => ({ f: [], g: p.g?.map(() => "l") });
 export class Sim {
   constructor(seed = 1683, lv = 2, place = null) {
     this.seed = seed; this.lv = lv; this.land = new Land(seed, lv, place); this.place = this.land.place; this.name = ""; this.nation = ""; this.eased = 1;
-    this.diag = new Set(); this.verge = new Uint8Array(N * N); this.gates = new Set();
+    this.diag = new Set(); this.verge = new Uint8Array(N * N); this.gates = new Set(); this.paved = new Set();
     this.rand = rng(seed * 7 + 1);
     this.year = START; this.season = YEAR[0]; this.age = 1;
     this.gold = 4000; this.food = 60; this.wood = 160; this.goods = 0;
@@ -257,6 +270,15 @@ export class Sim {
   canLink(a, b) { if (Math.abs(a[0] - b[0]) !== 1 || Math.abs(a[1] - b[1]) !== 1 || !inside(...a) || !inside(...b) || this.isWater(...a) || this.isWater(...b)) return false; for (const [x, z] of [[a[0], b[1]], [b[0], a[1]]]) if (!inside(x, z) || this.grid[idx(x, z)] !== 0 || this.isWater(x, z)) return false; return true; }
   link(a, b) { if (!this.isRoad(...a) || !this.isRoad(...b) || !this.canLink(a, b)) return false; this.diag.add(this.dkey(a, b)); this.reverge(); this.conform(); this.survey(); this.dirty = true; return true; }
   reverge() { this.verge.fill(0); for (const k of [...this.diag]) { const c = k >> 1, i = c % N, j = (c - i) / N, t = k & 1, ends = t ? [[i + 1, j], [i, j + 1]] : [[i, j], [i + 1, j + 1]], cor = t ? [[i, j], [i + 1, j + 1]] : [[i + 1, j], [i, j + 1]]; if (!ends.every(p => this.isRoad(...p)) || cor.some(p => this.grid[idx(...p)] !== 0 && this.at(...p)?.kind !== "wall")) { this.diag.delete(k); continue; } for (const p of cor) if (!this.grid[idx(...p)]) this.verge[idx(...p)] = 1; } }
+  // a street is dirt until somebody pays to have it paved, whatever the year
+  isPaved(i, j) { return inside(i, j) && this.paved.has(idx(i, j)); }
+  pave(i, j, on = true, free = false) {
+    if (this.over || !this.isRoad(i, j) || this.isWater(i, j)) return false; const k = idx(i, j); if (on === this.paved.has(k)) return false;
+    if (on && !free) { if (!this.afford(PAVE)) return false; this.gold -= PAVE; this.book("building", -PAVE); } if (on) this.paved.add(k); else this.paved.delete(k); this.dirty = true; return true;
+  }
+  // the streets of the town itself: with a house, a shop or a public building on them, and not only a farm, a wood or a field
+  townStreets() { const out = [], near = new Uint8Array(N * N); for (const o of this.b) { if (KINDS[o.kind].prop || o.draft || RURAL[o.kind]) continue; for (let b = -1; b <= o.d; b++) for (let a = -1; a <= o.w; a++) if (inside(o.i + a, o.j + b)) near[idx(o.i + a, o.j + b)] = 1; }
+    for (let k = 0; k < N * N; k++) if (near[k] && this.grid[k] === -1 && !this.isWater(k % N, Math.floor(k / N))) out.push(k); return out; }
   onStreet(i, j) { return inside(i, j) && (this.grid[idx(i, j)] === -1 || this.verge[idx(i, j)] === 1); }
   // is there a street a new piece of street at i, j could run on from: beside it, or corner to corner
   roadBy(i, j) { return [[1, 0], [0, 1], [-1, 0], [0, -1]].some(([a, b]) => this.isRoad(i + a, j + b)) || [[1, 1], [1, -1], [-1, 1], [-1, -1]].some(([a, b]) => this.isRoad(i + a, j + b) && this.canLink([i, j], [i + a, j + b])); }
@@ -284,6 +306,7 @@ export class Sim {
   why(kind, i, j, rot = 0, plan) {
     const k = KINDS[kind], [w, d] = this.size(kind, rot, plan);
     if (k.age > this.age) return `Not before ${AGES[k.age].name.replace(/^The /, "the ")}`;
+    if (k.nature && this.nature !== k.nature) return `Only for ${NATURES[k.nature].name.replace(/^A/, "a")}. The town page (T) has the choice`;
     if (k.one && this.has(kind, true)) return "The town already has one";
     let wet = false;
     for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) {
@@ -300,6 +323,7 @@ export class Sim {
     if (k.shore) { const wt = e.filter(([a, b]) => this.isWater(a, b)); if (!wt.length) return kind === "quay" ? "A quay must touch the river" : "A fishing port must touch the water"; if (kind === "quay" && wt.every(([a, b]) => this.land.closed(tx(a), tz(b)))) return "No ship can reach a lake. A fishing port will do here."; }
     if (k.north && j !== 0) return "The station must stand on the northern edge, by the line";
     if (!by) return "It must stand on a street";
+    if (kind === "cemetery" && !this.sides(i, j, w, d)[rot]) return "The gate must open on a street. Turn it with R";
     return null;
   }
   put(kind, i, j, rot = 0, free = false, plan = null) {
@@ -320,6 +344,7 @@ export class Sim {
     const o = { id: this.nextId++, kind, i, j, rot, w, d, level: 1, tier: this.age, born: this.year + part(this.season) / TURNS, serv: {} }; if (plan) o.plan = plan; if (!free && kind === "house" && plan && plan.W * plan.D > PER * PER) o.fill = 0.2;
     this.b.push(o);
     for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) this.grid[idx(i + a, j + b)] = o.id;
+    for (const f of this.b) if (f.fields?.length) f.fields = f.fields.filter(([x, z]) => !(x >= i && x < i + w && z >= j && z < j + d));        // built on a field: the corn goes from under it at once
     if (!free) { const n = daysFor(kind, plan); if (n) o.rise = o.riseN = n; }
     this.survey(); this.dirty = true; this.on("built", o);
     this.ruin();
@@ -352,7 +377,7 @@ export class Sim {
     const g = this.grid[idx(i, j)];
     if (g === -1) {
       if (this.splits(i, j)) return false;
-      this.grid[idx(i, j)] = 0; this.roads--; this.gates.delete(idx(i, j)); if (this.isWater(i, j)) this.bridges--; if (this.diag.size) this.reverge();
+      this.grid[idx(i, j)] = 0; this.roads--; this.gates.delete(idx(i, j)); this.paved.delete(idx(i, j)); if (this.isWater(i, j)) this.bridges--; if (this.diag.size) this.reverge();
       this.conform(); this.dirty = true; this.on("road", { i, j, gone: true }); return true;
     }
     if (g > 0) {
@@ -547,7 +572,7 @@ export class Sim {
   dearness() { return 1 + this.pop / 5000; }        // (a big town's works are dearer by the head than a small one's: more ground, more rock, more people to buy out)
   workKeep(k) { return this.works?.[k] ? WORKS[k].cost(this) * 0.03 : 0; }
   worksKeep() { let n = 0; for (const k in this.works || {}) if (WORKS[k]) n += this.workKeep(k); return n; }
-  keep() { let keep = CHEAP * this.bridges * 2 / TURNS + this.worksKeep() / TURNS * 3; for (const o of this.b) keep += this.keepOne(o); return keep * this.diff().keep; }
+  keep() { let keep = CHEAP * (this.bridges * 2 + this.paved.size * 0.6) / TURNS + this.worksKeep() / TURNS * 3; for (const o of this.b) keep += this.keepOne(o); return keep * this.diff().keep; }
   diff() { return HARD[this.hard] || HARD.fair; }
   // yesterday's money in and out, leaving aside what was spent on building and one-off windfalls
   daily() { const ps = this.books.slice(-3); if (!ps.length) { const out = this.keep() / 3; return { inc: 0, out, net: -out, guess: true }; } let inc = 0, out = 0; for (const p of ps) for (const k in p) if (k !== "building" && k !== "events" && k !== "arming soldiers" && k !== "soldiers") p[k] > 0 ? inc += p[k] : out -= p[k]; inc /= ps.length; out /= ps.length; out += (this.troops || 0) * PAY; return { inc, out, net: inc - out }; }      // (over three days, since the upkeep falls on one of them)
@@ -571,7 +596,7 @@ export class Sim {
   }
   // a town work: why it can't be had yet (or null), and buying it
   workWhy(k) { const W = WORKS[k], w = this.works || {}; if (!W) return "No such thing."; if (w[k]) return "Done."; if (this.age < W.age) return `Not before ${AGES[W.age].name.replace(/^The /, "the ")}.`; if (W.river && !this.b.some(o => !KINDS[o.kind].prop && [[-2, 0], [2, 0], [0, -2], [0, 2]].some(([a, b]) => this.isWater(o.i + a, o.j + b)))) return "The town has no water by its houses."; if (!this.afford(Math.round(W.cost(this)))) return "The bankers won't lend so much."; return null; }
-  buyWork(k) { if (this.over || this.workWhy(k)) return false; const W = WORKS[k], c = Math.round(W.cost(this)); this.gold -= c; this.book("building", -c); (this.works ||= {})[k] = c; this.moodShock += 4; this.say(W.name, W.did, "good"); this.on("work", { k }); this.dirty = true; return true; }
+  buyWork(k) { if (this.over || this.workWhy(k)) return false; const W = WORKS[k], c = Math.round(W.cost(this)); this.gold -= c; this.book("building", -c); (this.works ||= {})[k] = c; if (k === "paving") for (const q of this.townStreets()) this.paved.add(q); this.moodShock += 4; this.say(W.name, W.did, "good"); this.on("work", { k }); this.dirty = true; return true; }
   // what the bankers will lend: more to a town that earns more. Past it nothing more can be built or bought on credit
   credit() { const L = this.ledger(), inc = Math.max((L.taxes || 0) + (L.trade || 0) + (L["sales tax"] || 0), this.books.length < TURNS ? this.daily().inc * TURNS : 0); return Math.round(Math.max(3000, inc * 0.6) / 100) * 100; }
   afford(c) { if (!(c > 0) || this.gold - c >= -this.credit()) return true; const k = this.credit(); this.whyNot = this.gold < -k * 0.98 ? `The bankers will lend no more: the town already owes ${Math.round(-this.gold).toLocaleString("en-GB")} thalers, and they stop at ${k.toLocaleString("en-GB")}. Earn it back first.` : `That would take the town past the ${k.toLocaleString("en-GB")} thalers the bankers will lend. They lend more to a town that earns more.`; this.on("broke", this.whyNot); return false; }
@@ -634,7 +659,7 @@ export class Sim {
       else if (o.kind === "factory") { o.want = 8 * Q * staff; o.out = 62 * Q * skill; }
       if (o.want) { o.want *= mulOf(o); o.out *= mulOf(o) * o.site[0]; shopsWood += o.want; }
     }
-    if (S === HARVEST) { for (const o of this.b) if (o.plan?.g) this.food += stats(o.plan).veg * 0.35 * this.harvestMult; this.harvestMult = 1; }
+    if (S === HARVEST) { for (const o of this.b) if (o.plan?.g) this.food += stats(o.plan).veg * 0.35 * this.harvestMult; this.harvestWas = this.harvestMult; this.harvestMult = 1; }
     // the boats bring in fish, except when the river's frozen
     if (S !== WINTER) for (const o of this.b) if (o.kind === "quay" || o.kind === "fishport") this.food += (o.kind === "quay" ? 5 : 3.4) * Q * mulOf(o) * staff * skill;
     // barns and stores hold only so much: old corn spoils, and benches stand idle when nobody is buying
@@ -648,10 +673,10 @@ export class Sim {
     if (glut < 1) { shopsWood *= glut; for (const o of this.b) if (o.want) o.out *= glut; }
     // fuel first in winter, then the benches; a factory buys coal and wood when the yard is bare
     if (S === WINTER) { const f = pop * 0.12 * big; const got = Math.min(this.wood, f); this.wood -= got; if (f > got) { this.gold -= (f - got) * 2; this.book("bought in", -(f - got) * 2); this.boughtWood = (this.boughtWood || 0) + (f - got) * 2; } }
-    if (shopsWood > this.wood) { const need = shopsWood - this.wood; this.gold -= need * 2.5; this.wood += need; this.book("bought in", -need * 2.5); this.boughtWood = (this.boughtWood || 0) + need * 2.5; }
+    if (shopsWood > this.wood) { const need = shopsWood - this.wood; this.gold -= need * 2.1; this.wood += need; this.book("bought in", -need * 2.1); this.boughtWood = (this.boughtWood || 0) + need * 2.1; }
     this.wood -= shopsWood;
-    for (const o of this.b) if (o.want) { o.made = o.out * staff; made += o.made; o.want = 0; }
-    this.goods += made; this.madeGoods = made; { const d = this.deal; if (d?.what === "goods" && d.got < d.n) { const g = Math.min(this.goods, made * 0.6, d.n - d.got); this.goods -= g; d.got += g; } }
+    const better = madeMore(this); for (const o of this.b) if (o.want) { o.made = o.out * staff * better; made += o.made; o.want = 0; }
+    this.goods += made; this.madeGoods = made; countryDay(this, S === HARVEST); natureDay(this); { const d = this.deal; if (d?.what === "goods" && d.got < d.n) { const g = Math.min(this.goods, made * 0.6, d.n - d.got); this.goods -= g; d.got += g; } }
 
     // bread
     const eat = pop / TURNS * big; this.hungry = false;
@@ -667,13 +692,13 @@ export class Sim {
     this.supplied = use === 0 ? 0 : Math.min(1, this.goods / use); this.goods = Math.max(0, this.goods - use);
 
     // trade: the station first (it pays best), then the quay, then the market
-    const outs = [["station", 900 * Q, 14], ["quay", 34 * Q, 6], ["market", 8 * Q, 4.5]];
-    let income = 0, sold = 0;
+    const outs = [["station", 900 * Q, 14], ["quay", 34 * Q * quayTrade(this), 6 * quayPrice(this)], ["market", 8 * Q, 4.5], ["villages", 260 * Q, 5]];
+    let income = 0, sold = 0; const dm = demand(this);        // (and the villages that have joined the town buy from it too)
     for (const [k, room, price] of outs) {
-      const n = this.b.reduce((a, o) => a + (o.kind === k ? mulOf(o) * (k === "market" ? o.site[0] : 1) : 0), 0); if (!n) continue;
+      const n = k === "villages" ? dm - 1 : this.b.reduce((a, o) => a + (o.kind === k ? mulOf(o) * (k === "market" ? o.site[0] : 1) : 0), 0); if (!n) continue;
       const q = Math.min(Math.max(0, this.goods - 6), room * n); this.goods -= q; sold += q;
       // (a glut brings the price down)
-      income += q * price * (this.war > 0 ? 1.15 : 1) / (1 + sold / (420 * Q));
+      income += q * price * (this.war > 0 ? 1.15 : 1) / (1 + sold / (420 * Q * dm));
       const spare = Math.max(0, this.food - pop * 1.3 - 20), f = Math.min(spare, (room * n - q) * 1.5);
       if (f > 0) { this.food -= f; income += f * (this.war > 0 ? 1.05 : 0.7); }
       const logs = Math.min(Math.max(0, this.wood - 200), (room * n - q) * 0.8);
@@ -716,7 +741,7 @@ export class Sim {
     const q = part(this.season) + 1; this.season = YEAR[q % TURNS]; if (q >= TURNS) {      // (the calendar stops at the new century: the town goes on, year after year, but it stays 1900)
       if (this.year < END) { this.year++; (this.hist ||= []).push([this.year, Math.round(this.pop), Math.round(this.gold), Math.round(this.mood)]); this.newYear(); }
       else { this.past = (this.past || 0) + 1; const nx = AGES[this.age + 1]; if (nx && this.pop >= nx.pop) { this.age++; this.ageWait = false; this.dirty = true; this.on("age", this.age); } }
-      rivalYear(this, R);
+      rivalYear(this, R); countryYear(this, R); natureYear(this, R);
     }
     this.worstDebt = Math.min(this.worstDebt, this.gold);
     this.fillUp(); this.warn(); this.ruin();
@@ -736,7 +761,7 @@ export class Sim {
     if (ch) { this.survey(); this.dirty = true; }
   }
   // answer what was asked; left unanswered, it is refused
-  answer(yes) { const a = this.ask; if (!a) return false; const P = PETITIONS[a.k], e = yes ? a.yes : P.no; if (yes && (e.gold || 0) < 0 && !this.afford(-e.gold)) return false; this.ask = null; if (yes && P.once) this[P.once] = 1; if (e.deal) this.deal = e.deal; if (e.troops) { const n = Math.min(this.troops, -e.troops); this.troops -= n; this.pop = Math.max(0, this.pop - n); } if (e.loan) this.crownLoan = (this.crownLoan || 0) + Math.round(-e.gold * 1.25); if (e.favour) { this.favour = (this.favour || 0) + 1; this.warFavour = (this.warFavour || 0) + 1; } if (e.anger) this.crownAnger = TURNS; this.gold += e.gold || 0; this.food = Math.max(0, this.food + (e.food || 0)); this.wood = Math.max(0, this.wood + (e.wood || 0)); this.moodShock += e.mood || 0; if (e.gold) this.book("events", e.gold); this.say(P.t, yes ? P.did : P.not, (e.mood || 0) < 0 ? "bad" : ""); return true; }
+  answer(yes) { const a = this.ask; if (!a) return false; const P = PETITIONS[a.k], e = yes ? a.yes : P.no; if (yes && (e.gold || 0) < 0 && !this.afford(-e.gold)) return false; this.ask = null; if (yes && P.once) this[P.once] = 1; if (e.deal) this.deal = e.deal; if (P.yes === offerJob) { this.jobLast = a.yes.job?.k; if (yes) this.job = e.job; else this.jobAt = this.clock - 2; } if (e.troops) { const n = Math.min(this.troops, -e.troops); this.troops -= n; this.pop = Math.max(0, this.pop - n); } if (e.loan) this.crownLoan = (this.crownLoan || 0) + Math.round(-e.gold * 1.25); if (e.favour) { this.favour = (this.favour || 0) + 1; this.warFavour = (this.warFavour || 0) + 1; } if (e.anger) this.crownAnger = TURNS; this.gold += e.gold || 0; this.food = Math.max(0, this.food + (e.food || 0)); this.wood = Math.max(0, this.wood + (e.wood || 0)); this.moodShock += e.mood || 0; if (e.gold) this.book("events", e.gold); this.say(P.t, yes ? P.did : P.not, (e.mood || 0) < 0 ? "bad" : ""); return true; }
   // ---- things that happen in the streets: a parade, a wedding, a funeral, a feast day, a crowd before the town hall. Each is really there for the day, and the town feels it
   // the way a procession goes: from the middle of town along the streets as far as they run
   march(o) {
@@ -794,7 +819,7 @@ export class Sim {
   barracks() { let n = 0; for (const o of this.b) if (o.kind === "barracks" && !o.draft && !o.rise) n++; return n; }
   troopsMax() { return Math.min(Math.floor(this.pop * 0.2), this.barracks() * 40); }
   militia() { let farms = 0; for (const o of this.b) if (o.kind === "farm") farms++; return Math.min(Math.floor(this.pop * 0.05), Math.floor(this.pop * 0.012) + farms * 2); }      // farmers and townsmen with a gun of their own: nobody commands them
-  might() { return (this.troops * (1 + 0.6 * this.muskets()) + this.militia() * 0.4) * (1 + this.walled()); }
+  might() { return (this.troops * fightWell(this) * (1 + 0.6 * this.muskets()) + this.militia() * 0.4) * (1 + this.walled()); }
   // take on n soldiers (or pay off -n): each is armed out of the treasury
   // a farm is its lord's own business: what the harvest earns him he lays out on the ground next to his, a field at a time, as long as the town is big enough to eat what it grows
   fieldPrice(o) { return 50 + 22 * (o.fields?.length || 0); }
@@ -826,7 +851,7 @@ export class Sim {
     if (n < 0) { n = Math.max(n, -this.troops); if (!n) return false; this.troops += n; this.dirty = true; return true; }
     if (!this.barracks()) return this.whyNot = "Build a barracks first: soldiers need quarters.", false;
     n = Math.min(n, this.troopsMax() - this.troops); if (n <= 0) return this.whyNot = this.troops >= this.barracks() * 40 ? "The barracks are full: forty men to each." : "A town can keep one in five under arms, and no more.", false;
-    const c = n * ARM; if (!this.afford(c)) return false;
+    const c = n * ARM * armCost(this); if (!this.afford(c)) return false;
     this.troops += n; this.gold -= c; this.book("arming soldiers", -c); this.dirty = true; return n;
   }
   arms1(R) {
@@ -845,7 +870,7 @@ export class Sim {
   // the company rides out and meets them on the road: no walls and no townsmen to help, but nothing burns, and while it lasts the raiders come no nearer
   field(R) {
     const men = this.troops, n0 = this.raidN0 || (this.raidN0 = this.raidN), od = this.order || "hold", oK = od === "charge" ? 1.4 : od === "fire" ? 0.85 + 0.5 * this.muskets() : 1, oH = od === "charge" ? 1.5 : od === "fire" ? 0.9 : 1;
-    const kill = Math.min(this.raidN, Math.ceil(men * (1 + 0.6 * this.muskets()) * oK * 0.26 * (0.7 + R() * 0.6))), lost = Math.min(men, Math.ceil(this.raidN * 1.3 * 0.17 * (0.7 + R() * 0.6) * 1.1 * oH));
+    const kill = Math.min(this.raidN, Math.ceil(men * fightWell(this) * (1 + 0.6 * this.muskets()) * oK * 0.26 * (0.7 + R() * 0.6))), lost = Math.min(men, Math.ceil(this.raidN * 1.3 * 0.17 * (0.7 + R() * 0.6) * 1.1 * oH));
     this.raidN -= kill; this.troops -= lost; this.pop = Math.max(0, this.pop - lost); this.fallen = (this.fallen || 0) + lost; this.fieldDead = (this.fieldDead || 0) + lost; this.on("field", { kill, lost });
     if (this.raidN <= Math.max(3, n0 * 0.3)) { this.wins = (this.wins || 0) + 1; const dead = this.fieldDead; this.raidIn = 0; this.raidN = 0; this.raidN0 = 0; this.sally = false; this.fieldDead = 0; this.raids = (this.raids || 0) + 1; this.moodShock += 7; this.say("Beaten on the road", `The company met them a day's march out, and what is left of them has gone back the way it came. ${dead} of ours dead, and not a roof burned.`); this.on("raidend", "won"); return; }
     if (!this.troops) { this.sally = false; this.fieldDead = 0; this.moodShock -= 4; this.say("The company is lost", `It was cut down on the road. About ${this.raidN} raiders are still coming, ${this.raidIn} day${this.raidIn > 1 ? "s" : ""} off.`, "bad"); return; }
@@ -856,7 +881,7 @@ export class Sim {
   // one day of a raid: both sides lose men, whoever gets through burns, and a beaten garrison loses the town hall
   // the least today's fight will cost each side under the order given: what can be shown falling through the day before the day is reckoned
   foresee() { const r = this.raid, men = this.troops; if (!r) return { kill: 0, hurt: 0 }; const wf = this.walled(), od = men ? this.order || "hold" : "hold", oK = od === "charge" ? 1.4 : od === "fire" ? 0.85 + 0.5 * this.muskets() : od === "back" ? 0.65 : 1, oH = od === "charge" ? 1.5 : od === "fire" ? 0.9 : od === "back" ? 0.5 : 1, sd = this.postSide(r), L = r.luck || [0, 0];
-    return { kill: Math.min(r.n, Math.ceil(men * (1 + 0.6 * this.muskets()) * oK * (1 + wf) * (sd > 0 ? 1.15 : sd < 0 ? 0.88 : 1) * 0.26 * (0.7 + L[0] * 0.6))), hurt: Math.min(men, Math.ceil(r.n * 1.3 * 0.17 * (0.7 + L[1] * 0.6) / (1 + wf) * oH)) }; }
+    return { kill: Math.min(r.n, Math.ceil(men * fightWell(this) * (1 + 0.6 * this.muskets()) * oK * (1 + wf) * (sd > 0 ? 1.15 : sd < 0 ? 0.88 : 1) * 0.26 * (0.7 + L[0] * 0.6))), hurt: Math.min(men, Math.ceil(r.n * 1.3 * 0.17 * (0.7 + L[1] * 0.6) / (1 + wf) * oH)) }; }
   postSide(r) { const h = this.post && this.troops ? this.b.find(o => o.kind === "townhall") || this.b.find(o => o.kind === "house") : null; if (!h) return 0; const vx = (this.post[0] - h.i - h.w / 2), vz = (this.post[1] - h.j - h.d / 2), l = Math.hypot(vx, vz), al = vx * Math.cos(r.a) + vz * Math.sin(r.a); return l > 1.5 && l < 34 && al / l > 0.6 ? 1 : al < -2 ? -1 : 0; }
   fight(R) {
     const r = this.raid, seen = this.foresee(); r.t++;
@@ -872,7 +897,7 @@ export class Sim {
     const milD = r.n > (men * 2 + mil) * 1.2 ? 0 : mil * (0.1 + R() * 0.65); r.fled = mil > 0 && !milD;
     // the order the company is under: hold the line, stand and fire (worth it with muskets), charge (kills more, costs more), or fall back on the town hall (spares the men, lets more of them through)
     const od = men ? this.order || "hold" : "hold", oK = od === "charge" ? 1.4 : od === "fire" ? 0.85 + 0.5 * this.muskets() : od === "back" ? 0.65 : 1, oH = od === "charge" ? 1.5 : od === "fire" ? 0.9 : od === "back" ? 0.5 : 1, oT = od === "charge" ? 0.8 : od === "fire" ? 1.1 : od === "back" ? 1.45 : 0.9; r.order = od;
-    const D = (men * (1 + 0.6 * this.muskets()) * oK + milD) * (1 + wf) * (side > 0 ? 1.15 : side < 0 ? 0.88 : 1);
+    const D = (men * fightWell(this) * (1 + 0.6 * this.muskets()) * oK + milD) * (1 + wf) * (side > 0 ? 1.15 : side < 0 ? 0.88 : 1);
     const kill = Math.min(r.n, Math.ceil(D * 0.26 * (0.7 + L[0] * 0.6))), hurt = Math.ceil(A * 0.17 * (0.7 + L[1] * 0.6) / (1 + wf) * oH);
     const lostMen = Math.min(men, hurt), lostFolk = Math.min(mil, Math.max(0, Math.round((hurt - lostMen) * 0.6)) + (milD && R() < 0.5 ? 1 + Math.floor(R() * mil * 0.06) : 0));
     r.n -= kill; this.troops -= lostMen; r.was = Math.max(r.n, r.n + kill - seen.kill); r.wasMen = Math.max(this.troops, men - seen.hurt); this.pop = Math.max(0, this.pop - lostFolk - lostMen); this.fallen = (this.fallen || 0) + lostMen + lostFolk; r.dead = (r.dead || 0) + lostMen + lostFolk;
@@ -985,9 +1010,9 @@ export class Sim {
   get clock() { return this.year + (this.past || 0); }
 
   save() {
-    const o = {}; for (const k of ["seed", "lv", "place", "name", "nation", "city", "year", "season", "age", "gold", "food", "wood", "goods", "pop", "mood", "moodShock", "tax", "harvestMult", "nextId", "log", "books", "page", "peakPop", "worstDebt", "warned", "roads", "bridges", "ageWait", "over", "asked", "lastAsk", "ask", "hist", "stepsOff", "rank", "carved", "levy", "sales", "stolen", "arms", "quiet", "troops", "raid", "raidIn", "raidN", "war", "wars", "fallen", "raids", "post", "raidA", "blaze", "days", "hard", "eased", "plague", "show", "paraded", "spot", "order", "sally", "raidN0", "fieldDead", "amb", "charters", "offJobs", "deeds", "deal", "dealsDone", "dealFail", "wins", "siegeHeld", "favour", "crownAnger", "crownLoan", "fedYear", "boughtWood", "boughtFood", "buyNote", "shifts", "foe", "warFavour", "past", "works", "flooded", "tram", "rival", "expo", "expos", "expoAt", "expoPaid", "century"]) o[k] = this[k];
+    const o = {}; for (const k of ["seed", "lv", "place", "name", "nation", "city", "year", "season", "age", "gold", "food", "wood", "goods", "pop", "mood", "moodShock", "tax", "harvestMult", "nextId", "log", "books", "page", "peakPop", "worstDebt", "warned", "roads", "bridges", "ageWait", "over", "asked", "lastAsk", "ask", "hist", "stepsOff", "rank", "carved", "levy", "sales", "stolen", "arms", "quiet", "troops", "raid", "raidIn", "raidN", "war", "wars", "fallen", "raids", "post", "raidA", "blaze", "days", "hard", "eased", "plague", "show", "paraded", "spot", "order", "sally", "raidN0", "fieldDead", "amb", "charters", "offJobs", "deeds", "deal", "dealsDone", "dealFail", "wins", "siegeHeld", "favour", "crownAnger", "crownLoan", "fedYear", "boughtWood", "boughtFood", "buyNote", "shifts", "foe", "warFavour", "past", "works", "flooded", "tram", "rival", "expo", "expos", "expoAt", "expoPaid", "century", "villages", "job", "jobsDone", "jobAt", "jobLast", "nature", "natureAt", "strike", "families"]) o[k] = this[k];
     o.b = this.b.map(({ graves, id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, chalk, fire, rise, riseN, hi, of, sweep, sweepN, fields, purse, bought, fill }) => ({ graves, fields, purse, bought, fill, id, kind, i, j, rot, w, d, level, tier, born, ext, look, plan, wings, hire, till, robbed, casing, caught, sends, shaken, chalk, fire, rise, riseN, hi, of, sweep, sweepN }));
-    o.tiles = N; o.diag = [...this.diag]; o.gates = [...this.gates]; o.grid = Array.from(this.grid); o.trees = Array.from(this.trees); o.v = 1; return o;
+    o.tiles = N; o.diag = [...this.diag]; o.gates = [...this.gates]; o.paved = [...this.paved]; o.grid = Array.from(this.grid); o.trees = Array.from(this.trees); o.v = 1; return o;
   }
   static load(o) {
     const s = new Sim(o.seed, o.lv || 1, o.place); for (const k in o) if (!["b", "grid", "trees", "v", "diag"].includes(k)) s[k] = o[k];
@@ -1000,6 +1025,8 @@ export class Sim {
     else { s.grid = new Int32Array(N * N); s.trees = Uint8Array.from(s.land.wood); for (let j = 0; j < n0; j++) for (let i = 0; i < n0; i++) { const k = idx(i + off, j + off); s.grid[k] = o.grid[j * n0 + i]; s.trees[k] = o.trees[j * n0 + i]; }
       s.diag = new Set((o.diag || []).map(k => { const c = k >> 1; return idx(c % n0 + off, Math.floor(c / n0) + off) * 2 + (k & 1); })); }
     s.gates = new Set(old ? [] : o.gates || []);
+    // (a town from before streets were paved one by one: if it had bought its paving, the town's own streets have it)
+    s.paved = new Set(old ? [] : (o.paved || []).filter(k => s.grid[k] === -1)); if (!o.paved && o.works?.paving) for (const k of s.townStreets()) s.paved.add(k);
     s.reverge();
     s.season = YEAR[part(s.season)]; s.rand = rng(o.seed * 7 + o.year * TURNS + o.season); s.survey(); if (o.rank == null) s.rank = rankOf(s.pop); s.dirty = true; return s;
   }

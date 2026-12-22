@@ -1,5 +1,19 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.43", "Villages, old families and what your town is known for", [
+    "There are four villages in the country round about. Win one over and it sends you corn, timber or trade. Each wants something of the town first, a school say, and money to settle.",
+    "The crown gives out commissions: so many soldiers, or people, or goods, by a certain year and for a good price.",
+    "From 1750 a town with a town hall can settle on being a port, a university, a mill town or a garrison. You choose once. Each has a grand building of its own and its own kind of trouble. Students riot.",
+    "Four families from the early days are followed down the generations. They buy farms, fall out, marry each other, go broke and come home. The town's page (T) has them.",
+    "Streets stay dirt until you pave them, whatever the year. Pave is in the Roads menu, 15 thalers a square, and you drag it along. The road to the farm can stay mud.",
+    "Every door has a path to its street, and nothing can be built across an entrance any more.",
+    "At night the lamps light the whole street, softly, and windows glow like candles instead of headlamps.",
+    "Corn and wood cost less to buy in, so a town no longer gets stuck in debt around 1800.",
+    "The great exhibition tells you what it will likely make or lose before you pay for it.",
+    "A cemetery on a slope no longer has a slab of stone in the middle, and its gate must open on a street.",
+    "Forests are quiet. No more market noise among the trees.",
+    "On a phone held sideways the pages use the whole height.",
+  ]],
   ["Version 0.42", "Horse trams, a rival town and playing on a phone", [
     "The town works can be seen. Paving lays level stone and kerbs in every street, the embankment is a real stone wall along the water, the sewers bring pumps to the street corners, and the tramway has rails, cars and horses. At the end of the line the horses are walked round to the other end.",
     "Town works cost more the bigger the town is, and so does keeping them up.",

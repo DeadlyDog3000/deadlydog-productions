@@ -18,7 +18,7 @@ const SOFT = { farm: 1, garden: 1, lot: 1, rubble: 1 };              // what a c
 import { BASE, PLATE } from "./raise.js";
 import { Look } from "./look.js";
 import { decorate, innSign } from "./decor.js";
-import { doorOf } from "./plan.js";
+import { doorOf, wayOut } from "./plan.js";
 import { Builder } from "./shape.js";
 import { nationOf, uniformOf } from "./cities.js";
 import { banner } from "./flags.js";
@@ -32,7 +32,7 @@ const fbmish = (i, j) => { const a = Math.floor(i / 5), b = Math.floor(j / 5), u
 const up01 = v => Math.max(0, Math.min(1, (v - 1) / 2.4));
 const V3 = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t;
 const U = {                                   // shared by every shader here
-  uTime: { value: 0 }, uNight: { value: 0 }, uSnow: { value: 0 }, uAutumn: { value: 0 }, uBare: { value: 0 }, uSpring: { value: 0 }, uCrop: { value: 0 }, uPave: { value: 0 }, uSetts: { value: 0 },
+  uTime: { value: 0 }, uNight: { value: 0 }, uFlame: { value: 0.4 }, uSnow: { value: 0 }, uAutumn: { value: 0 }, uBare: { value: 0 }, uSpring: { value: 0 }, uCrop: { value: 0 }, uPave: { value: null }, uSetts: { value: 0 },
   uGrid: { value: 0 }, uVeg: { value: 0 }, uBloom: { value: 0 }, uCursor: { value: new THREE.Vector4() }, uReach: { value: new THREE.Vector4() }, uMask: { value: null }, uPh: { value: 0 }, uRivA: { value: new THREE.Vector4(96, 24, 0.0085, 1) }, uRivB: { value: new THREE.Vector4(9, 0.021, 0, 0) }, uLakes: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uWet: { value: 0 }, uLight: { value: 0 }, tCol: { value: null }, tLie: { value: null },
 };
 const NOISE = `
@@ -77,7 +77,7 @@ export function townMaterial(opts = {}) {
       else if(aSurf>22.5){ transformed.y*=uBloom; vSurf=0.; }
       else if(aSurf>21.5){ transformed.y*=uVeg; vSurf=10.; }`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec4 vPaint; varying float vSurf; varying vec3 vO; varying vec3 vON; varying vec3 vWN; varying float vRnd; uniform float uNight,uSnow,uTime,uAutumn,uWet; uniform highp sampler2DArray tCol,tLie; vec3 mN=vec3(0.,0.,1.); vec2 mUV=vec2(0.); float mR=-1.;` + NOISE)
+      varying vec4 vPaint; varying float vSurf; varying vec3 vO; varying vec3 vON; varying vec3 vWN; varying float vRnd; uniform float uNight,uFlame,uSnow,uTime,uAutumn,uWet; uniform highp sampler2DArray tCol,tLie; vec3 mN=vec3(0.,0.,1.); vec2 mUV=vec2(0.); float mR=-1.;` + NOISE)
       .replace("#include <color_fragment>", `#include <color_fragment>
       vec3 an=abs(vON); vec2 q=an.y>.8?vO.xz:(an.x>an.z?vO.zy:vO.xy); float far=max(smoothstep(45.,130.,length(vViewPosition)),smoothstep(.022,.06,max(fwidth(q.x),fwidth(q.y)))); int sf=int(vSurf+.5);
       float n1=vn(q*1.3+vRnd*9.), n2=vn(q*7.);
@@ -112,8 +112,8 @@ export function townMaterial(opts = {}) {
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       if(mR>-.5){ vec3 e0=dFdx(-vViewPosition), e1=dFdy(-vViewPosition); vec2 s0=dFdx(mUV), s1=dFdy(mUV); vec3 p1=cross(e1,normal), p0=cross(normal,e0); vec3 Tn=p1*s0.x+p0*s1.x, Bn=p1*s0.y+p0*s1.y; float iv=inversesqrt(max(max(dot(Tn,Tn),dot(Bn,Bn)),1e-12))*faceDirection; normal=normalize(Tn*(mN.x*iv)+Bn*(mN.y*iv)+normal*mN.z); }`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-      if(sf==1){ float on=step(.34,h21(floor(vO.xz*.45+vec2(floor(vO.y/2.6)*3.1,vRnd*17.)))); totalEmissiveRadiance+=vec3(1.,.47,.13)*uNight*on*.95; }
-      if(sf==8) totalEmissiveRadiance+=vec3(1.,.8,.5)*uNight*1.1;`);
+      if(sf==1){ float on=step(.34,h21(floor(vO.xz*.45+vec2(floor(vO.y/2.6)*3.1,vRnd*17.)))); float room=h21(floor(vO.xz*.45+vec2(floor(vO.y/2.6)*5.7,vRnd*9.))), dim=.45+.55*room, flick=1.-.12*(1.-uFlame)*vn(vec2(uTime*2.3+room*40.,vRnd*7.)); vec3 fl=mix(vec3(1.,.36,.075),vec3(1.,.47,.14),uFlame); totalEmissiveRadiance+=fl*uNight*on*uFlame*dim*flick*(.7+.45*vn(q*2.2+room*9.)); }      // a candle or two behind old glass: dim, uneven, and no two rooms alike; gas is steadier and brighter
+      if(sf==8) totalEmissiveRadiance+=mix(vec3(1.,.55,.2),vec3(1.,.8,.5),uFlame)*uNight*(.35+.75*uFlame);`);
   };
   m.customProgramCacheKey = () => "town"; return m;
 }
@@ -195,7 +195,7 @@ const roofOf = o => o.kind === "wall" ? 5.6 : o.kind === "farm" ? 9 : o.kind ===
 // a point of a farm laid out on the grid, turned with the farm when it stands square to a slanting street
 const spin = (o, x, z) => { if (!o.skew) return [x, z]; const cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, c = Math.cos(o.skew), s = Math.sin(o.skew), u = x - cx, v = z - cz; return [cx + u * c + v * s, cz - u * s + v * c]; };
 const turnOf = o => o.rot * Math.PI / 2 + (o.skew || 0);      // which way a building is turned, on the grid or square to a slanting street
-const tallOf = o => o.kind === "lot" ? 0.4 : o.plan ? o.plan.f.length * storey(o.kind) + 2.5 : o.kind === "house" ? ([0, 5, 9, 12, 13, 14][o.look?.front || o.level || 1] || 12) * (1 + (o.ext || 0) * 0.14) : ({ farm: 1.5, well: 3, garden: 1, woodcutter: 4, quay: 4, workshop: 6, market: 10, church: 13, station: 13, gasworks: 8, cathedral: 26, louvre: 15, versailles: 12, estate: 11, arch: 15, crystal: 15, opera: 20, liberty: 30 })[o.kind] ?? 11;
+const tallOf = o => o.kind === "lot" ? 0.4 : o.plan ? o.plan.f.length * storey(o.kind) + 2.5 : o.kind === "house" ? ([0, 5, 9, 12, 13, 14][o.look?.front || o.level || 1] || 12) * (1 + (o.ext || 0) * 0.14) : ({ farm: 1.5, well: 3, garden: 1, woodcutter: 4, quay: 4, workshop: 6, market: 10, church: 13, station: 13, gasworks: 8, cathedral: 26, louvre: 15, versailles: 12, estate: 11, arch: 15, crystal: 15, opera: 20, liberty: 30, customs: 15, college: 13, clothhall: 14, arsenal: 11 })[o.kind] ?? 11;
 const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], WORKS = { farm: 1, woodcutter: 1, workshop: 1, brickworks: 1, mill: 1, gasworks: 1, factory: 1 };
 export class World {
   constructor(canvas) {
@@ -268,17 +268,17 @@ export class World {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const k = (j * n + i) * 3; P[k] = ax[i]; P[k + 1] = L.height(ax[i], ax[j]); P[k + 2] = ax[j]; }
     for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; I.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
-    this.M = 16; const w = N * this.M; this.maskD = new Uint8Array(w * w * 4); this.mask = new THREE.DataTexture(this.maskD, w, w); this.maskSrc = null; this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; U.uMask.value = this.mask;
+    this.M = 16; const w = N * this.M; this.maskD = new Uint8Array(w * w * 4); this.mask = new THREE.DataTexture(this.maskD, w, w); this.maskSrc = null; this.mask.magFilter = this.mask.minFilter = THREE.LinearFilter; U.uMask.value = this.mask; this.paveD = new Uint8Array(N * N * 4); this.paveT = new THREE.DataTexture(this.paveD, N, N); this.paveT.magFilter = this.paveT.minFilter = THREE.LinearFilter; this.paveT.needsUpdate = true; U.uPave.value = this.paveT;
     const m = new THREE.MeshStandardMaterial({ roughness: 0.97 }), T = this.T;
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, { tMeadow: { value: T.meadow }, tFloor: { value: T.floor }, tDirt: { value: T.dirt }, tCob: { value: T.cobbles } });
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; varying vec3 vNw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW=position; vNw=normal;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-        varying vec3 vW,vNw; uniform sampler2D tMeadow,tFloor,tDirt,tCob,uMask; uniform highp sampler2DArray tCol; uniform float uWet; uniform float uSpring,uSnow,uAutumn,uCrop,uPave,uSetts,uGrid,uNight,uTime; uniform vec4 uCursor,uReach;` + NOISE + `
+        varying vec3 vW,vNw; vec3 gLit=vec3(0.); uniform float uFlame; uniform sampler2D tMeadow,tFloor,tDirt,tCob,uMask,uPave; uniform highp sampler2DArray tCol; uniform float uWet; uniform float uSpring,uSnow,uAutumn,uCrop,uSetts,uGrid,uNight,uTime; uniform vec4 uCursor,uReach;` + NOISE + `
         vec3 twice(sampler2D t,vec2 p,float s){ return mix(texture2D(t,p*s,1.2).rgb,texture2D(t,p.yx*s*.61+.3,1.6).rgb,.5); }`)
         .replace("#include <color_fragment>", `#include <color_fragment>
         vec2 p=vW.xz; float H=${HALF.toFixed(1)}; vec2 mu=(p+H)/(2.*H); float big=fb(p*.018), mid=fb(p*.11), wob=(fb(p*.55)-.5);
-        vec4 mk=vec4(0.); if(mu.x>0.&&mu.x<1.&&mu.y>0.&&mu.y<1.) mk=texture2D(uMask,mu+wob*.0022*(1.-uSetts*.88));
+        float pav=smoothstep(.42,.58,texture2D(uPave,mu).r+wob*.12), setts=uSetts*pav; vec4 mk=vec4(0.); if(mu.x>0.&&mu.x<1.&&mu.y>0.&&mu.y<1.) mk=texture2D(uMask,mu+wob*.0022*(1.-setts*.88));
         vec3 g=twice(tMeadow,p,.11); float lum=dot(g,vec3(.3,.6,.1)); g=mix(vec3(.17,.175,.1),g,.62); lum=dot(g,vec3(.3,.6,.1)); g=mix(vec3(lum),g,.45)*mix(vec3(1.02,1.04,.55),vec3(.86,1.12,.46),uSpring*.7); float dry=smoothstep(.46,.72,big)*(1.-uSpring*.6), clo=smoothstep(.5,.3,fb(p*.045+40.)); g=mix(g,vec3(lum)*vec3(1.42,1.2,.66),dry*.55); g=mix(g,g*vec3(.72,.86,.74),clo*.6); g*=.78+.42*mid; g=mix(g,vec3(lum)*vec3(1.3,1.02,.55),uAutumn*.6); { vec3 sw=texture(tCol,vec3(p*.41,6.)).rgb*2., sw2=texture(tCol,vec3(p.yx*.093+.3,6.)).rgb*2.; g*=mix(vec3(1.),sw,.75)*mix(vec3(1.),sw2,.5); }
         vec3 fl=twice(tFloor,p,.13)*vec3(.55,.55,.42); float wd=smoothstep(.25,.75,mk.a+wob*.5); vec3 c=mix(g,mix(g*.6,fl,.55),wd);
         vec3 dr=twice(tDirt,p,.16); vec3 mud=mix(dr,vec3(dot(dr,vec3(.33))),.7)*vec3(4.5,3.95,3.05)*(.75+.4*mid);
@@ -286,15 +286,16 @@ export class World {
         // ploughland: furrows, green corn, gold corn, stubble
         float fd=smoothstep(.45,.6,mk.g); if(fd>0.){ float row=.5+.5*sin(p.x*5.2+wob*2.); vec3 so=dr*vec3(2.1,1.8,1.5)*(.7+.45*row); vec3 gn=vec3(.17,.26,.07)*(.7+.6*row)*(.8+.4*mid), go=vec3(.62,.46,.17)*(.8+.3*row)*(.85+.3*mid), st=vec3(.5,.4,.22)*(.6+.5*row);
           vec3 f=uCrop<1.?mix(so,gn,uCrop):uCrop<2.?mix(gn,go,uCrop-1.):mix(go,mix(st,so,smoothstep(2.6,3.,uCrop)),smoothstep(2.,2.2,uCrop)); c=mix(c,f,fd*.95); }
-        float yd=smoothstep(.2,.8,mk.b+wob*.6); vec3 cb=texture2D(tCob,p*.28).rgb*vec3(.82,.78,.7)*(.72+.4*mid); c=mix(c,mix(mud*.95,cb,uPave*.8),yd*.8);
-        float rd=smoothstep(.3,.62,mk.r+wob*.34); float rut=.86+.2*vn(p*vec2(1.4,1.4)); float trod=smoothstep(.02,.3,mk.r+wob*.2)*(1.-rd); c=mix(c,mix(c*.8,mud*.9,.45),trod*.55); c=mix(c,mix(mud*1.12*rut,cb*1.05,uPave),rd); float kerb=smoothstep(.3,.47,mk.r+wob*.12)*smoothstep(.66,.5,mk.r+wob*.12); c=mix(c,c*.62,kerb*uPave*.7*(1.-uSetts));
-        if(uSetts>0.){ float pr=smoothstep(.36,.4,mk.r); vec2 sb=p*vec2(2.1,3.6); sb.x+=.5*mod(floor(sb.y),2.); vec2 sf=fract(sb); float sp=fwidth(sb.x)+fwidth(sb.y), sj=smoothstep(.1+sp,0.,min(min(sf.x,1.-sf.x),min(sf.y,1.-sf.y)))*clamp(1.-sp*.9,0.,1.); vec3 gr=mix(vec3(.3,.295,.285),vec3(.37,.355,.33),mid)*(.82+.34*h21(floor(sb))*clamp(1.-sp*.5,0.,1.))*(1.-.5*sj);
-          float gut=smoothstep(.40,.44,mk.r)*smoothstep(.56,.5,mk.r), kb=smoothstep(.31,.34,mk.r)*smoothstep(.43,.4,mk.r); gr*=1.-.42*gut; c=mix(c,gr,pr*uSetts); c=mix(c,vec3(.47,.45,.41)*(.85+.3*mid),kb*uSetts); } c*=1.-.1*smoothstep(.62,1.,mk.r)*vn(p*vec2(.5,2.2)+7.)*(1.-uPave);
+        float yd=smoothstep(.2,.8,mk.b+wob*.6); vec3 cb=texture2D(tCob,p*.28).rgb*vec3(.82,.78,.7)*(.72+.4*mid); c=mix(c,mix(mud*.95,cb,pav*.8),yd*.8);
+        float rd=smoothstep(.3,.62,mk.r+wob*.34); float rut=.86+.2*vn(p*vec2(1.4,1.4)); float trod=smoothstep(.02,.3,mk.r+wob*.2)*(1.-rd); c=mix(c,mix(c*.8,mud*.9,.45),trod*.55); c=mix(c,mix(mud*1.12*rut,cb*1.05,pav),rd); float kerb=smoothstep(.3,.47,mk.r+wob*.12)*smoothstep(.66,.5,mk.r+wob*.12); c=mix(c,c*.62,kerb*pav*.7*(1.-setts));
+        if(setts>0.){ float pr=smoothstep(.36,.4,mk.r); vec2 sb=p*vec2(2.1,3.6); sb.x+=.5*mod(floor(sb.y),2.); vec2 sf=fract(sb); float sp=fwidth(sb.x)+fwidth(sb.y), sj=smoothstep(.1+sp,0.,min(min(sf.x,1.-sf.x),min(sf.y,1.-sf.y)))*clamp(1.-sp*.9,0.,1.); vec3 gr=mix(vec3(.3,.295,.285),vec3(.37,.355,.33),mid)*(.82+.34*h21(floor(sb))*clamp(1.-sp*.5,0.,1.))*(1.-.5*sj);
+          float gut=smoothstep(.40,.44,mk.r)*smoothstep(.56,.5,mk.r), kb=smoothstep(.31,.34,mk.r)*smoothstep(.43,.4,mk.r); gr*=1.-.42*gut; c=mix(c,gr,pr*setts); c=mix(c,vec3(.47,.45,.41)*(.85+.3*mid),kb*setts); } c*=1.-.1*smoothstep(.62,1.,mk.r)*vn(p*vec2(.5,2.2)+7.)*(1.-pav);
         c*=1.-uWet*(.16+.2*rd); float pud=smoothstep(.63,.7,vn(p*1.25+3.)+.12*vn(p*5.))*rd*uWet; c=mix(c,mix(c*.55,vec3(.24,.27,.29),.3+.15*vn(p*9.+uTime*2.)),pud*.75);      // wet earth darkens, and the ruts hold water
         float sn=uSnow*smoothstep(.5,.85,normalize(vNw).y)*(1.-sh*.8); sn*=1.-rd*.62-.12*mid; sn*=1.-fd*.35*(.5+.5*sin(p.x*5.2)); c=mix(c,vec3(.83,.87,.93)*(.93+.1*mid),sn);
         if(uGrid>0.){ vec2 gl=abs(fract(p/8.)-.5); float ln=smoothstep(.47,.495,max(gl.x,gl.y)); float near=1.-smoothstep(14.,70.,distance(p,uCursor.xy)); if(abs(p.x)<H&&abs(p.y)<H) c=mix(c,vec3(.95,.9,.75),ln*near*.42*uGrid); }
         if(uReach.z>0.){ float d=distance(p,uReach.xy); c=mix(c,vec3(.95,.82,.5),(smoothstep(.9,.0,abs(d-uReach.z))*.75+step(d,uReach.z)*.1)*uGrid); }
-        diffuseColor.rgb=c;`)
+        gLit=mix(c,vec3(dot(c,vec3(.34,.5,.16))),.6)*smoothstep(.04,.62,texture2D(uPave,mu).g)*(.86+.14*mid); diffuseColor.rgb=c;`)
+        .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=gLit*mix(vec3(1.,.6,.25),vec3(1.,.72,.4),uFlame)*uNight*(.16+.85*uFlame);`)
     };
     this.ground = new THREE.Mesh(g, m); this.ground.receiveShadow = true; this.scene.add(this.ground);
     const wm = new THREE.MeshStandardMaterial({ color: 0x2c4440, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9, envMapIntensity: 1 });
@@ -371,7 +372,7 @@ export class World {
 
   // redraw whatever the town's plan says; called when something is built, felled or pulled down
   refresh(all) {
-    const s = this.sim, L = this.land, lists = new Map(), smoke = [], lamps = []; this.sitesNew = new Map(); const wickets = this.wickets = [];
+    const s = this.sim, L = this.land, lists = new Map(), smoke = [], lamps = [], lit = this.litSq = []; this.sitesNew = new Map(); const wickets = this.wickets = [];
     const mills = this.mills = [];
     const add = (name, m, o) => { if (!lists.has(name)) lists.set(name, []); lists.get(name).push([m, o]); };
     this.baseY = this.baseY || new Map();
@@ -404,7 +405,10 @@ export class World {
       if (o.dw && !o.dw.side && !["farm", "quay", "fishport"].includes(o.kind)) { const nx = Math.sin(a), nz = Math.cos(a), half = (Math.abs(nx) > 0.5 ? o.w : o.d) * TILE / 2 - (gp?.g ? 0.1 : o.kind === "house" ? 1.1 : 0.8), dC = (o.dw.sx - cx) * nx + (o.dw.sz - cz) * nz, ex = o.dw.sx + nx * (half - dC), ez = o.dw.sz + nz * (half - dC), hs = Math.max(0.2, this.land.height(ex + nx * 2.2, ez + nz * 2.2)), drop = y - hs;
         if (drop > 0.32) { const n = Math.min(16, Math.ceil(drop / 0.19)), rise = drop / n, tread = Math.min(0.34, 3.2 / n), q = new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), a); for (let k = 0; k < n; k++) { const top = y - (k + 1) * rise, base = hs - 0.4, d = (k + 0.5) * tread; add("footing", new THREE.Matrix4().compose(new V3(ex + nx * d, base, ez + nz * d), q, new V3(1.7, top - base, tread + 0.02)), o); } } }
       // a footing under anything on a slope
-      if (!["farm", "quay", "fishport", "garden", "well", "wall"].includes(o.kind) && !gp?.g) { const ch = o.kind === "church" && !o.plan, p = ch ? new V3(-1, 0, 0).applyAxisAngle(new V3(0, 1, 0), a) : new V3(), m = new THREE.Matrix4().compose(new V3(cx + p.x, y - 1.58, cz + p.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ch ? a : 0), ch ? new V3(7.2, 1.5, 14.6) : new V3(o.w * TILE - (o.kind === "house" ? 2 : 1.6), 1.5, o.d * TILE - (o.kind === "house" ? 2.4 : 1.6))); add("footing", m, o); }
+      // (open ground has none across it, or the stone shows through the grass where the land falls: only what stands there is footed)
+      const FEET = { cemetery: [[-7.7, 0, 0.46, 15.9], [7.7, 0, 0.46, 15.9], [0, -7.7, 15.9, 0.46], [-4.45, 7.7, 6.6, 0.46], [4.45, 7.7, 6.6, 0.46], [-1.35, 7.7, 0.7, 0.7], [1.35, 7.7, 0.7, 0.7], [0, -4.6, 4.1, 5.1]], monument: [[0, 0, 4.3, 4.3]] }[o.kind];
+      if (FEET) { const up = new V3(0, 1, 0), q = new THREE.Quaternion().setFromAxisAngle(up, a); for (const [fx, fz, fw, fd] of FEET) { const v = new V3(fx, 0, fz).applyAxisAngle(up, a); add("footing", new THREE.Matrix4().compose(new V3(cx + v.x, y - 2.48, cz + v.z), q, new V3(fw, 2.5, fd)), o); } }
+      if (!["farm", "quay", "fishport", "garden", "well", "wall", "cemetery", "monument"].includes(o.kind) && !gp?.g) { const ch = o.kind === "church" && !o.plan, p = ch ? new V3(-1, 0, 0).applyAxisAngle(new V3(0, 1, 0), a) : new V3(), m = new THREE.Matrix4().compose(new V3(cx + p.x, y - 1.58, cz + p.z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ch ? a : 0), ch ? new V3(7.2, 1.5, 14.6) : new V3(o.w * TILE - (o.kind === "house" ? 2 : 1.6), 1.5, o.d * TILE - (o.kind === "house" ? 2.4 : 1.6))); add("footing", m, o); }
       if (o.kind === "garden") for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0]]) add("limes", new THREE.Matrix4().compose(new V3(cx + u * 6.2, y, cz + v * 6.2), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), u + v * 2), new V3(0.55, 0.6, 0.55)), null);
     }
     // streets, bridges, lamps
@@ -433,9 +437,10 @@ export class World {
               const k2 = k + 0.5, h2 = hgt(k2), [x2, z2] = at(k2), len = Math.hypot(TILE / 2, h2 - h), qz = new THREE.Quaternion().setFromAxisAngle(new V3(0, 0, 1), Math.atan2(h2 - h, TILE / 2)); add("span_cable", new THREE.Matrix4().compose(new V3((x + x2) / 2, (h + h2) / 2, (z + z2) / 2), qy.clone().multiply(qz), new V3(len, 1, 1)), null); } } } }
         continue; }
       if (s.age >= 2 && (i + j * 2) % 3 === 0) {
-        const open = [[0, -1], [1, 0], [0, 1], [-1, 0]].findIndex(([a, b]) => !s.isRoad(i + a, j + b)); if (open < 0) continue; const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][open], x = tx(i) + d[0] * 3.3, z = tz(j) + d[1] * 3.3, gas = s.age >= 4 && s.has("gasworks");
+        const open = [[0, -1], [1, 0], [0, 1], [-1, 0]].findIndex(([a, b]) => !s.isRoad(i + a, j + b)); if (open < 0) continue; const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][open], by = s.at(i + d[0], j + d[1]), al = by && by.kind !== "wall" ? (q => (q[0] - tx(i)) * Math.abs(d[1]) + (q[1] - tz(j)) * Math.abs(d[0]))(by.dw ? [by.dw.sx, by.dw.sz] : [by.cx, by.cz]) : 9, sh = Math.abs(al) < 2.4 ? (al > 0 ? al - 2.7 : al + 2.7) : 0,        // (a lamp stands to one side of a door, never square in front of it)
+          x = tx(i) + d[0] * 3.3 + Math.abs(d[1]) * sh, z = tz(j) + d[1] * 3.3 + Math.abs(d[0]) * sh, gas = s.age >= 4 && s.has("gasworks");
         add(gas || s.age >= 4 ? "lamp_4" : "lamp_1", new THREE.Matrix4().compose(new V3(x, L.height(x, z), z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), Math.atan2(-d[0], -d[1])), new V3(1.1, 1.1, 1.1)), null);
-        lamps.push([x - d[0] * 0.9, L.height(x, z), z - d[1] * 0.9, gas ? 1.6 : 0.8, s.age >= 4 ? 4.2 : 2.7]);
+        lit.push(idx(i, j)); lamps.push([x - d[0] * 0.9, L.height(x, z), z - d[1] * 0.9, gas ? 1.6 : 0.8, s.age >= 4 ? 4.2 : 2.7]);
       }
     }
     if (!G.footing) { G.footing = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); const n = 24, c = new Float32Array(n * 3).map((_, i) => [0.24, 0.21, 0.165][i % 3]), q = new Float32Array(n).fill(S.stone); G.footing.setAttribute("color", new THREE.BufferAttribute(c, 3)); G.footing.setAttribute("aSurf", new THREE.BufferAttribute(q, 1)); }
@@ -469,11 +474,35 @@ export class World {
       { const ab = im.geometry.attributes.aBuild; if (ab) { const rs = im.userData.rise = []; list.forEach(([, o], i) => { const st = o && this.sites.get(o.id); if (st) { rs.push([i, st]); ab.setXY(i, st.cut, o.draft ? 0 : st.B); } else ab.setXY(i, 0, 0); }); ab.needsUpdate = true; } }
       const at = im.geometry.attributes; if (at.aWall) for (const [k, q, K] of [["wall", at.aWall, 0], ["roof", at.aRoof, 1], ["trim", at.aTrim, 2]]) { list.forEach(([, o], i) => { const v = o?.look?.[k], worn = o?.kind === "house" && !o.draft && o.inc === 0, ov = this.overlay && o?.kind === "house" && !o.draft ? this.overlay(o) : null; if (ov !== null) { const c = this.tint.set(ov); if (k === "trim") c.multiplyScalar(0.6); q.setXYZW(i, c.r, c.g, c.b, 0); } else if (o?.tints) { const t = o.tints[K]; if (t) { const c = this.tint.set(t); q.setXYZW(i, c.r, c.g, c.b, 0); } else q.setXYZW(i, 0, 0, 0, 1); } else if (v === undefined) { const wash = o ? natural(name, o, K) : 0; if (wash) { const c = this.tint.set(wash); q.setXYZW(i, c.r, c.g, c.b, worn ? -1 : 0); } else q.setXYZW(i, 0, 0, 0, worn ? 2 : 1); } else { const c = this.tint.set(PAINT[k][v][1]); q.setXYZW(i, c.r, c.g, c.b, worn ? -1 : 0); } }); q.needsUpdate = true; }
     }
-    this.bunting(); this.setSmoke(smoke); this.setLamps(lamps); this.placeTrees(); this.placeTurf(); this.paintMask(); this.layCrops(s); U.uPh.value = L.ph; { const P = L.P; U.uRivA.value.set(P.z0, P.a1, P.f1, P.w); U.uRivB.value.set(P.a2, P.f2, 0, 0); U.uLakes.value.forEach((v, k) => { const l = P.lakes[k]; if (l) v.set(l[0], l[1], l[2]); else v.set(0, 0, 0); }); } this.boats ||= new Boats(this.scene); { const cols = new Map(); for (const sp of this.span.values()) if (!sp.ew) { const c = cols.get(sp.cx) || [sp.cx, 1e9, -1e9]; c[1] = Math.min(c[1], sp.cz - TILE / 2); c[2] = Math.max(c[2], sp.cz + TILE / 2); cols.set(sp.cx, c); } this.boats.sync(s, L, [...cols.values()]); const spans = [...this.span.values()]; this.boats.lowAt = (x, z, r, top) => { for (const sp of spans) if (sp.under < top && Math.abs(sp.cx - x) < r && Math.abs(sp.cz - z) < r) return true; return false; }; } this.markJobs(); this.dots(this.dotsOn); this.folk?.changed(); this.bays();
+    this.bunting(); this.setSmoke(smoke); this.setLamps(lamps); this.placeTrees(); this.placeTurf(); this.paintMask(); this.lightStreets(); this.layCrops(s); U.uPh.value = L.ph; { const P = L.P; U.uRivA.value.set(P.z0, P.a1, P.f1, P.w); U.uRivB.value.set(P.a2, P.f2, 0, 0); U.uLakes.value.forEach((v, k) => { const l = P.lakes[k]; if (l) v.set(l[0], l[1], l[2]); else v.set(0, 0, 0); }); } this.boats ||= new Boats(this.scene); { const cols = new Map(); for (const sp of this.span.values()) if (!sp.ew) { const c = cols.get(sp.cx) || [sp.cx, 1e9, -1e9]; c[1] = Math.min(c[1], sp.cz - TILE / 2); c[2] = Math.max(c[2], sp.cz + TILE / 2); cols.set(sp.cx, c); } this.boats.sync(s, L, [...cols.values()]); const spans = [...this.span.values()]; this.boats.lowAt = (x, z, r, top) => { for (const sp of spans) if (sp.under < top && Math.abs(sp.cx - x) < r && Math.abs(sp.cz - z) < r) return true; return false; }; } this.markJobs(); this.dots(this.dotsOn); this.folk?.changed(); this.bays();
     if (s.age >= 4 && !this.rail) this.buildRail();
     this.growing();
   }
+  // the way from a building's door to its street, in plots: straight out where the street is before it, and otherwise round by open ground to the nearest
+  pathOf(o) {
+    const s = this.sim, K = KINDS[o.kind]; if (o.draft || K.prop || o.cx == null || ["lot", "road", "wall", "rubble"].includes(o.kind)) return null;
+    const P = (x, z) => [(x + HALF) / TILE, (z + HALF) / TILE], a = o.dw ? o.dw.a : turnOf(o), nx = Math.sin(a), nz = Math.cos(a), t = turnOf(o); let sx, sz;
+    if (o.dw) { sx = o.dw.sx; sz = o.dw.sz; } else { const h = ((o.rot % 2 ? o.w : o.d) / 2) * TILE - (o.kind === "farm" ? 3 : 2); sx = o.cx + nx * h; sz = o.cz + nz * h; }
+    const L = [P(sx, sz)], plan = o.plan, way = plan?.g && wayOut(o.kind, plan)?.way; let [x, z] = L[0], dx = nx, dz = nz;
+    if (way?.length) { const [W, D] = dims(o.kind, plan), c = Math.cos(t), n = Math.sin(t); let u = 0, v = 0; for (const q of way) { u = (q % W + 0.5 - W / 2) * CELL; v = (Math.floor(q / W) + 0.5 - D / 2) * CELL; L.push(P(o.cx + u * c + v * n, o.cz - u * n + v * c)); } [x, z] = L.at(-1); const e = [[D * CELL / 2 - v, 0, 1], [W * CELL / 2 - u, 1, 0], [W * CELL / 2 + u, -1, 0], [D * CELL / 2 + v, 0, -1]].sort((p, q) => p[0] - q[0])[0]; dx = e[1] * c + e[2] * n; dz = -e[1] * n + e[2] * c; }
+    // out over the edge of the plot
+    let i, j, n = 0; do { x += dx * 0.1; z += dz * 0.1; i = Math.floor(x); j = Math.floor(z); } while (++n < 60 && inside(i, j) && s.at(i, j) === o); if (!inside(i, j)) return null;
+    if (s.isRoad(i, j)) { L.push([x + dx * 0.3, z + dz * 0.3]); return L; }
+    const free = (p, q) => inside(p, q) && !s.isWater(p, q) && s.grid[idx(p, q)] <= 0; if (!free(i, j)) { let b = null, bd = 1e9; for (const [p, q] of s.edge(o.i, o.j, o.w, o.d)) if (inside(p, q) && s.isRoad(p, q)) { const d = Math.hypot(p + 0.5 - L[0][0], q + 0.5 - L[0][1]); if (d < bd) { bd = d; b = [p + 0.5, q + 0.5]; } } if (!b) return null; const [ex, ez] = L[0], cx = Math.max(o.i + 0.12, Math.min(o.i + o.w - 0.12, b[0])), cz = Math.max(o.j + 0.12, Math.min(o.j + o.d - 0.12, b[1])); return [[ex, ez], b[0] < o.i || b[0] > o.i + o.w ? [ex, cz] : [cx, ez], b]; }      // (built in on that side: along the plot to a side that has a street)
+    L.push([x, z]);
+    const k0 = idx(i, j), from = new Map([[k0, -1]]), Q = [k0]; let end = -1; for (let h = 0; h < Q.length && h < 260; h++) { const k = Q[h], p = k % N, q = (k - p) / N; if (s.isRoad(p, q)) { end = k; break; } for (const [c, d] of D4) if (free(p + c, q + d) && !from.has(idx(p + c, q + d))) { from.set(idx(p + c, q + d), k); Q.push(idx(p + c, q + d)); } }
+    if (end < 0) return null; const R = []; for (let k = end; k >= 0; k = from.get(k)) R.unshift([k % N + 0.5, Math.floor(k / N) + 0.5]); return [...L, ...R];
+  }
+  // lamplight on the ground: every square of street a lamp can reach is lit from side to side, evenly, and fades only where the lamps give out
+  lightStreets() {
+    const s = this.sim, D = this.paveD, n = N * N, far = new Uint8Array(n).fill(99), q = [...(this.litSq || [])]; for (const k of q) far[k] = 0;
+    for (let h = 0; h < q.length; h++) { const k = q[h], i = k % N, j = (k - i) / N; if (far[k] >= 5) continue; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x < 0 || y < 0 || x >= N || y >= N || !s.isRoad(x, y)) continue; const m = idx(x, y); if (far[m] > far[k] + 1) { far[m] = far[k] + 1; q.push(m); } } }
+    let ch = false; for (let k = 0; k < n; k++) { const v = far[k] > 5 ? 0 : [255, 250, 235, 190, 120, 50][far[k]]; if (D[k * 4 + 1] !== v) { D[k * 4 + 1] = v; ch = true; } } if (ch) this.paveT.needsUpdate = true;
+  }
   paintMask() {
+    // which streets are paved, a dot to a plot. The ground beside a paved street has the dot too, so that the stone runs to the kerb; where it meets a dirt lane it stops half way
+    { const s = this.sim, key = s.paved.size + ":" + s.roads + ":" + [...s.paved].reduce((a, k) => (a * 31 + k) | 0, 7); if (key !== this.paveKey || this.paveSim !== s) { this.paveKey = key; this.paveSim = s; const D = this.paveD, on = (i, j) => s.isPaved(i, j) && s.isRoad(i, j); D.fill(0);
+      for (const k of s.paved) { const i = k % N, j = (k - i) / N; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (inside(i + a, j + b) && (!a && !b || !s.isRoad(i + a, j + b) && on(i, j))) D[((j + b) * N + i + a) * 4] = 255; } this.paveT.needsUpdate = true; this.lightStreets(); } }
     const s = this.sim, D = this.maskD, M = this.M, w = N * M, A = new Uint32Array(D.buffer), n2 = N * N, NC = Math.ceil(N / CHUNK);
     // one stretch of the sheet, in plots: wiped and painted again from everything that reaches into it
     const paint = (a0, b0, a1, b1) => {
@@ -496,10 +525,14 @@ export class World {
         else if (o.kind === "house" || o.kind === "church" || o.kind === "infirmary") { const f = [[0, 1], [1, 0], [0, -1], [-1, 0]][o.rot], x = o.i + o.w / 2, z = o.j + o.d / 2; rect(x - 0.32 + f[0] * o.w * 0.35, z - 0.32 + f[1] * o.d * 0.35, x + 0.32 + f[0] * o.w * 0.4, z + 0.32 + f[1] * o.d * 0.4, 2, 190); rect(o.i + 0.1, o.j + 0.1, o.i + o.w - 0.1, o.j + o.d - 0.1, 2, 60); }
         else if (o.kind !== "wall") rect(o.i + 0.05, o.j + 0.05, o.i + o.w - 0.05, o.j + o.d - 0.05, 2, 235);
       }
+      // the path from every door, trodden or paved like the street it comes out on
+      for (const L of paths.values()) for (let q = 1; q < L.length; q++) { const [ax, az] = L[q - 1], [bx, bz] = L[q], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1e-6, hw = 0.18, x0 = Math.max(px0, Math.floor((Math.min(ax, bx) - hw) * M)), x1 = Math.min(px1, Math.ceil((Math.max(ax, bx) + hw) * M)), z0 = Math.max(pz0, Math.floor((Math.min(az, bz) - hw) * M)), z1 = Math.min(pz1, Math.ceil((Math.max(az, bz) + hw) * M));
+        for (let v = z0; v < z1; v++) for (let u = x0; u < x1; u++) { const x = (u + 0.5) / M, z = (v + 0.5) / M, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d >= hw) continue; const k = (v * w + u) * 4 + 2, val = Math.min(250, (hw - d) * M * 320); if (D[k] < val) D[k] = val; } }
     };
+    const paths = new Map(); for (const o of s.b) { const L = this.pathOf(o); if (L) paths.set(o, L); }
     // what the sheet was painted from last time, so that only the plots that differ are painted again and sent to the card: a tree grown or a house built is a few squares of a very large sheet
     const rd = new Uint8Array(n2); for (let k = 0; k < n2; k++) rd[k] = s.grid[k] === -1 ? 1 : 0;
-    const sig = new Map(), rects = new Map(); for (const o of s.b) { sig.set(o, [o.kind, o.i, o.j, o.w, o.d, o.rot, o.skew || 0, (o.draft || o.plan)?.g ? 1 : 0, (o.fields || []).join(";")].join(",")); rects.set(o, [[o.i - 1, o.j - 1, o.i + Math.max(o.w || 1, 3) + 1, o.j + Math.max(o.d || 1, 3) + 1], ...(o.fields || []).map(([fi, fj]) => [fi, fj, fi + 1, fj + 1])]); }
+    const sig = new Map(), rects = new Map(); for (const o of s.b) { sig.set(o, [o.kind, o.i, o.j, o.w, o.d, o.rot, o.skew || 0, (o.draft || o.plan)?.g ? 1 : 0, (o.fields || []).join(";"), (paths.get(o) || []).map(q => q[0].toFixed(2) + "/" + q[1].toFixed(2)).join(" ")].join(",")); rects.set(o, [[o.i - 1, o.j - 1, o.i + Math.max(o.w || 1, 3) + 1, o.j + Math.max(o.d || 1, 3) + 1], ...(o.fields || []).map(([fi, fj]) => [fi, fj, fi + 1, fj + 1]), ...(paths.has(o) ? [paths.get(o).reduce((b, [x, z]) => [Math.min(b[0], Math.floor(x) - 1), Math.min(b[1], Math.floor(z) - 1), Math.max(b[2], Math.floor(x) + 2), Math.max(b[3], Math.floor(z) + 2)], [N, N, 0, 0])] : [])]); }
     const was = this.maskSrc; this.maskSrc = { t: s.trees.slice(), rd, diag: new Set(s.diag), sig, rects };
     if (!was || was.t.length !== n2) { paint(0, 0, N, N); this.mask.needsUpdate = true; return; }
     const dirty = new Uint8Array(n2), mark = (x0, z0, x1, z1) => { for (let j = Math.max(0, z0); j < Math.min(N, z1); j++) for (let i = Math.max(0, x0); i < Math.min(N, x1); i++) dirty[j * N + i] = 1; }, dg = k => { const c = k >> 1, i = c % N, j = (c - i) / N; mark(i, j, i + 2, j + 2); };
@@ -678,13 +711,13 @@ export class World {
   }
   // lamplight: a pool on the ground and a halo at the glass
   lampsInit() {
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, map: { value: this.soft } }, vertexShader: "varying vec2 u; varying float k; void main(){ u=uv; k=length(instanceMatrix[0].xyz)/9.; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; varying float k; uniform sampler2D map; uniform float uNight; void main(){ float a=texture2D(map,u).a; gl_FragColor=vec4(vec3(1.,.6,.25)*a*a*uNight*.85*k,1.); }" });
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, uFlame: U.uFlame }, vertexShader: "varying vec2 u; varying float k; void main(){ u=uv; k=length(instanceMatrix[0].xyz)/9.; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; varying float k; uniform float uNight,uFlame; void main(){ float d=length(u-.5)*2., a=max(0.,1.-d); a=a*a*(3.-2.*a)*a; gl_FragColor=vec4(mix(vec3(1.,.5,.17),vec3(1.,.6,.27),uFlame)*a*uNight*k*(.02+.11*uFlame+.05*uFlame*uFlame),1.); }" });
     this.poolMat = mat; this.pools = null;
     this.halo = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.soft, color: 0xffb766, size: 2.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); this.halo.frustumCulled = false; this.scene.add(this.halo);
   }
   setLamps(l) {
     if (this.pools) { this.scene.remove(this.pools); this.pools.geometry.dispose(); this.pools.dispose(); this.pools = null; } this.halo.visible = l.length > 0; if (!l.length) return;
-    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.pools = new THREE.InstancedMesh(g, this.poolMat, l.length); const m = new THREE.Matrix4(); l.forEach(([x, y, z, k], i) => { const s = 9 + k * 5; this.pools.setMatrixAt(i, m.makeScale(s, 1, s).setPosition(x, y + 0.3, z)); }); this.pools.frustumCulled = false; this.pools.renderOrder = 2; this.scene.add(this.pools);
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); this.pools = new THREE.InstancedMesh(g, this.poolMat, l.length); const m = new THREE.Matrix4(); l.forEach(([x, y, z, k], i) => { const s = 13 + k * 6; this.pools.setMatrixAt(i, m.makeScale(s, 1, s).setPosition(x, y + 0.3, z)); }); this.pools.frustumCulled = false; this.pools.renderOrder = 2; this.scene.add(this.pools);
     this.halo.geometry.dispose(); this.halo.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(l.flatMap(([x, y, z, , h]) => [x, y + h, z]), 3));
   }
 
@@ -1171,7 +1204,7 @@ export class World {
   // the sky, sun, season; `day` is how far through the turn we are: 0 dawn, 0.35 noon, 0.7 dusk, then night
   light(day, season, age, quick) {
     const DAY = 0.7, up = day < DAY, a = up ? day / DAY * Math.PI : (day - DAY) / (1 - DAY) * Math.PI, e = Math.sin(a), winter = season >= 5 || season === 0, high = lerp(0.5, 1, season === 3 || season === 2 ? 1 : winter ? 0.25 : 0.65);
-    const dusk = up ? 1 - smooth(0, 0.42, e) : 0, dark = up ? 1 - smooth(0, 0.2, e) : 1, night = up ? Math.max(0, 1 - e * 5) * 0.65 : 0.65 + 0.35 * smooth(0, 0.3, e); U.uNight.value = night;
+    const dusk = up ? 1 - smooth(0, 0.42, e) : 0, dark = up ? 1 - smooth(0, 0.2, e) : 1, night = up ? Math.max(0, 1 - e * 5) * 0.65 : 0.65 + 0.35 * smooth(0, 0.3, e); U.uNight.value = night; U.uFlame.value = [0.3, 0.3, 0.36, 0.5, 0.85][this.sim?.age ?? 1] ?? 0.4;
     const dir = new V3(Math.cos(a) * 0.95, 0.12 + e * high * 1.15, 0.62).normalize(); this.dir = dir;
     this.sun.color.set(0xfff3e2).lerp(new THREE.Color(0xff8a42), dusk * 0.75).lerp(new THREE.Color(0xff5a1e), up ? (1 - smooth(0, 0.22, e)) * 0.7 : 0); this.sun.intensity = up ? 3.7 * smooth(0, 0.28, e) + 0.05 : 0; if (!up) { this.sun.color.set(0x8ea6d8); this.sun.intensity = 1.4 * smooth(0, 0.25, e); }
     this.hemi.intensity = lerp(0.95, 0.76, night); this.hemi.color.set(0xbcd0e2).lerp(new THREE.Color(0x40547f), night); this.hemi.groundColor.set(0x6a5f45).lerp(new THREE.Color(0x1c2233), night);
@@ -1253,7 +1286,7 @@ export class World {
     // the year's look, easing from one turn to the next
     this.treeLod();
     const S = s.season, e = this.fresh ? 1 : 1 - Math.exp(-dt * (speed > 2 ? 0.5 : 0.35)); this.fresh = false; const to = (u, x) => { u.value += (x - u.value) * e; };
-    const f = S + day; to(U.uSnow, S === WINTER ? 1 : 0); if (this.bayM) this.bayM.material.color.set(0x8c7b62).lerp(this.tint.set(0xd9dfe8), Math.min(1, U.uSnow.value) * 0.93); to(U.uAutumn, S === HARVEST ? day * 0.6 : S === 5 ? 1 : 0); to(U.uBare, S === WINTER ? 1 : S === 0 ? 0.85 - day * 0.6 : S === 5 ? 0.25 + day * 0.6 : 0); to(U.uSpring, S === 0 ? 1 : S === 1 ? 1 - day * 0.6 : 0); to(U.uPave, s.age >= 2 ? 1 : 0); to(U.uSetts, s.works?.paving ? 1 : 0); to(U.uCrop, S === 0 ? 0 : S === 1 ? 0.6 * day + 0.2 : S === 2 ? 1 : S === 3 ? 1 + day * 0.9 : S === HARVEST ? (day < 0.4 ? 2 : 2.3) : 3);
+    const f = S + day; to(U.uSnow, S === WINTER ? 1 : 0); if (this.bayM) this.bayM.material.color.set(0x8c7b62).lerp(this.tint.set(0xd9dfe8), Math.min(1, U.uSnow.value) * 0.93); to(U.uAutumn, S === HARVEST ? day * 0.6 : S === 5 ? 1 : 0); to(U.uBare, S === WINTER ? 1 : S === 0 ? 0.85 - day * 0.6 : S === 5 ? 0.25 + day * 0.6 : 0); to(U.uSpring, S === 0 ? 1 : S === 1 ? 1 - day * 0.6 : 0); to(U.uSetts, s.works?.paving ? 1 : 0); to(U.uCrop, S === 0 ? 0 : S === 1 ? 0.6 * day + 0.2 : S === 2 ? 1 : S === 3 ? 1 + day * 0.9 : S === HARVEST ? (day < 0.4 ? 2 : 2.3) : 3);
     if (S === 0 && U.uCrop.value > 2.5) U.uCrop.value = 0; this.smokeU.uDom.value = S >= 5 || S === 0 ? 1 : 0.4; this.smokeU.uH.value = innerHeight * this.r.getPixelRatio() / (2 * Math.tan(c.fov * Math.PI / 360)) * 0.8;
     // the day's weather: some days it rains for a while, winters it snows, autumns shed their leaves
     { const key = s.year * 7 + S, h = hash(key, 77, s.land.seed), from = hash(key, 78, s.land.seed) * 0.5, len = 0.25 + hash(key, 79, s.land.seed) * 0.5, on = day > from && day < from + len; let wet = S !== WINTER && s.year > 1683 && h < [0.3, 0.32, 0.2, 0.16, 0.24, 0.36][S] && on ? 0.35 + hash(key, 80, s.land.seed) * 0.65 : 0; if (this.forceSky) { this.sky = this.forceSky; this.wet = this.sky.rain || 0; this.grey = Math.max(this.wet, (this.sky.snow || 0) * 0.7); } else { this.sky = { rain: wet, snow: S === WINTER && h < 0.6 && on ? 0.4 + h : 0, leaves: S === HARVEST ? day * 0.7 : S === 5 ? 1 - day * 0.6 : 0 }; this.wet = (this.wet || 0) + (wet - (this.wet || 0)) * Math.min(1, dt * 0.3); this.grey = (this.grey || 0) + (Math.max(wet, this.sky.snow * 0.7) - (this.grey || 0)) * Math.min(1, dt * 0.3); } }
