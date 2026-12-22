@@ -1,5 +1,9 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.45", "Umbrellas", [
+    "People put up umbrellas when it rains or snows. In 1683 only a few of the better-off have one, in oiled linen. By the railways nearly everybody does, and nearly all of them are black.",
+    "The street has a few things to say about it.",
+  ]],
   ["Version 0.44", "Build a town with your friends, railways to real places, and elections", [
     "You can play together now. Open your town, press Esc, choose Play together and give your friends the code. Up to four of you build in the same town, out of the same purse, and you can see where everybody is and what they are about to put down.",
     "A friend's town stays on their computer. If they go home before you do, you can take a copy of it with you.",

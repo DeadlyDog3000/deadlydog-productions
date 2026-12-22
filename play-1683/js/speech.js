@@ -1,7 +1,7 @@
 // What people say to each other in the street, in a bubble over whoever is speaking. Only those near enough to overhear are given words.
 // A talk is a list of lines said in turn, the first speaker first. It may name {a} (who began) and {b} (the other).
 const W = {      // when a talk can happen: c is what is going on, a and b the two people
-  any: () => true, spring: c => c.season <= 1, summer: c => c.season === 2 || c.season === 3, harvest: c => c.season === 4, winter: c => c.season >= 5, snow: c => c.season === 6, rain: c => c.wet > 0.25 && c.season !== 6, morning: c => c.day < 0.2, evening: c => c.day > 0.5 && c.day < 0.72, night: c => c.day > 0.74,
+  any: () => true, brolly: c => c.wet > 0.25 && c.season !== 6 && c.year < 1775, brolly2: c => c.wet > 0.25 && c.season !== 6 && c.year >= 1790, spring: c => c.season <= 1, summer: c => c.season === 2 || c.season === 3, harvest: c => c.season === 4, winter: c => c.season >= 5, snow: c => c.season === 6, rain: c => c.wet > 0.25 && c.season !== 6, morning: c => c.day < 0.2, evening: c => c.day > 0.5 && c.day < 0.72, night: c => c.day > 0.74,
   hungry: c => c.hungry, idle: c => c.idle > 0.06, low: c => c.mood < 40, high: c => c.mood > 66, raid: c => c.raid, plague: c => c.plague, fire: c => c.fire, taxed: c => c.tax >= 2, thieves: c => c.crime > 0.12,
   church: c => c.has("church"), market: c => c.has("market"), inn: c => c.has("inn"), school: c => c.has("school"), well: c => c.has("well"), works: c => c.has("factory"), gas: c => c.has("gasworks"), rail: c => c.has("station"), park: c => c.has("garden"), quay: c => c.has("quay"), building: c => c.building, wall: c => c.has("wall"), press: c => c.has("press"), arc: c => c.has("powerhouse"), voting: c => !!c.vote, votedout: c => !!c.vote?.out, lines: c => c.lines > 0,
   early: c => c.year < 1750, mid: c => c.year >= 1750 && c.year < 1830, late: c => c.year >= 1830,
@@ -33,6 +33,7 @@ const T = [      // when, how likely against the others, then the lines
   ["evening", 2, "Long day.|They're all the same length, {a}.|Not from the inside."],
   ["inn", 2, "Coming for one at the inn?|Just the one.|You said that at your wedding.", "evening"],
   ["night", 2, "You're out late.|So are you.|I'm minding my own business.|Then mind it nearer home."],
+  ["brolly", 4, "What's that she's carrying?|A roof on a stick.|Whatever next."], ["brolly", 3, "A grown man with an umbrella.|He's dry, though.|He's dry, yes."], ["brolly2", 4, "That's my umbrella.|It was by the door.|My door."], ["brolly2", 3, "You said it wouldn't rain.|I said take the umbrella.|You said it after."],
   ["rain", 2, "It'll clear by noon.|You said that yesterday.|And it did, by a noon."],
   ["rain", 2, "My roof has found a new place to leak.|Where?|Over the bed, naturally."],
   ["snow", 2, "The pump's frozen.|Pour a kettle over it.|The kettle's water comes from the pump."],

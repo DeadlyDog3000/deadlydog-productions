@@ -8,7 +8,7 @@ import { Builder, S } from "./shape.js";
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const FRAMES = 10, AF = 8, V = THREE.Vector3;
 // what a figure can be seen doing besides walking and standing: its step is then −(2 + which) − how far through
-export const ACTS = ["Talk", "Chop", "Hammer", "Saw", "Dig", "Reap", "Sow", "Run", "Sit", "Gather", "Reach", "Eat", "Hold", "Point", "ArmsCrossed", "Guard", "Slash", "Overhead", "Hit", "HitChest", "HitHead", "March", "Aim", "Load", "Port", "Charge", "Thrust"], LEN = {}, HIT = {}, HAND = {}, GRIP = {};
+export const ACTS = ["Talk", "Chop", "Hammer", "Saw", "Dig", "Reap", "Sow", "Run", "Sit", "Gather", "Reach", "Eat", "Hold", "Point", "ArmsCrossed", "Guard", "Slash", "Overhead", "Hit", "HitChest", "HitHead", "March", "Aim", "Load", "Port", "Charge", "Thrust", "Brolly", "Shelter"], LEN = {}, HIT = {}, HAND = {}, GRIP = {};
 export const act = (name, t) => { const k = ACTS.indexOf(name), l = LEN[name] || 1.5; return -(2 + k) - ((t / l) % 1 + 1) % 1 * 0.999; };                      // ten of the stride, and one standing still
 
 // parts: 1 coat or bodice, 2 breeches or skirt, 3 hair; everything else keeps its own colour
@@ -18,6 +18,9 @@ const DRILL = {
   March: { base: "Walk", len: 1, L: () => [0.2, 1.06, 0.1] },
   Aim: { base: "Idle", len: 4, at: 0.3, R: () => [-0.15, 1.41, 0.2], L: () => [0.0, 1.43, 0.47] },
   Load: { base: "Idle", len: 2.2, at: 0.3, R: f => [0.09, 1.22 + 0.16 * Math.sin(f * Math.PI * 4), 0.34], L: () => [0.13, 1.04, 0.3] },
+  // under an umbrella: the stride or the stand, with the right hand up before the breast on the stick
+  Brolly: { base: "Walk", len: 1, R: () => [-0.13, 1.2, 0.25] },
+  Shelter: { base: "Idle", len: 4, R: () => [-0.13, 1.2, 0.25] },
   Port: { base: "Idle", len: 3, R: () => [-0.2, 1.0, 0.13], L: () => [0.13, 1.3, 0.24] },
   Charge: { base: "Run", len: 1, R: () => [-0.21, 1.03, 0.0], L: () => [0.02, 1.13, 0.4] },
   Thrust: { base: "Guard", len: 0.95, R: f => lerp3([-0.21, 1.06, 0.0], [-0.1, 1.27, 0.26], Math.sin(Math.min(1, f * 1.15) * Math.PI)), L: f => lerp3([0.04, 1.17, 0.36], [0.02, 1.3, 0.6], Math.sin(Math.min(1, f * 1.15) * Math.PI)) },
