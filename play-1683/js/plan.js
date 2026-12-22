@@ -33,6 +33,12 @@ export const GARDEN = {
 };
 export const gardenNote = t => t === "s" ? "A table and two benches on gravel. People who come here sit down at them." : t === "v" ? "A little food at every harvest." : "fto".includes(t) ? "A pretty garden makes for contented people." : t === "g" ? "A gate keeps the ground it stands on. Lay lawn, gravel, flagstones or a bed over it and that goes under the gate. Click a gate with this tool to take it away." : "";
 
+// is this a plan at all, wherever it came from: a lot of whole tiles, floors and garden of its own size, and nothing in it the game does not know
+export function goodPlan(p, bare) {
+  if (!p || typeof p !== "object" || !Array.isArray(p.f) || !p.f.length || p.f.length > 8) return false; const lot = p.W != null || p.D != null, side = v => Number.isInteger(v) && v % PER === 0 && v >= PER && v <= BIGGEST * PER; if (lot ? !side(p.W) || !side(p.D) : !bare) return false;
+  const n = lot ? p.W * p.D : p.f[0]?.c?.length; return p.f.every(f => f && Array.isArray(f.c) && f.c.length === n && f.c.every(v => Number.isInteger(v) && v >= 0 && v < 1000 || typeof v === "boolean")) && (p.r == null || p.r === "" || ROOFS.some(r => r[0] === p.r)) && (p.k == null || Object.hasOwn(HOUSES, p.k)) && (p.g == null || Array.isArray(p.g) && p.g.length === n && p.g.every(t => !t || Object.hasOwn(GARDEN, t)));
+}
+
 // ---- making plans
 export const emptyLot = (w, d) => ({ W: w * PER, D: d * PER, f: [{ c: Array(w * d * PER * PER).fill(0) }], r: "side", g: Array(w * d * PER * PER).fill("l"), own: 1 });
 export const built = p => p.f[0].c.some(Boolean);

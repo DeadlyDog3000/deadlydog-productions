@@ -5,13 +5,13 @@ import { KINDS, TURNS, part, capOf, jobsOf, drawOf } from "./sim.js";
 import { typeOf, doorOf, CELL } from "./plan.js";
 import { familyTurn } from "./families.js";
 // what a day's work brings home, against a farmhand's
-const WAGE = { watch: 1.3, firehouse: 1.3, stables: 1.2, granary: 1.1, cemetery: 1.1, school: 1.8, press: 1.7, inn: 1.5, mill: 1.4, farm: 1, woodcutter: 1, factory: 0.95, brickworks: 1, gasworks: 1.2, garden: 1, quay: 1.2, station: 1.5, church: 1.3, workshop: 1.7, market: 1.6, house: 1.9, infirmary: 2, townhall: 2.4, customs: 2, college: 2.2, clothhall: 1.6, arsenal: 1.4 };
+const WAGE = { watch: 1.3, firehouse: 1.3, stables: 1.2, granary: 1.1, cemetery: 1.1, school: 1.8, press: 1.7, inn: 1.5, mill: 1.4, farm: 1, woodcutter: 1, factory: 0.95, brickworks: 1, gasworks: 1.2, powerhouse: 1.5, garden: 1, quay: 1.2, station: 1.5, church: 1.3, workshop: 1.7, market: 1.6, house: 1.9, infirmary: 2, townhall: 2.4, customs: 2, college: 2.2, clothhall: 1.6, arsenal: 1.4 };
 export const INCOME = ["poor", "getting by", "comfortable", "rich"];
 
 const MEN = "Johann Hans Peter Jakob Matthias Georg Heinrich Caspar Andreas Martin Christian Lorenz Paul Anton Franz Joachim Conrad Nikolaus Friedrich Ludwig Daniel Tobias Simon Wilhelm".split(" ");
 const WOMEN = "Anna Maria Catharina Margaretha Elisabeth Dorothea Barbara Christina Magdalena Ursula Sophia Regina Agnes Gertrud Charlotte Johanna Susanna Helena Clara Friederike Martha Rosina Eva Luise".split(" ");
 const NAMES = "Behrens Krüger Lindner Vogt Hartmann Brandt Schröder Reimers Kessler Lorentz Albrecht Möller Fiedler Petersen Ritter Jansen Busch Engel Winkler Thiele Seidel Pohl Böhme Arndt Koch Steffens Harms Falk Ebert Roth Wulff Ahrens Zander Maurer Kramer Stein Hagen Grote Dietz Rademacher Sommer Nagel Friese Haupt Lange Wegener Töpfer Claussen".split(" ");
-const TRADE = { watch: ["watchman", "lock-up keeper"], firehouse: ["engine man", "engine house keeper"], stables: ["ostler", "stable maid"], granary: ["granary keeper", "granary keeper"], school: ["schoolmaster", "schoolmistress"], press: ["printer", "compositor"], inn: ["tapster", "serving maid"], mill: ["miller", "miller's maid"], farm: ["farmhand", "dairymaid"], woodcutter: ["woodcutter", "woodcutter"], market: ["stallkeeper", "stallkeeper"], workshop: ["smith", "weaver"], church: ["sexton", "almswoman"], quay: ["porter", "net-mender"], townhall: ["clerk", "housekeeper"], brickworks: ["brickmaker", "brickmaker"], infirmary: ["surgeon's man", "nurse"], garden: ["gardener", "gardener"], factory: ["mill hand", "mill hand"], gasworks: ["stoker", "stoker"], station: ["railway porter", "ticket clerk"], house: ["shopkeeper", "shopkeeper"], customs: ["customs man", "customs clerk"], college: ["professor", "college cook"], clothhall: ["cloth measurer", "seal clerk"], arsenal: ["armourer", "cartridge maker"] };
+const TRADE = { watch: ["watchman", "lock-up keeper"], firehouse: ["engine man", "engine house keeper"], stables: ["ostler", "stable maid"], granary: ["granary keeper", "granary keeper"], school: ["schoolmaster", "schoolmistress"], press: ["printer", "compositor"], inn: ["tapster", "serving maid"], mill: ["miller", "miller's maid"], farm: ["farmhand", "dairymaid"], woodcutter: ["woodcutter", "woodcutter"], market: ["stallkeeper", "stallkeeper"], workshop: ["smith", "weaver"], church: ["sexton", "almswoman"], quay: ["porter", "net-mender"], townhall: ["clerk", "housekeeper"], brickworks: ["brickmaker", "brickmaker"], infirmary: ["surgeon's man", "nurse"], garden: ["gardener", "gardener"], factory: ["mill hand", "mill hand"], gasworks: ["stoker", "stoker"], powerhouse: ["electrician", "switchboard girl"], station: ["railway porter", "ticket clerk"], house: ["shopkeeper", "shopkeeper"], customs: ["customs man", "customs clerk"], college: ["professor", "college cook"], clothhall: ["cloth measurer", "seal clerk"], arsenal: ["armourer", "cartridge maker"] };
 const ERRAND = { tables: ["to sit down and eat", "eating at the tables", 3], monument: ["to see the monument", "by the monument", 0.5], school: ["to school", "at school", 0], inn: ["to the inn", "at the inn", 0.5], market: ["to the market", "at the market", 4], well: ["to fetch water", "at the well", 2], church: ["to church", "at church", 2], garden: ["to the gardens", "in the gardens", 3], infirmary: ["to the infirmary", "at the infirmary", 0.4], house: ["to visit friends", "visiting friends", 1.4], shop: ["to the shop for the dinner", "in the shop, buying", 3.2], stables: ["to the stables to hire a carriage", "at the stables", 0] };
 const ek = o => o.kind === "house" && o.plan?.k === "shop" ? "shop" : o.kind;         // (a shop house is a shop to everybody who doesn't live in it)
 const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], pick = a => a[Math.floor(Math.random() * a.length)], R = Math.random;
@@ -25,10 +25,10 @@ const facing = o => o.skew ? [Math.sin(o.rot * Math.PI / 2 + o.skew), Math.cos(o
 // a cart stands along its bay, never nose-on to the wall: of the two ways along it, the one nearer the way it was going
 const along = (bay, a) => bay == null ? a : Math.cos(a - bay) >= 0 ? bay : bay + Math.PI;
 export class Folk {
-  constructor(sim, saved) {
+  constructor(sim, saved, asIs) {
     this.sim = sim; this.all = []; this.by = new Map(); this.next = 1; this.trips = []; this.todo = []; this.k = 0; this.year = { born: 0, died: 0, wed: 0, came: 0, left: 0 }; this.roads = 0; this.fields = new Map(); this.near = new Map(); this.max = 420; this.day = 0; this.parked = [];
     if (saved) { for (const [id, n, s, x, b, h, j, m, pa, ma, a, r, to] of saved.p) this.join({ id, n, s, x, b, h, j, m, pa, ma, a, r: r || undefined, to: to ? Math.abs(to) : undefined, toH: to < 0 ? 1 : undefined }); this.next = saved.next; this.year = saved.year || this.year; }
-    this.settle(); this.morning();
+    if (saved) this.tally(); if (!asIs) this.settle(); this.morning();
   }
   save() { return { next: this.next, year: this.year, p: this.all.map(p => [p.id, p.n, p.s, p.x, +p.b.toFixed(2), p.h, p.j, p.m, p.pa, p.ma, p.a, p.r || 0, p.to ? (p.toH ? -p.to : p.to) : 0]) }; }
   join(p) { p.at = p.h; p.v = (p.id * 0.618034) % 1; this.all.push(p); this.by.set(p.id, p); return p; }
@@ -111,11 +111,22 @@ export class Folk {
     { const dist = (h, w) => Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), works = [...jobs.keys()].map(id => at.get(id)), room2 = new Map(open.map(v => [v.o.id, v.n])), by = new Map(), near = new Map();
       for (const p of this.all) if (p.j) (by.get(p.j) || by.set(p.j, []).get(p.j)).push(p);
       const nearOf = h => { let l = near.get(h.id); if (!l) near.set(h.id, l = works.map(w => [dist(h, w), w]).sort((a, b) => a[0] - b[0]).slice(0, 5)); return l; };
-      for (const p of this.all) { if (!p.j) continue; const h = at.get(p.h), w = at.get(p.j); if (!h || !w || h.sends || p.to) continue; const d0 = dist(h, w); if (d0 < 2.5) continue;
+      for (const p of this.all) { if (!p.j) continue; const h = at.get(p.h), w = at.get(p.j); if (!h || !w || h.sends || p.to) continue; const d0 = dist(h, w); if (d0 < 2.5 || p.kin && d0 < 9) continue;       // (those who work beside their own stay there, unless it is a long walk)
+       
         for (const [d1, w1] of nearOf(h)) { if (d1 >= d0 - 1 || w1 === w) continue;
           if ((room2.get(w1.id) || 0) > 0) { room2.set(w1.id, room2.get(w1.id) - 1); room2.set(w.id, (room2.get(w.id) || 0) + 1); const l = by.get(w.id); l.splice(l.indexOf(p), 1); (by.get(w1.id) || by.set(w1.id, []).get(w1.id)).push(p); p.j = w1.id; break; }
-          const l1 = by.get(w1.id) || []; let q = null, gain = 1; for (const c of l1) { const hc = at.get(c.h); if (!hc || hc.sends || c.to) continue; const g = d0 + dist(hc, w1) - d1 - dist(hc, w); if (g > gain) { gain = g; q = c; } }
+          const l1 = by.get(w1.id) || []; let q = null, gain = 1; for (const c of l1) { const hc = at.get(c.h); if (!hc || hc.sends || c.to || c.kin && dist(hc, w1) < 9) continue; const g = d0 + dist(hc, w1) - d1 - dist(hc, w); if (g > gain) { gain = g; q = c; } }
           if (q) { const l = by.get(w.id); l[l.indexOf(p)] = q; l1[l1.indexOf(q)] = p; q.j = w.id; p.j = w1.id; break; } } } }
+    this.tally();
+  }
+  // who lives and works where, counted up, with nobody moved
+  tally() {
+    const s = this.sim, now = this.now, house = s.b.filter(o => o.kind === "house"), at = this.at = new Map(s.b.map(o => [o.id, o]));
+    // who goes to work with their own: husband, wife, parent, child, brother or sister at the same place
+    { const by = new Map(), sum = new Map(); for (const p of this.all) { p.kin = 0; if (p.j) (by.get(p.j) || by.set(p.j, []).get(p.j)).push(p); }
+      for (const l of by.values()) { if (l.length < 2) continue; const ids = new Map(l.map(p => [p.id, p])), young = new Map(); for (const p of l) for (const q of [p.pa, p.ma]) if (q) (young.get(q) || young.set(q, []).get(q)).push(p);
+        for (const p of l) { const q = ids.get(p.m) || ids.get(p.pa) || ids.get(p.ma) || young.get(p.id)?.[0] || young.get(p.pa)?.find(c => c !== p) || young.get(p.ma)?.find(c => c !== p); if (q) p.kin = q.id; } }
+      for (const p of this.all) if (p.j && p.h) { const e = sum.get(p.h) || sum.set(p.h, [0, 0]).get(p.h); e[1]++; if (p.kin) e[0]++; } for (const o of house) { const e = sum.get(o.id); if (e?.[0]) o.kin = e[0] / e[1]; else delete o.kin; } }
     const far = new Map(); for (const p of this.all) { const h = at.get(p.h), w = at.get(p.j); if (!h || !w) continue; const d = Math.hypot(h.i - w.i + (h.w - w.w) / 2, h.j - w.j + (h.d - w.d) / 2), e = far.get(p.h) || far.set(p.h, [0, 0]).get(p.h); p.far = d; e[0] += d; e[1]++; } for (const o of house) { const e = far.get(o.id); if (e) o.far = e[0] / e[1]; else delete o.far; }
     for (const o of s.b) if (KINDS[o.kind].jobs || o.kind === "house") o.hands = 0; for (const p of this.all) { const w = p.j && at.get(p.j); if (w) w.hands = (w.hands || 0) + 1; }        // (how many really work at each place: the harvest goes by it)
     this.homes = new Map(); for (const p of this.all) if (p.h) { if (!this.homes.has(p.h)) this.homes.set(p.h, []); this.homes.get(p.h).push(p); }
@@ -125,11 +136,13 @@ export class Folk {
   }
   // the player ties a house to a place of work: its hands go there, and whoever held those places from elsewhere looks again
   assign(h, w) {
-    const mine = this.all.filter(p => p.h === h.id && this.able(p)), own = p => p.to && !p.toH, idle = mine.filter(p => !p.j && !own(p)), go = idle.length ? idle : mine.filter(p => !own(p) || p.to === w.id);
-    let n = 0; for (const p of go) if (this.takeJob(p, w)) { n++; if (idle.length && !own(p)) { p.to = w.id; p.toH = 1; } }
+    const mine = this.all.filter(p => p.h === h.id && this.able(p)), own = p => p.to && !p.toH, idle = mine.filter(p => !p.j && !own(p)), go = [...idle, ...mine.filter(p => p.j && (!own(p) || p.to === w.id))];        // (the whole family goes, those without work first; whoever was placed by hand stays where they were put)
+    let n = 0; for (const p of go) if (this.takeJob(p, w)) { n++; if (!own(p)) { p.to = w.id; p.toH = 1; } }
     if (n || !idle.length) h.sends = w.id;        // (the house is tied either way, so clicking it again can untie it)
     this.settle(); return n;
   }
+  // who somebody goes to work with, in a word or two
+  kinWord(p) { const q = this.by.get(p.kin), his = p.x ? "her" : "his"; return !q ? "the family" : `${his} ${q.id === p.m ? p.x ? "husband" : "wife" : q.id === p.pa ? "father" : q.id === p.ma ? "mother" : q.pa === p.id || q.ma === p.id ? q.x ? "daughter" : "son" : q.x ? "sister" : "brother"}`; }
   // of an age to work, and free to
   able(p) { const now = this.now; return now - p.b >= 14 && now - p.b < 66 && !(p.x && p.m && this.sim.age < 3 && !p.j); }
   // one person into one place: if it is full, somebody nobody chose for it gives theirs up
@@ -140,7 +153,7 @@ export class Folk {
   jobless() { let n = 0; for (const p of this.all) { if (p.j) continue; const a = this.age(p); if (a >= 16 && a < 62 && !(p.x && p.m && this.sim.age < 3)) n++; } return Math.max(0, n - (this.sim.offJobs || 0)); }
   trade(p) { const o = this.at.get(p.j); if (o) return TRADE[o.kind]?.[p.x] || "labourer"; const a = this.age(p); return a < 1 ? "a baby" : a < 14 ? "a child" : a >= 66 ? "past working" : p.x && p.m ? "keeps house" : "out of work"; }
   // how somebody feels, and what about
-  feels(p) { const o = this.at.get(p.h), s = this.sim; if (!o) return ["miserable", "no home"]; let m = s.houseMood(o) + (p.j ? 4 : this.age(p) > 15 && this.age(p) < 62 && s.idle > 0.04 ? -14 : 0) + (s.mood - 50) * 0.5, why = ""; const far = p.j && p.far > 6 ? (p.far - 6) * 1.5 : 0; m -= far; const c = [[far, "a long way to work"], [(o.foul || 0) - (o.muck || 0), "smoke and noise by the door"], [o.muck || 0, "the farmyard next door"], [s.hungry ? 18 : 0, "no bread"], [!p.j && this.age(p) > 15 && this.age(p) < 62 && s.idle > 0.04 ? 14 : 0, "no work"]].sort((a, b) => b[0] - a[0])[0]; if (c[0] > 2) why = c[1]; return [m > 72 ? "happy" : m > 54 ? "content" : m > 38 ? "getting by" : m > 22 ? "unhappy" : "miserable", why]; }
+  feels(p) { const o = this.at.get(p.h), s = this.sim; if (!o) return ["miserable", "no home"]; let m = s.houseMood(o) + (p.j ? 4 : this.age(p) > 15 && this.age(p) < 62 && s.idle > 0.04 ? -14 : 0) + (s.mood - 50) * 0.5 + (p.kin ? 5 : 0), why = ""; const far = p.j && p.far > 6 ? (p.far - 6) * 1.5 : 0; m -= far; const c = [[far, "a long way to work"], [(o.foul || 0) - (o.muck || 0), "smoke and noise by the door"], [o.muck || 0, "the farmyard next door"], [s.hungry ? 18 : 0, "no bread"], [!p.j && this.age(p) > 15 && this.age(p) < 62 && s.idle > 0.04 ? 14 : 0, "no work"]].sort((a, b) => b[0] - a[0])[0]; if (c[0] > 2) why = c[1]; else if (p.kin && m > 38) why = `goes to work with ${this.kinWord(p)}`; return [m > 72 ? "happy" : m > 54 ? "content" : m > 38 ? "getting by" : m > 22 ? "unhappy" : "miserable", why]; }
   doing(p) {
     const what = k => { const o = this.at.get(k); return !o || o.id === p.h ? "at home" : o.id === p.j ? "at work" : ERRAND[ek(o)]?.[1] || "out"; };
     const ch = this.chore?.get(p.id); if (ch && !p.trip) return ch; if (p.trip?.act && p.trip.still) return p.trip.act;

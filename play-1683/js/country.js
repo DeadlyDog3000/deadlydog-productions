@@ -1,6 +1,7 @@
 // The country round the town: villages that may be brought under its council, and the work the crown wants done.
 // They are what a town grows into once its own streets are full: corn, timber, customers, and something to be getting on with. Nothing here draws.
 import { TURNS, KINDS } from "./sim.js";
+import { moreBuyers } from "./rails.js";
 
 const mostlyPaved = s => { const q = s.townStreets(); return q.length > 0 && q.filter(k => s.paved.has(k)).length >= q.length * 0.9; };
 const num = v => Math.round(v).toLocaleString("en-GB"), up = (s, k) => s.b.some(o => o.kind === k && !o.draft && !o.rise);
@@ -20,11 +21,11 @@ export const VILLAGES = [
 export const joined = s => (s.villages || []).filter(v => v.joined);
 const loyal = (s, v) => v.joined && !(v.sulk > s.clock);
 // how much more the country round about will buy than the town alone can sell to
-export const demand = s => 1 + (s.villages || []).reduce((a, v, k) => a + (loyal(s, v) ? VILLAGES[k].demand : 0), 0);
+export const demand = s => 1 + moreBuyers(s) + (s.villages || []).reduce((a, v, k) => a + (loyal(s, v) ? VILLAGES[k].demand : 0), 0);
 export const villageCost = k => VILLAGES[k].cost;
 export function villageWhy(s, k) {
   const V = VILLAGES[k], v = s.villages?.[k]; if (!v) return "Not yet."; if (v.joined) return "It belongs to the town."; if (s.age < V.age || s.pop < V.pop) return `They will listen to a town of ${num(V.pop)} people.`;
-  if (!V.ok(s)) return `They want to see ${V.want} in the town first.`; if (s.mood < 45) return "They have heard how people here complain, and will wait."; if (s.gold < 0) return "They will not join a town in debt."; return s.afford(V.cost) ? null : "The bankers won't lend so much.";
+  if (!V.ok(s)) return `They want to see ${V.want} in the town first.`; if (s.mood < 45) return "They have heard how people here complain, and will wait."; if (s.gold < 0) return "They will not join a town in debt."; return s.canPay(V.cost) ? null : "The bankers won't lend so much.";
 }
 export function joinVillage(s, k) {
   if (s.over || villageWhy(s, k)) return false; const V = VILLAGES[k], v = s.villages[k]; s.gold -= V.cost; s.book("building", -V.cost); v.joined = s.clock; s.moodShock += 5; s.dirty = true;
@@ -48,11 +49,13 @@ export function countryDay(s, harvest) {
 const r100 = v => Math.max(100, Math.round(v / 100) * 100);
 export const JOBS = {
   people: { at: s => Math.floor(s.pop), make: s => { const n = Math.ceil((s.pop * 1.18 + 60) / 50) * 50; return { n, yrs: 8, pay: r100(s.pop * 3.2), t: `${num(n)} people in the town`, s: `The crown is settling the province and wants its towns fuller. It asks for ${num(n)} people living here within eight years: more houses, or taller ones, and work and bread for whoever comes.` }; } },
-  goods: { at: (s, j) => Math.floor(j.got || 0), when: s => (s.madeGoods || 0) > 25, make: s => { const n = r100(s.madeGoods * TURNS * 5 * 1.2); return { n, yrs: 5, pay: r100(n * 1.6), t: `${num(n)} goods made`, s: `Tents, boots, barrels and buttons: the army needs all of it. The crown asks the town's workshops for ${num(n)} goods in five years, more than they make now. They may still be sold wherever they fetch most.` }; } },
-  soldiers: { at: s => s.troops, when: s => s.barracks() > 0, make: s => { const n = Math.ceil((Math.max(s.troops, s.pop * 0.025) * 1.5 + 10) / 10) * 10; return { n, yrs: 4, pay: r100((n - s.troops) * 45 + 400), t: `${num(n)} soldiers under arms`, s: `The frontier is quiet and the crown would like it to stay so. It asks the town to have ${num(n)} soldiers under arms within four years.` }; } },
+  goods: { at: (s, j) => Math.floor(j.got || 0), when: s => (s.madeAvg || 0) > 25, make: s => { const n = r100(s.madeAvg * TURNS * 5 * 1.2); return { n, yrs: 5, pay: r100(n * 1.6), t: `${num(n)} goods made`, s: `Tents, boots, barrels and buttons: the army needs all of it. The crown asks the town's workshops for ${num(n)} goods in five years, more than they make now. They may still be sold wherever they fetch most.` }; } },
+  soldiers: { at: s => s.troops, when: s => s.barracks() > 0 && JOBS.soldiers.make(s).n <= s.pop * 0.19, make: s => { const n = Math.ceil((Math.max(s.troops, s.pop * 0.025) * 1.5 + 10) / 10) * 10; return { n, yrs: 4, pay: r100((n - s.troops) * 45 + 400), t: `${num(n)} soldiers under arms`, s: `The frontier is quiet and the crown would like it to stay so. It asks the town to have ${num(n)} soldiers under arms within four years.` }; } },
   mood: { at: s => Math.round(s.mood), when: s => s.mood < 68, make: s => { const n = Math.min(75, Math.round(s.mood + 12)); return { n, yrs: 5, pay: r100(s.pop * 2.6), t: `Contentment of ${n}`, s: `There has been trouble in other towns, and the crown wants one it can point to. It asks for contentment of ${n} at the turn of a year, within five.` }; } },
   splendour: { at: s => s.b.filter(o => (KINDS[o.kind].wonder || o.kind === "monument") && !o.rise && !o.draft).length + Object.keys(s.works || {}).length, when: s => s.pop > 900, make: s => { const n = JOBS.splendour.at(s) + 1; return { n, yrs: 10, pay: r100(4000 + s.pop * 3), t: "A great work finished", s: "A prince is to make a progress through the province and must be shown something. The crown asks for one more monument, wonder or town work, finished within ten years." }; } },
 };
+// a village that has joined asks for something now and then, and sulks if it is refused
+export const ASKS = [{ t: "The village road", s: "", yes: s => { const l = joined(s).filter(v => !(v.sulk > s.clock)), v = l[(s.clock + s.seed) % l.length]; return { gold: -r100(200 + s.pop * 0.25), mood: 2, v: s.villages.indexOf(v), s: `${v.name} joined the town and got a signpost. Its elders have come in to say that the road out there is a ditch with opinions, and that they would like it mended.` }; }, no: { mood: -1 }, refuse: (s, y) => { const v = s.villages?.[y.v]; if (v) v.sulk = s.clock + 2; }, did: "The road is mended as far as the pond. They sent a cheese.", not: "They went home without a word. Nothing is likely to come from that direction for a year or two.", label: ["Mend it", "Not this year"], when: s => joined(s).some(v => !(v.sulk > s.clock)) }];
 export function offerJob(s) {
   if (s.city || s.job || s.age < 2 || s.pop < 400 || s.clock - (s.jobAt ?? s.clock - 99) < 5) return null; const l = Object.keys(JOBS).filter(k => k !== s.jobLast && (!JOBS[k].when || JOBS[k].when(s))); if (!l.length) return null;
   const k = l[(s.clock * 7 + (s.jobsDone || 0) * 3 + s.seed) % l.length], m = JOBS[k].make(s); return { job: { k, n: m.n, by: s.clock + m.yrs, pay: m.pay, t: m.t }, s: m.s, gets: `${num(m.pay)} thalers when it is done` };

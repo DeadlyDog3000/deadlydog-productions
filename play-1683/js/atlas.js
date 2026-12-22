@@ -99,6 +99,31 @@ export function gridAt(year, shifts = []) {
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) { const k = r * W + c, v = g[k]; if (v < 2 || v === T || (F && !F.includes(v)) || (O && !O.includes(ORIG[k]))) continue; if (boxes) { const lo = lonOf(c), la = latOf(r); if (!boxes.some(([a, b, x, d]) => lo >= a && lo <= x && la >= b && la <= d)) continue; } g[k] = T; } }
   memo = g; memoKey = key; return g;
 }
+// ---- railway lines: the cheapest way over the ground from the town to the cities round it, keeping off the mountains where it can and off the sea unless there is no other way
+const ENGLISH = { Lisboa: "Lisbon", Wien: "Vienna", Roma: "Rome", "Kiøbenhavn": "Copenhagen", Warszawa: "Warsaw", Moskva: "Moscow", Constantinopolis: "Constantinople", "München": "Munich", Venezia: "Venice", Napoli: "Naples", Firenze: "Florence", Torino: "Turin", Milano: "Milan", Danzig: "Danzig", "Köln": "Cologne", "Nürnberg": "Nuremberg", Prag: "Prague", "Kraków": "Cracow", Wilna: "Vilna", Sevilla: "Seville", Genova: "Genoa", Belgrad: "Belgrade", Athenae: "Athens", Antwerpen: "Antwerp", Brussel: "Brussels", "Zürich": "Zurich", "Göteborg": "Gothenburg", Thessalonica: "Salonica", Weissenburg: "Karlsburg" };
+let hills = null, railMemo = null, railKey = "";
+const steep = () => { if (hills) return hills; hills = new Float32Array(W * H); for (const [pts, wide, high] of RANGES) for (let q = 0; q + 1 < pts.length; q++) { const [a, b] = pts[q], [c, d] = pts[q + 1], n = Math.ceil(Math.hypot(c - a, d - b) / 0.08); for (let t = 0; t <= n; t++) { const x = colOf(a + (c - a) * t / n), y = rowOf(b + (d - b) * t / n), r = Math.max(2, wide * 1.7); for (let v = Math.floor(y - r); v <= y + r; v++) for (let u = Math.floor(x - r); u <= x + r; u++) if (u >= 0 && v >= 0 && u < W && v < H) { const f = 1 - Math.hypot(u - x, v - y) / r; if (f > 0) hills[v * W + u] = Math.max(hills[v * W + u], f * high * 9); } } } return hills; };
+function spread(c0, r0, sea) {
+  const g = base(), up = steep(), D = new Float64Array(W * H).fill(1e9), from = new Int32Array(W * H).fill(-1), heap = [], s0 = r0 * W + c0, far = 160;
+  const put = (d, k) => { let i = heap.push([d, k]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= d) break; heap[i] = heap[p]; i = p; } heap[i] = [d, k]; };
+  const take = () => { const top = heap[0], e = heap.pop(); if (heap.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[c][0] >= e[0]) break; heap[i] = heap[c]; i = c; } heap[i] = e; } return top; };
+  D[s0] = 0; put(0, s0); while (heap.length) { const [d, k] = take(); if (d > D[k] || d > far) continue; const c = k % W, r = (k - c) / W, sq = Math.cos(latOf(r) * Math.PI / 180) * 1.56; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const x = c + a, y = r + b; if (x < 0 || y < 0 || x >= W || y >= H) continue; const n = y * W + x, wet = g[n] < 2; if (wet && !sea) continue; const e = d + Math.hypot(a * sq, b) * (wet ? 3 : 1 + up[n]); if (e < D[n]) { D[n] = e; from[n] = k; put(e, n); } } }
+  return { D, from };
+}
+// [{ n, km, way: [[col, row]...], sea }], from the nearest outwards, no two in quite the same direction. A town across the Atlantic has its own list and no way to draw
+export function railTowns(sim) {
+  const at = whereIs(sim); if (!at) return [["Philadelphia", 150], ["Albany", 230], ["Baltimore", 300], ["Boston", 370]].map(([n, km]) => ({ n, km, way: null }));
+  const key = at.join(); if (key === railKey) return railMemo; const g = base(), near = (lon, lat) => { const c = Math.round(colOf(lon) - 0.5), r = Math.round(rowOf(lat) - 0.5); for (let q = 0; q < 7; q++) for (let b = -q; b <= q; b++) for (let a = -q; a <= q; a++) if (Math.max(Math.abs(a), Math.abs(b)) === q && c + a >= 0 && r + b >= 0 && c + a < W && r + b < H && g[(r + b) * W + c + a] > 1) return [c + a, r + b]; return [c, r]; }, [c0, r0] = near(at[0], at[1]), CK = 111.2 * (LAT1 - LAT0) / H;
+  const find = sea => { const { D, from } = spread(c0, r0, sea), L = []; for (const [n, lon, lat, rank] of TOWNS) { const [c, r] = near(lon, lat); let k = r * W + c; if (D[k] > 1e8) continue; const way = [], sq = Math.cos((at[1] + lat) / 2 * Math.PI / 180) * 1.56; let km = 0, wet = 0; while (k >= 0) { way.push([k % W, Math.floor(k / W)]); if (g[k] < 2) wet++; const p = from[k]; if (p >= 0) km += Math.hypot((k % W - p % W) * sq, Math.floor(k / W) - Math.floor(p / W)) * CK; k = p; } if (km < 70) continue; L.push({ n: ENGLISH[n] || n, km, rank, dir: Math.atan2(r - r0, (c - c0) * sq), way: way.reverse(), sea: wet > 2 }); } return L.sort((a, b) => a.km - b.km); };
+  const pick = L => { const out = []; for (const [turn, most] of [[0.75, 560], [0.4, 560], [0.15, 700], [0.4, 1e9], [0, 1e9]]) for (const t of L) { if (out.length >= 4) break; if (out.includes(t) || t.km > most || out.some(o => Math.abs(Math.atan2(Math.sin(o.dir - t.dir), Math.cos(o.dir - t.dir))) < turn)) continue; out.push(t); } return out; };
+  let L = pick(find(false)); if (L.length < 4) { const more = find(true).filter(t => !L.some(q => q.n === t.n)); L = [...L, ...more].slice(0, 4); }
+  L.sort((a, b) => a.km - b.km); railKey = key; return railMemo = L;
+}
+function drawLines(x, sim) {
+  if (!sim.lines?.some(l => l.paid)) return; const T = railTowns(sim); x.lineCap = "butt"; x.lineJoin = "round"; for (const l of sim.lines) { const t = T.find(q => q.n === l.n); if (!l.paid || !t?.way) continue; const n = l.open ? t.way.length : Math.max(2, Math.round(t.way.length * l.laid / l.km)), W2 = t.way.map((_, i) => { let a = 0, b = 0, m = 0; for (let q = -3; q <= 3; q++) { const p = t.way[Math.max(0, Math.min(t.way.length - 1, i + q))]; a += p[0]; b += p[1]; m++; } return [(a / m + 0.5) * S, (b / m + 0.5) * S]; });
+    const go = k => { x.beginPath(); W2.slice(0, k).forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); }; if (!l.open) { x.strokeStyle = "rgba(30,20,14,.5)"; x.lineWidth = 2; x.setLineDash([3, 6]); go(W2.length); x.setLineDash([]); }
+    x.strokeStyle = "#1c1410"; x.lineWidth = 6; go(n); x.strokeStyle = "#f4ecd8"; x.lineWidth = 3; x.setLineDash([8, 8]); go(n); x.setLineDash([]); }
+}
 // what has changed on the map lately, newest first
 export function changes(sim, n = 5) { const out = []; for (const h of HIST) if (h[5] && h[0] <= sim.year) out.push([h[0], h[5]]); for (const q of sim.shifts || []) out.push([q.y, q.t]); return out.sort((a, b) => b[0] - a[0]).slice(0, n); }
 // the crowns that march with the town's own, and how long the frontier with each is
@@ -174,6 +199,7 @@ export function drawAtlas(sim) {
     const w = x.measureText(name).width; if (placed.some(p => Math.abs(p[0] - px) < (p[2] + w) / 2 && Math.abs(p[1] - py) < (p[3] + size) / 2 + 2)) continue; placed.push([px, py, w, size]);
     x.strokeStyle = "rgba(244,238,220,.55)"; x.lineWidth = size * 0.22; x.strokeText(name, px, py); x.fillStyle = v === me ? "#3a0f0a" : "rgba(34,28,20,.86)"; x.fillText(name, px, py); }
   try { x.letterSpacing = "0px"; } catch {}
+  drawLines(x, sim);
   // the towns of the day
   const at = whereIs(sim); x.textAlign = "left";
   for (const [n, lon, lat, rank] of TOWNS) { if (at && Math.hypot(lon - at[0], lat - at[1]) < 0.5) continue; const px = colOf(lon) * S, py = rowOf(lat) * S; if (rank < 2) { x.fillStyle = "rgba(30,24,18,.75)"; x.beginPath(); x.arc(px, py, 1.6, 0, 7); x.fill(); continue; }
@@ -183,6 +209,6 @@ export function drawAtlas(sim) {
     x.font = `700 26px ${F}`; x.textAlign = left ? "right" : "left"; x.strokeStyle = "#f6efe0"; x.lineWidth = 6; x.strokeText(name, px + (left ? -24 : 24), py + 1); x.fillStyle = "#7a1810"; x.fillText(name, px + (left ? -24 : 24), py + 1); }
   // the seas
   x.textAlign = "center"; x.fillStyle = "rgba(214,228,238,.62)"; try { x.letterSpacing = "6px"; } catch {} for (const [t, lon, lat, rot, sz] of [["ATLANTIC OCEAN", -9.4, 47.2, -1.2, 22], ["NORTH SEA", 3.2, 56.4, 0, 18], ["BALTIC SEA", 18.9, 56.4, -0.9, 14], ["MEDITERRANEAN SEA", 6, 38.2, 0.06, 20], ["BLACK SEA", 34.4, 43.3, 0, 17], ["NORWEGIAN SEA", 2, 64.2, 0, 16]]) { x.save(); x.translate(colOf(lon) * S, rowOf(lat) * S); x.rotate(rot); x.font = `italic ${sz}px ${F}`; x.fillText(t, 0, 0); x.restore(); } try { x.letterSpacing = "0px"; } catch {}
-  return out;
+  out.seat = at ? [colOf(at[0]) / W, rowOf(at[1]) / H] : null; return out;
 }
 export const mapWords = sim => { const at = whereIs(sim), g = gridAt(sim.year, sim.shifts), me = nameOf(ALL[meOf(sim, g) - 2], sim.year); return at ? `${sim.name || "The town"} is ringed in red. Its crown's country, ${me}, is the stronger colour. ${matchMedia("(pointer:coarse)").matches ? "Pinch" : "Scroll"} to look closer, and drag to move the sheet.` : `${sim.name || "New York"} lies across the Atlantic, off the sheet. Its crown's country is the stronger colour.`; };

@@ -53,4 +53,23 @@ function arsenal() {
   for (const x of [-3.6, 3.6]) { b.box(0.5, 0.3, 1.9, 0x4d5a45, S.wood, x, 0.55, 4.8); b.add(new THREE.CylinderGeometry(0.15, 0.22, 2.3, 10).rotateX(Math.PI / 2), 0x6d5a34, S.plain, x, 1.05, 5.4); for (const s of [-1, 1]) { b.add(new THREE.TorusGeometry(0.55, 0.07, 5, 16).rotateY(Math.PI / 2), 0x3b3026, S.wood, x + s * 0.5, 0.62, 5); for (let k = 0; k < 4; k++) b.add(new THREE.BoxGeometry(0.05, 1.05, 0.05), 0x3b3026, S.wood, x + s * 0.5, 0.62, 5, 0, k * Math.PI / 4); } }
   for (const x of [-6, 6]) for (let l = 0; l < 3; l++) for (let i = 0; i < 3 - l; i++) for (let k = 0; k < 3 - l; k++) b.ball(0.17, IRON, S.plain, x + (i - (2 - l) / 2) * 0.35, 0.17 + l * 0.26, 5.2 + (k - (2 - l) / 2) * 0.35); return b.done();
 }
-export const civicShapes = () => ({ customs: customs(), college: college(), clothhall: clothhall(), arsenal: arsenal() });
+// a tall brick engine hall with round-headed windows, the boiler house beside it, two chimneys, and the wires going out over the gate
+function powerhouse() {
+  const b = new Builder(), BR = 0x8c4a34, DARK = 0x5f3226, W = 13, D = 7, z = 1.7, f = z + D / 2, H = 7.4; b.box(W + 0.5, 0.6, D + 0.5, STONE, S.stone, 0, 0, z); b.box(W, H, D, BR, S.brick, 0, 0.5, z);
+  for (let k = 0; k <= 5; k++) for (const q of [f + 0.08, z - D / 2 - 0.08]) b.box(0.5, H, 0.35, DARK, S.brick, -W / 2 + 0.25 + k * (W - 0.5) / 5, 0.5, q); for (const x of [-5, -2.5, 2.5, 5]) { arch(b, x, 1.6, f, 1.5, 4.6, 1, GLASS, S.glass, 0xc9b48c); arch(b, x, 1.6, z - D / 2, 1.5, 4.6, -1, GLASS, S.glass, 0xc9b48c); }
+  arch(b, 0, 0.2, f + 0.05, 2.1, 4, 1, 0x2f4a40, S.wood, 0xc9b48c); b.box(2.6, 0.7, 0.14, 0xd8cfb8, S.stone, 0, 5.2, f + 0.12); b.box(W + 0.5, 0.4, D + 0.5, 0xc9b48c, S.stone, 0, H + 0.3, z); b.roof(W, D, 2.6, SLATE, S.roof, 0, H + 0.6, z, { gable: BR, gsurf: S.brick, over: 0.25 });
+  b.box(W * 0.62, 0.7, 1.5, 0x4a5157, S.plain, 0, H + 2.7, z); b.box(W * 0.6, 0.45, 1.62, GLASS, S.glass, 0, H + 2.82, z); b.box(W * 0.66, 0.14, 1.9, SLATE, S.plain, 0, H + 3.4, z); ends(b, 2, 3, 2, -W / 2, -1, 0xc9b48c, 1, 3); ends(b, 2, 3, 2, W / 2, 1, 0xc9b48c, 1, 3);
+  b.box(10.4, 4.2, 4.4, BR, S.brick, -1, 0, -4.4); b.roof(10.4, 4.4, 1.5, SLATE, S.roof, -1, 4.2, -4.4, { gable: BR, gsurf: S.brick, over: 0.2 }); b.windows(4, 7.6, 1.3, -6.6, { x: -1, ww: 0.9, wh: 1.7, face: -1, lintel: 0xc9b48c });
+  for (const x of [-3.6, 1.4]) { b.box(2, 3, 2, DARK, S.brick, x, 3.4, -5); b.cyl(0.85, 0.56, 13, BR, S.brick, x, 6, -5, 12); b.cyl(0.74, 0.78, 0.5, 0xc9b48c, S.stone, x, 18.6, -5, 12); b.smoke.push([x, 19.4, -5, 1.5]); }
+  b.add(new THREE.ConeGeometry(1.7, 1.5, 9).translate(0, 0.75, 0), 0x1d1c1c, S.soil, 6, 0, -5.2); b.box(0.1, 1.1, 4, 0x4b3626, S.wood, 4.3, 0, -5);
+  for (const x of [-6.6, 6.6]) { b.cyl(0.14, 0.1, 9, 0x5a4630, S.wood, x, 0, 7, 7); for (const y of [7.4, 8.2]) { b.box(1.9, 0.13, 0.13, 0x5a4630, S.wood, x, y, 7); for (const s of [-0.8, -0.35, 0.35, 0.8]) b.cyl(0.06, 0.05, 0.18, 0xdfe3df, S.plain, x + s, y + 0.13, 7, 6); } }
+  for (const s of [-0.8, -0.35, 0.35, 0.8]) b.box(13.2, 0.025, 0.025, 0x1e1e1e, S.plain, 0, 8.4, 7 + s * 0.02 + s * 0.1);
+  return b.done();
+}
+// the arc lamp: a tall iron post with a crook at the top and one white globe hung from it
+function arclamp() {
+  const b = new Builder(), C = 0x23302b; b.cyl(0.2, 0.14, 0.7, C, S.plain, 0, 0, 0, 8); b.cyl(0.085, 0.055, 5.3, C, S.plain, 0, 0.6, 0, 8); b.cyl(0.12, 0.12, 0.1, C, S.plain, 0, 2.1, 0, 8);
+  b.add(new THREE.TorusGeometry(0.45, 0.04, 6, 12, Math.PI), C, S.plain, 0, 5.8, 0.45, Math.PI / 2); b.cyl(0.05, 0.05, 0.3, C, S.plain, 0, 5.5, 0.9, 6); b.cyl(0.2, 0.08, 0.16, C, S.plain, 0, 5.42, 0.9, 10); b.ball(0.24, 0xf4f4ea, S.lamp, 0, 5.2, 0.9);
+  return b.done();
+}
+export const civicShapes = () => ({ powerhouse: powerhouse(), lamp_5: arclamp(), customs: customs(), college: college(), clothhall: clothhall(), arsenal: arsenal() });

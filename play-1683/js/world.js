@@ -1,10 +1,12 @@
 // The picture: land, river, woods, weather, streets, buildings, people, trains and light.
 import * as THREE from "../lib/three.module.min.js";
+import { mergeGeometries } from "../lib/utils/BufferGeometryUtils.js";
 import { bakeMatter } from "./matter.js";
 import { N, TILE, HALF, WATER_Y, RAIL_Z, idx, inside, tx, tz, hash, smooth, rng } from "./land.js";
 import { G, shapesFor, S, apex, HUB } from "./build.js";
 import { Ruins } from "./ruins.js";
 import { HARVEST, WINTER, PAINT, KINDS, jobsOf } from "./sim.js";
+import { linesOpen } from "./rails.js";
 import { CELL, dims, storey } from "./plan.js";
 import { Crowd, F as FIG, act, LEN, HIT, HAND } from "./figures.js";
 import { Crops } from "./crops.js";
@@ -32,7 +34,7 @@ const fbmish = (i, j) => { const a = Math.floor(i / 5), b = Math.floor(j / 5), u
 const up01 = v => Math.max(0, Math.min(1, (v - 1) / 2.4));
 const V3 = THREE.Vector3, lerp = (a, b, t) => a + (b - a) * t;
 const U = {                                   // shared by every shader here
-  uTime: { value: 0 }, uNight: { value: 0 }, uFlame: { value: 0.4 }, uSnow: { value: 0 }, uAutumn: { value: 0 }, uBare: { value: 0 }, uSpring: { value: 0 }, uCrop: { value: 0 }, uPave: { value: null }, uSetts: { value: 0 },
+  uTime: { value: 0 }, uNight: { value: 0 }, uFlame: { value: 0.4 }, uArc: { value: 0 }, uSnow: { value: 0 }, uAutumn: { value: 0 }, uBare: { value: 0 }, uSpring: { value: 0 }, uCrop: { value: 0 }, uPave: { value: null }, uSetts: { value: 0 },
   uGrid: { value: 0 }, uVeg: { value: 0 }, uBloom: { value: 0 }, uCursor: { value: new THREE.Vector4() }, uReach: { value: new THREE.Vector4() }, uMask: { value: null }, uPh: { value: 0 }, uRivA: { value: new THREE.Vector4(96, 24, 0.0085, 1) }, uRivB: { value: new THREE.Vector4(9, 0.021, 0, 0) }, uLakes: { value: [new THREE.Vector3(), new THREE.Vector3()] }, uWet: { value: 0 }, uLight: { value: 0 }, tCol: { value: null }, tLie: { value: null },
 };
 const NOISE = `
@@ -77,7 +79,7 @@ export function townMaterial(opts = {}) {
       else if(aSurf>22.5){ transformed.y*=uBloom; vSurf=0.; }
       else if(aSurf>21.5){ transformed.y*=uVeg; vSurf=10.; }`);
     sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec4 vPaint; varying float vSurf; varying vec3 vO; varying vec3 vON; varying vec3 vWN; varying float vRnd; uniform float uNight,uFlame,uSnow,uTime,uAutumn,uWet; uniform highp sampler2DArray tCol,tLie; vec3 mN=vec3(0.,0.,1.); vec2 mUV=vec2(0.); float mR=-1.;` + NOISE)
+      varying vec4 vPaint; varying float vSurf; varying vec3 vO; varying vec3 vON; varying vec3 vWN; varying float vRnd; uniform float uNight,uFlame,uArc,uSnow,uTime,uAutumn,uWet; uniform highp sampler2DArray tCol,tLie; vec3 mN=vec3(0.,0.,1.); vec2 mUV=vec2(0.); float mR=-1.;` + NOISE)
       .replace("#include <color_fragment>", `#include <color_fragment>
       vec3 an=abs(vON); vec2 q=an.y>.8?vO.xz:(an.x>an.z?vO.zy:vO.xy); float far=max(smoothstep(45.,130.,length(vViewPosition)),smoothstep(.022,.06,max(fwidth(q.x),fwidth(q.y)))); int sf=int(vSurf+.5);
       float n1=vn(q*1.3+vRnd*9.), n2=vn(q*7.);
@@ -112,8 +114,8 @@ export function townMaterial(opts = {}) {
       .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
       if(mR>-.5){ vec3 e0=dFdx(-vViewPosition), e1=dFdy(-vViewPosition); vec2 s0=dFdx(mUV), s1=dFdy(mUV); vec3 p1=cross(e1,normal), p0=cross(normal,e0); vec3 Tn=p1*s0.x+p0*s1.x, Bn=p1*s0.y+p0*s1.y; float iv=inversesqrt(max(max(dot(Tn,Tn),dot(Bn,Bn)),1e-12))*faceDirection; normal=normalize(Tn*(mN.x*iv)+Bn*(mN.y*iv)+normal*mN.z); }`)
       .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-      if(sf==1){ float on=step(.34,h21(floor(vO.xz*.45+vec2(floor(vO.y/2.6)*3.1,vRnd*17.)))); float room=h21(floor(vO.xz*.45+vec2(floor(vO.y/2.6)*5.7,vRnd*9.))), dim=.45+.55*room, flick=1.-.12*(1.-uFlame)*vn(vec2(uTime*2.3+room*40.,vRnd*7.)); vec3 fl=mix(vec3(1.,.36,.075),vec3(1.,.47,.14),uFlame); totalEmissiveRadiance+=fl*uNight*on*uFlame*dim*flick*(.7+.45*vn(q*2.2+room*9.)); }      // a candle or two behind old glass: dim, uneven, and no two rooms alike; gas is steadier and brighter
-      if(sf==8) totalEmissiveRadiance+=mix(vec3(1.,.55,.2),vec3(1.,.8,.5),uFlame)*uNight*(.35+.75*uFlame);`);
+      if(sf==1){ float on=step(.34,h21(floor(vO.xz*.45+vec2(floor(vO.y/2.6)*3.1,vRnd*17.)))); float room=h21(floor(vO.xz*.45+vec2(floor(vO.y/2.6)*5.7,vRnd*9.))), dim=.45+.55*room, flick=1.-.12*(1.-uFlame)*vn(vec2(uTime*2.3+room*40.,vRnd*7.)); vec3 fl=mix(mix(vec3(1.,.36,.075),vec3(1.,.47,.14),uFlame),vec3(1.,.58,.25),uArc); totalEmissiveRadiance+=fl*uNight*on*uFlame*dim*flick*(.7+.45*vn(q*2.2+room*9.)); }      // a candle or two behind old glass: dim, uneven, and no two rooms alike; gas is steadier and brighter
+      if(sf==8) totalEmissiveRadiance+=mix(mix(vec3(1.,.55,.2),vec3(1.,.8,.5),uFlame),vec3(.86,.94,1.),uArc)*uNight*(.35+.75*uFlame+.5*uArc);`);
   };
   m.customProgramCacheKey = () => "town"; return m;
 }
@@ -195,8 +197,8 @@ const roofOf = o => o.kind === "wall" ? 5.6 : o.kind === "farm" ? 9 : o.kind ===
 // a point of a farm laid out on the grid, turned with the farm when it stands square to a slanting street
 const spin = (o, x, z) => { if (!o.skew) return [x, z]; const cx = (o.i + o.w / 2) * TILE - HALF, cz = (o.j + o.d / 2) * TILE - HALF, c = Math.cos(o.skew), s = Math.sin(o.skew), u = x - cx, v = z - cz; return [cx + u * c + v * s, cz - u * s + v * c]; };
 const turnOf = o => o.rot * Math.PI / 2 + (o.skew || 0);      // which way a building is turned, on the grid or square to a slanting street
-const tallOf = o => o.kind === "lot" ? 0.4 : o.plan ? o.plan.f.length * storey(o.kind) + 2.5 : o.kind === "house" ? ([0, 5, 9, 12, 13, 14][o.look?.front || o.level || 1] || 12) * (1 + (o.ext || 0) * 0.14) : ({ farm: 1.5, well: 3, garden: 1, woodcutter: 4, quay: 4, workshop: 6, market: 10, church: 13, station: 13, gasworks: 8, cathedral: 26, louvre: 15, versailles: 12, estate: 11, arch: 15, crystal: 15, opera: 20, liberty: 30, customs: 15, college: 13, clothhall: 14, arsenal: 11 })[o.kind] ?? 11;
-const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], WORKS = { farm: 1, woodcutter: 1, workshop: 1, brickworks: 1, mill: 1, gasworks: 1, factory: 1 };
+const tallOf = o => o.kind === "lot" ? 0.4 : o.plan ? o.plan.f.length * storey(o.kind) + 2.5 : o.kind === "house" ? ([0, 5, 9, 12, 13, 14][o.look?.front || o.level || 1] || 12) * (1 + (o.ext || 0) * 0.14) : ({ farm: 1.5, well: 3, garden: 1, woodcutter: 4, quay: 4, workshop: 6, market: 10, church: 13, station: 13, gasworks: 8, powerhouse: 14, cathedral: 26, louvre: 15, versailles: 12, estate: 11, arch: 15, crystal: 15, opera: 20, liberty: 30, customs: 15, college: 13, clothhall: 14, arsenal: 11 })[o.kind] ?? 11;
+const D4 = [[0, 1], [1, 0], [0, -1], [-1, 0]], WORKS = { farm: 1, woodcutter: 1, workshop: 1, brickworks: 1, mill: 1, gasworks: 1, powerhouse: 1, factory: 1 };
 export class World {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
@@ -274,7 +276,7 @@ export class World {
       Object.assign(sh.uniforms, U, { tMeadow: { value: T.meadow }, tFloor: { value: T.floor }, tDirt: { value: T.dirt }, tCob: { value: T.cobbles } });
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW; varying vec3 vNw;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvW=position; vNw=normal;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", `#include <common>
-        varying vec3 vW,vNw; vec3 gLit=vec3(0.); uniform float uFlame; uniform sampler2D tMeadow,tFloor,tDirt,tCob,uMask,uPave; uniform highp sampler2DArray tCol; uniform float uWet; uniform float uSpring,uSnow,uAutumn,uCrop,uSetts,uGrid,uNight,uTime; uniform vec4 uCursor,uReach;` + NOISE + `
+        varying vec3 vW,vNw; vec3 gLit=vec3(0.); uniform float uFlame,uArc; uniform sampler2D tMeadow,tFloor,tDirt,tCob,uMask,uPave; uniform highp sampler2DArray tCol; uniform float uWet; uniform float uSpring,uSnow,uAutumn,uCrop,uSetts,uGrid,uNight,uTime; uniform vec4 uCursor,uReach;` + NOISE + `
         vec3 twice(sampler2D t,vec2 p,float s){ return mix(texture2D(t,p*s,1.2).rgb,texture2D(t,p.yx*s*.61+.3,1.6).rgb,.5); }`)
         .replace("#include <color_fragment>", `#include <color_fragment>
         vec2 p=vW.xz; float H=${HALF.toFixed(1)}; vec2 mu=(p+H)/(2.*H); float big=fb(p*.018), mid=fb(p*.11), wob=(fb(p*.55)-.5);
@@ -295,7 +297,7 @@ export class World {
         if(uGrid>0.){ vec2 gl=abs(fract(p/8.)-.5); float ln=smoothstep(.47,.495,max(gl.x,gl.y)); float near=1.-smoothstep(14.,70.,distance(p,uCursor.xy)); if(abs(p.x)<H&&abs(p.y)<H) c=mix(c,vec3(.95,.9,.75),ln*near*.42*uGrid); }
         if(uReach.z>0.){ float d=distance(p,uReach.xy); c=mix(c,vec3(.95,.82,.5),(smoothstep(.9,.0,abs(d-uReach.z))*.75+step(d,uReach.z)*.1)*uGrid); }
         gLit=mix(c,vec3(dot(c,vec3(.34,.5,.16))),.6)*smoothstep(.04,.62,texture2D(uPave,mu).g)*(.86+.14*mid); diffuseColor.rgb=c;`)
-        .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=gLit*mix(vec3(1.,.6,.25),vec3(1.,.72,.4),uFlame)*uNight*(.16+.85*uFlame);`)
+        .replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=gLit*mix(mix(vec3(1.,.6,.25),vec3(1.,.72,.4),uFlame),vec3(.4,.44,.5),uArc)*uNight*(.16+.85*uFlame+.12*uArc);`)
     };
     this.ground = new THREE.Mesh(g, m); this.ground.receiveShadow = true; this.scene.add(this.ground);
     const wm = new THREE.MeshStandardMaterial({ color: 0x2c4440, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9, envMapIntensity: 1 });
@@ -364,8 +366,12 @@ export class World {
   placeTrees() {       // (only the squares of woods where a tree or a street beside one has changed since they were last set out)
     const S = this.sim, t = S.trees, NC = Math.ceil(N / CHUNK), n2 = N * N, rd = new Uint8Array(n2); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) rd[j * N + i] = S.isRoad(i, j) ? 1 : 0;
     const R = (i, j) => i >= 0 && j >= 0 && i < N && j < N && rd[j * N + i] === 1, wt = this.plTrees, wr = this.plRoad; let only = null; if (wt && wt.length === n2) { only = new Set(); const mark = (i, j) => { if (i >= 0 && j >= 0 && i < N && j < N) only.add(Math.floor(i / CHUNK) + Math.floor(j / CHUNK) * NC); }; for (let k = 0; k < n2; k++) { const i = k % N, j = (k - i) / N; if (t[k] !== wt[k]) mark(i, j); if (rd[k] !== wr[k]) { mark(i, j); mark(i - 1, j); mark(i + 1, j); mark(i, j - 1); mark(i, j + 1); } } }
+    // nothing grows on the way to a door
+    const lane = new Map(); for (const [o, L] of this.doorWays || []) if (o.kind !== "farm") for (let q = 1; q < L.length; q++) { const [ax, az] = L[q - 1], [bx, bz] = L[q], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2)); for (let h = 0; h <= n; h++) { const x = ax + (bx - ax) * h / n, z = az + (bz - az) * h / n; for (let j = Math.floor(z - 0.25); j <= Math.floor(z + 0.25); j++) for (let i = Math.floor(x - 0.25); i <= Math.floor(x + 0.25); i++) { if (!inside(i, j) || !t[j * N + i]) continue; const k = j * N + i; if (!lane.has(k)) lane.set(k, []); lane.get(k).push(x, z); } } }
+    if (only) for (const k of new Set([...lane.keys(), ...(this.plLane?.keys() || [])])) if (String(lane.get(k)) !== String(this.plLane?.get(k))) only.add(Math.floor(k % N / CHUNK) + Math.floor(Math.floor(k / N) / CHUNK) * NC);
+    this.plLane = lane; const onWay = s => { const l = lane.get(s.j * N + s.i); if (!l) return false; const x = s.i + 0.5 + s.ox / TILE, z = s.j + 0.5 + s.oz / TILE; for (let h = 0; h < l.length; h += 2) if (Math.hypot(l[h] - x, l[h + 1] - z) < 0.24) return true; return false; };
     this.plTrees = t.slice(); this.plRoad = rd; if (only && !only.size) return;
-    for (const k of ["spruce", "oak"]) { const L = this.near[k], by = this.slotBy[k]; for (let c = 0; c < L.length; c++) { const im = L[c]; if (!im || only && !only.has(c)) continue; let n = 0; for (const s of by[c]) if (s.q < t[s.t] && !(Math.abs(s.ox) > 2.1 && R(s.i + Math.sign(s.ox), s.j)) && !(Math.abs(s.oz) > 2.1 && R(s.i, s.j + Math.sign(s.oz)))) im.setMatrixAt(n++, s.m); im.count = n; im.instanceMatrix.needsUpdate = true; } }
+    for (const k of ["spruce", "oak"]) { const L = this.near[k], by = this.slotBy[k]; for (let c = 0; c < L.length; c++) { const im = L[c]; if (!im || only && !only.has(c)) continue; let n = 0; for (const s of by[c]) if (s.q < t[s.t] && !(Math.abs(s.ox) > 2.1 && R(s.i + Math.sign(s.ox), s.j)) && !(Math.abs(s.oz) > 2.1 && R(s.i, s.j + Math.sign(s.oz))) && !onWay(s)) im.setMatrixAt(n++, s.m); im.count = n; im.instanceMatrix.needsUpdate = true; } }
   }
   // the woods grew or were thinned and nothing else changed: both of these set out only what differs
   growTrees() { this.placeTrees(); this.paintMask(); }
@@ -438,9 +444,9 @@ export class World {
         continue; }
       if (s.age >= 2 && (i + j * 2) % 3 === 0) {
         const open = [[0, -1], [1, 0], [0, 1], [-1, 0]].findIndex(([a, b]) => !s.isRoad(i + a, j + b)); if (open < 0) continue; const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][open], by = s.at(i + d[0], j + d[1]), al = by && by.kind !== "wall" ? (q => (q[0] - tx(i)) * Math.abs(d[1]) + (q[1] - tz(j)) * Math.abs(d[0]))(by.dw ? [by.dw.sx, by.dw.sz] : [by.cx, by.cz]) : 9, sh = Math.abs(al) < 2.4 ? (al > 0 ? al - 2.7 : al + 2.7) : 0,        // (a lamp stands to one side of a door, never square in front of it)
-          x = tx(i) + d[0] * 3.3 + Math.abs(d[1]) * sh, z = tz(j) + d[1] * 3.3 + Math.abs(d[0]) * sh, gas = s.age >= 4 && s.has("gasworks");
-        add(gas || s.age >= 4 ? "lamp_4" : "lamp_1", new THREE.Matrix4().compose(new V3(x, L.height(x, z), z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), Math.atan2(-d[0], -d[1])), new V3(1.1, 1.1, 1.1)), null);
-        lit.push(idx(i, j)); lamps.push([x - d[0] * 0.9, L.height(x, z), z - d[1] * 0.9, gas ? 1.6 : 0.8, s.age >= 4 ? 4.2 : 2.7]);
+          x = tx(i) + d[0] * 3.3 + Math.abs(d[1]) * sh, z = tz(j) + d[1] * 3.3 + Math.abs(d[0]) * sh, arc = s.has("powerhouse"), gas = arc || s.age >= 4 && s.has("gasworks");
+        add(arc ? "lamp_5" : gas || s.age >= 4 ? "lamp_4" : "lamp_1", new THREE.Matrix4().compose(new V3(x, L.height(x, z), z), new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), Math.atan2(-d[0], -d[1])), new V3(1.1, 1.1, 1.1)), null);
+        lit.push(idx(i, j)); lamps.push([x - d[0] * 0.9, L.height(x, z), z - d[1] * 0.9, gas ? 1.6 : 0.8, arc ? 5.7 : s.age >= 4 ? 4.2 : 2.7]);
       }
     }
     if (!G.footing) { G.footing = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0); const n = 24, c = new Float32Array(n * 3).map((_, i) => [0.24, 0.21, 0.165][i % 3]), q = new Float32Array(n).fill(S.stone); G.footing.setAttribute("color", new THREE.BufferAttribute(c, 3)); G.footing.setAttribute("aSurf", new THREE.BufferAttribute(q, 1)); }
@@ -474,7 +480,7 @@ export class World {
       { const ab = im.geometry.attributes.aBuild; if (ab) { const rs = im.userData.rise = []; list.forEach(([, o], i) => { const st = o && this.sites.get(o.id); if (st) { rs.push([i, st]); ab.setXY(i, st.cut, o.draft ? 0 : st.B); } else ab.setXY(i, 0, 0); }); ab.needsUpdate = true; } }
       const at = im.geometry.attributes; if (at.aWall) for (const [k, q, K] of [["wall", at.aWall, 0], ["roof", at.aRoof, 1], ["trim", at.aTrim, 2]]) { list.forEach(([, o], i) => { const v = o?.look?.[k], worn = o?.kind === "house" && !o.draft && o.inc === 0, ov = this.overlay && o?.kind === "house" && !o.draft ? this.overlay(o) : null; if (ov !== null) { const c = this.tint.set(ov); if (k === "trim") c.multiplyScalar(0.6); q.setXYZW(i, c.r, c.g, c.b, 0); } else if (o?.tints) { const t = o.tints[K]; if (t) { const c = this.tint.set(t); q.setXYZW(i, c.r, c.g, c.b, 0); } else q.setXYZW(i, 0, 0, 0, 1); } else if (v === undefined) { const wash = o ? natural(name, o, K) : 0; if (wash) { const c = this.tint.set(wash); q.setXYZW(i, c.r, c.g, c.b, worn ? -1 : 0); } else q.setXYZW(i, 0, 0, 0, worn ? 2 : 1); } else { const c = this.tint.set(PAINT[k][v][1]); q.setXYZW(i, c.r, c.g, c.b, worn ? -1 : 0); } }); q.needsUpdate = true; }
     }
-    this.bunting(); this.setSmoke(smoke); this.setLamps(lamps); this.placeTrees(); this.placeTurf(); this.paintMask(); this.lightStreets(); this.layCrops(s); U.uPh.value = L.ph; { const P = L.P; U.uRivA.value.set(P.z0, P.a1, P.f1, P.w); U.uRivB.value.set(P.a2, P.f2, 0, 0); U.uLakes.value.forEach((v, k) => { const l = P.lakes[k]; if (l) v.set(l[0], l[1], l[2]); else v.set(0, 0, 0); }); } this.boats ||= new Boats(this.scene); { const cols = new Map(); for (const sp of this.span.values()) if (!sp.ew) { const c = cols.get(sp.cx) || [sp.cx, 1e9, -1e9]; c[1] = Math.min(c[1], sp.cz - TILE / 2); c[2] = Math.max(c[2], sp.cz + TILE / 2); cols.set(sp.cx, c); } this.boats.sync(s, L, [...cols.values()]); const spans = [...this.span.values()]; this.boats.lowAt = (x, z, r, top) => { for (const sp of spans) if (sp.under < top && Math.abs(sp.cx - x) < r && Math.abs(sp.cz - z) < r) return true; return false; }; } this.markJobs(); this.dots(this.dotsOn); this.folk?.changed(); this.bays();
+    this.bunting(); this.setSmoke(smoke); this.setLamps(lamps); this.doorWays = new Map(); for (const o of s.b) { const P = this.pathOf(o); if (P) this.doorWays.set(o, P); } this.placeTrees(); this.placeTurf(); this.paintMask(); this.lightStreets(); this.layCrops(s); U.uPh.value = L.ph; { const P = L.P; U.uRivA.value.set(P.z0, P.a1, P.f1, P.w); U.uRivB.value.set(P.a2, P.f2, 0, 0); U.uLakes.value.forEach((v, k) => { const l = P.lakes[k]; if (l) v.set(l[0], l[1], l[2]); else v.set(0, 0, 0); }); } this.boats ||= new Boats(this.scene); { const cols = new Map(); for (const sp of this.span.values()) if (!sp.ew) { const c = cols.get(sp.cx) || [sp.cx, 1e9, -1e9]; c[1] = Math.min(c[1], sp.cz - TILE / 2); c[2] = Math.max(c[2], sp.cz + TILE / 2); cols.set(sp.cx, c); } this.boats.sync(s, L, [...cols.values()]); const spans = [...this.span.values()]; this.boats.lowAt = (x, z, r, top) => { for (const sp of spans) if (sp.under < top && Math.abs(sp.cx - x) < r && Math.abs(sp.cz - z) < r) return true; return false; }; } this.markJobs(); this.dots(this.dotsOn); this.folk?.changed(); this.bays();
     if (s.age >= 4 && !this.rail) this.buildRail();
     this.growing();
   }
@@ -529,7 +535,7 @@ export class World {
       for (const L of paths.values()) for (let q = 1; q < L.length; q++) { const [ax, az] = L[q - 1], [bx, bz] = L[q], ex = bx - ax, ez = bz - az, l2 = ex * ex + ez * ez || 1e-6, hw = 0.18, x0 = Math.max(px0, Math.floor((Math.min(ax, bx) - hw) * M)), x1 = Math.min(px1, Math.ceil((Math.max(ax, bx) + hw) * M)), z0 = Math.max(pz0, Math.floor((Math.min(az, bz) - hw) * M)), z1 = Math.min(pz1, Math.ceil((Math.max(az, bz) + hw) * M));
         for (let v = z0; v < z1; v++) for (let u = x0; u < x1; u++) { const x = (u + 0.5) / M, z = (v + 0.5) / M, t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / l2)), d = Math.hypot(x - ax - ex * t, z - az - ez * t); if (d >= hw) continue; const k = (v * w + u) * 4 + 2, val = Math.min(250, (hw - d) * M * 320); if (D[k] < val) D[k] = val; } }
     };
-    const paths = new Map(); for (const o of s.b) { const L = this.pathOf(o); if (L) paths.set(o, L); }
+    let paths = this.doorWays; if (!paths) { paths = new Map(); for (const o of s.b) { const L = this.pathOf(o); if (L) paths.set(o, L); } }
     // what the sheet was painted from last time, so that only the plots that differ are painted again and sent to the card: a tree grown or a house built is a few squares of a very large sheet
     const rd = new Uint8Array(n2); for (let k = 0; k < n2; k++) rd[k] = s.grid[k] === -1 ? 1 : 0;
     const sig = new Map(), rects = new Map(); for (const o of s.b) { sig.set(o, [o.kind, o.i, o.j, o.w, o.d, o.rot, o.skew || 0, (o.draft || o.plan)?.g ? 1 : 0, (o.fields || []).join(";"), (paths.get(o) || []).map(q => q[0].toFixed(2) + "/" + q[1].toFixed(2)).join(" ")].join(",")); rects.set(o, [[o.i - 1, o.j - 1, o.i + Math.max(o.w || 1, 3) + 1, o.j + Math.max(o.d || 1, 3) + 1], ...(o.fields || []).map(([fi, fj]) => [fi, fj, fi + 1, fj + 1]), ...(paths.has(o) ? [paths.get(o).reduce((b, [x, z]) => [Math.min(b[0], Math.floor(x) - 1), Math.min(b[1], Math.floor(z) - 1), Math.max(b[2], Math.floor(x) + 2), Math.max(b[3], Math.floor(z) + 2)], [N, N, 0, 0])] : [])]); }
@@ -550,7 +556,13 @@ export class World {
     box(W, 0.5, 4.4, 0x6f695e, RAIL_Z, y - 0.05); for (const s of [-1, 1]) box(W, 0.16, 0.12, 0x77746d, RAIL_Z + s * 0.75, y + 0.42);
     const sl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.28, 0.14, 2.5), new THREE.MeshStandardMaterial({ color: 0x40352b, roughness: 1 }), 1000), m = new THREE.Matrix4(); for (let i = 0; i < 1000; i++) sl.setMatrixAt(i, m.makeTranslation(-600 + i * 1.2, y + 0.26, RAIL_Z)); g.add(sl);
     this.train = new THREE.Group(); const e = new THREE.Mesh(G.loco, this.mat); this.train.add(e); for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(G.coach, this.mat); c.position.x = -8.6 - i * 8.8; this.train.add(c); }
-    this.train.traverse(o => { o.castShadow = true; }); this.train.position.set(-1200, y + 0.42, RAIL_Z); g.add(this.train); this.trainT = 4; this.scene.add(g);
+    this.train.traverse(o => { o.castShadow = true; }); this.train.position.set(-1200, y + 0.42, RAIL_Z); g.add(this.train);
+    // the telegraph beside the line: a pole every so often, two cross-pieces, and four wires that sag between them
+    { const at = []; for (let x = -910; x <= 910; x += 27) { const z = RAIL_Z - 4.6; if (this.land.height(x, z) > WATER_Y + 0.4) at.push([x, this.land.height(x, z), z]); } const pole = mergeGeometries([new THREE.CylinderGeometry(0.09, 0.13, 7.4, 6).translate(0, 3.7, 0), new THREE.BoxGeometry(0.1, 0.12, 1.5).translate(0, 6.9, 0), new THREE.BoxGeometry(0.1, 0.12, 1.5).translate(0, 6.2, 0)].map(q => q.toNonIndexed())), P = new THREE.InstancedMesh(pole, new THREE.MeshStandardMaterial({ color: 0x4a3b2c, roughness: 1 }), at.length); at.forEach(([x, yy, z], i) => P.setMatrixAt(i, m.makeTranslation(x, yy, z))); P.castShadow = true; P.frustumCulled = false; g.add(P);
+      const L = []; for (let i = 1; i < at.length; i++) { const [ax, ay, z] = at[i - 1], [bx, by] = at[i], sag = Math.min(2.2, (bx - ax) * 0.028); for (const h of [6.3, 7]) for (const s of [-0.65, 0.65]) for (let k = 0; k < 6; k++) for (const t of [k / 6, (k + 1) / 6]) L.push(ax + (bx - ax) * t, ay + (by - ay) * t + h - Math.sin(Math.PI * t) * sag, z + s); }
+      const wg = new THREE.BufferGeometry(); wg.setAttribute("position", new THREE.Float32BufferAttribute(L, 3)); g.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x1c1a18, transparent: true, opacity: 0.55 }))); }
+    // the signal outside the station: the arm drops when the road is clear
+    { const sg = this.signal = new THREE.Group(), part = (geo, c) => new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, roughness: 0.7 })); sg.add(part(new THREE.CylinderGeometry(0.12, 0.17, 8.4, 8).translate(0, 4.2, 0), 0xe6e2d6)); sg.add(part(new THREE.ConeGeometry(0.2, 0.6, 8).translate(0, 8.7, 0), 0x2a2622)); const arm = this.signalArm = new THREE.Group(); arm.add(part(new THREE.BoxGeometry(0.08, 0.42, 1.9).translate(0, 0, 1.05), 0xa8281c)); arm.add(part(new THREE.BoxGeometry(0.1, 0.42, 0.22).translate(0, 0, 1.6), 0xeee8d8)); arm.position.set(0.16, 7.7, 0); sg.add(arm); sg.traverse(o => { o.castShadow = true; }); sg.visible = false; g.add(sg); } this.trainT = 4; this.scene.add(g);
   }
 
   // ---- smoke, all worked out on the card from the clock
@@ -711,7 +723,7 @@ export class World {
   }
   // lamplight: a pool on the ground and a halo at the glass
   lampsInit() {
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, uFlame: U.uFlame }, vertexShader: "varying vec2 u; varying float k; void main(){ u=uv; k=length(instanceMatrix[0].xyz)/9.; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; varying float k; uniform float uNight,uFlame; void main(){ float d=length(u-.5)*2., a=max(0.,1.-d); a=a*a*(3.-2.*a)*a; gl_FragColor=vec4(mix(vec3(1.,.5,.17),vec3(1.,.6,.27),uFlame)*a*uNight*k*(.02+.11*uFlame+.05*uFlame*uFlame),1.); }" });
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uNight: U.uNight, uFlame: U.uFlame, uArc: U.uArc }, vertexShader: "varying vec2 u; varying float k; void main(){ u=uv; k=length(instanceMatrix[0].xyz)/9.; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.); }", fragmentShader: "varying vec2 u; varying float k; uniform float uNight,uFlame,uArc; void main(){ float d=length(u-.5)*2., a=max(0.,1.-d); a=a*a*(3.-2.*a)*a; gl_FragColor=vec4(mix(mix(vec3(1.,.5,.17),vec3(1.,.6,.27),uFlame),vec3(.4,.46,.55),uArc)*a*uNight*k*(.02+.11*uFlame+.05*uFlame*uFlame),1.); }" });
     this.poolMat = mat; this.pools = null;
     this.halo = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ map: this.soft, color: 0xffb766, size: 2.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); this.halo.frustumCulled = false; this.scene.add(this.halo);
   }
@@ -1005,6 +1017,14 @@ export class World {
           if (sh.kind !== "funeral" || true) { const n0 = Math.max(0, Math.floor((head - tail - 10) / 2.3)), n1 = Math.min(Math.floor(R_.L / 2.3), Math.floor((head + 16) / 2.3)); let drawn = 0; for (let k = n0; k <= n1 && drawn < 90; k++) for (const sd of [-1, 1]) { const h = hash(k, sd + 3, sh.seed); if (h < (sh.kind === "funeral" ? 0.6 : sh.kind === "wedding" ? 0.45 : 0.12)) continue; const g = at(k * 2.3 + h); if (!g) continue; const off = (3.15 + h * 0.9) * sd, x = g[0] + Math.cos(g[2]) * off, z = g[1] - Math.sin(g[2]) * off; if (this.solidAt(x, z, ground(x, z) + 1, 0.4)) continue; const w = h * 97 % 1 < 0.5 ? 1 : 0, near = Math.abs(k * 2.3 - (head - tail / 2)) < tail / 2 + 3; drawn++;
               one(500 + k * 2 + (sd > 0 ? 1 : 0), sh.kind === "funeral" ? D.drab[k % 3] : (h * 31 % 1 < 0.5 ? D.best[k % 6] : D.drab[k % 3]), x, z, g[2] - sd * Math.PI / 2, sh.kind === "funeral" ? act("ArmsCrossed", T + k) : near ? act(k % 3 ? "Reach" : "Point", T * 1.3 + k * 1.9) : act(k % 2 ? "Talk" : "ArmsCrossed", T + k), w, h * 13 % 1 < 0.3 ? 2 : 1, h * 7 % 1 < 0.12 ? kid : null); } }
           this.showAt = at(Math.max(0, Math.min(R_.L, head - tail / 2))); this.showFn = at; this.showHead = head;
+        } else if (sh.f && (sh.kind === "poll" || sh.kind === "train")) { const [fx, fz] = sh.f, ox = sh.at[0] * TILE - HALF, oz = sh.at[1] * TILE - HALF, put = (id, r, s2, c, turn, st, w, wl, b) => { const x = ox + fx * r + fz * s2, z = oz + fz * r - fx * s2; if (this.solidAt(x, z, ground(x, z) + 1, 0.35)) return null; one(id, c, x, z, Math.atan2(fx, fz) + turn, st, w, wl, b); return [x, z, Math.atan2(fx, fz) + turn]; };
+          const coat = k => { const h = hash(k, 11, sh.seed); return h < 0.45 ? D.drab[Math.floor(h * 6.6)] : D.best[Math.floor((h - 0.45) * 10.9)]; };
+          if (sh.kind === "poll") {        // (a line out of the door and along the front, bills held up on both sides, and knots of people arguing)
+            for (let k = 0; k < 26; k++) { const out = 1 + k * 0.95, r = Math.min(out, 2.3), al = Math.max(0, out - 2.3); put(k, r + Math.sin(k * 9.1) * 0.12, al, coat(k), al > 0 ? Math.PI * 1.5 : Math.PI, act(k % 4 === 1 ? "Talk" : "ArmsCrossed", T * 0.9 + k * 1.7), k % 5 === 2 && s.ladies ? 1 : 0, k % 4 === 0 ? 2 : 1); }
+            for (let k = 0; k < 6; k++) { const g = put(40 + k, 2.4 + (k % 3) * 1.3, -3 - k * 0.8, D.best[k % 2 ? 1 : 0], 0, act("Reach", T * 1.2 + k * 2), 0, 2); if (g) carry(k % 2 ? "flag_a" : "board", g[0], g[1], g[2]); }
+            for (let q = 0; q < 5; q++) { const mx = 7.5 + (q % 2) * 2.4, my = -8 + q * 4.2; for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + q, r = 0.85; put(60 + q * 4 + k, mx + Math.cos(a) * r, my + Math.sin(a) * r, coat(q * 4 + k), Math.atan2(-Math.sin(a), -Math.cos(a)), act(k === q % 4 ? "Point" : "Talk", T * 1.3 + k * 1.9 + q), (q + k) % 3 === 0 ? 1 : 0, 1); } }
+          } else { for (let k = 0; k < 64; k++) { const h = hash(k, 7, sh.seed), row = Math.floor(k / 16), g = put(k, 3.2 + row * 1.5 + h * 0.6, (k % 16 - 7.5) * 1.75 + (h - 0.5), coat(k), Math.PI + (h - 0.5) * 0.6, act(k % 3 === 0 ? "Reach" : k % 3 === 1 ? "Point" : "Talk", T * 1.4 + k * 1.3), k % 2, k % 4 === 0 ? 3 : 1, k % 9 === 4 && kid ? kid : null); if (g && k % 7 === 3) carry(k % 2 ? "flag_a" : "flag_b", g[0], g[1], g[2]); } }
+          this.showAt = [ox + fx * 5, oz + fz * 5, 0];
         } else if (sh.at) { const cx = sh.at[0] * TILE - HALF, cz = sh.at[1] * TILE - HALF + 3.5; for (let k = 0; k < 34; k++) { const r = 1 + Math.sqrt(k) * 1.15, a = k * 2.4 + sh.seed, x = cx + Math.cos(a) * r * 1.3, z = cz + Math.abs(Math.sin(a)) * r * 0.9, sway = Math.sin(T * 1.7 + k) * 0.12; if (this.solidAt(x, z, ground(x, z) + 1, 0.4)) continue; one(k, D.drab[k % 3], x + sway, z, Math.PI + Math.sin(k) * 0.3, act(k % 3 === 0 ? "Point" : k % 3 === 1 ? "Reach" : "Talk", T * 1.5 + k * 1.3), k % 4 === 0 ? 1 : 0, 1); if (k % 5 === 0) carry("board", x + sway, z, Math.PI); } this.showAt = [cx, cz, 0]; }
       } else this.showAt = null;
       for (const k in bn) { bn[k].count = nb[k]; bn[k].instanceMatrix.needsUpdate = true; } }
@@ -1204,7 +1224,7 @@ export class World {
   // the sky, sun, season; `day` is how far through the turn we are: 0 dawn, 0.35 noon, 0.7 dusk, then night
   light(day, season, age, quick) {
     const DAY = 0.7, up = day < DAY, a = up ? day / DAY * Math.PI : (day - DAY) / (1 - DAY) * Math.PI, e = Math.sin(a), winter = season >= 5 || season === 0, high = lerp(0.5, 1, season === 3 || season === 2 ? 1 : winter ? 0.25 : 0.65);
-    const dusk = up ? 1 - smooth(0, 0.42, e) : 0, dark = up ? 1 - smooth(0, 0.2, e) : 1, night = up ? Math.max(0, 1 - e * 5) * 0.65 : 0.65 + 0.35 * smooth(0, 0.3, e); U.uNight.value = night; U.uFlame.value = [0.3, 0.3, 0.36, 0.5, 0.85][this.sim?.age ?? 1] ?? 0.4;
+    const dusk = up ? 1 - smooth(0, 0.42, e) : 0, dark = up ? 1 - smooth(0, 0.2, e) : 1, night = up ? Math.max(0, 1 - e * 5) * 0.65 : 0.65 + 0.35 * smooth(0, 0.3, e); U.uNight.value = night; U.uFlame.value = [0.3, 0.3, 0.36, 0.5, 0.85][this.sim?.age ?? 1] ?? 0.4; { const a = this.sim?.has("powerhouse") ? 1 : 0; if (a !== U.uArc.value) { U.uArc.value = a; this.halo?.material.color.set(a ? 0xdfeaff : 0xffb766); } }
     const dir = new V3(Math.cos(a) * 0.95, 0.12 + e * high * 1.15, 0.62).normalize(); this.dir = dir;
     this.sun.color.set(0xfff3e2).lerp(new THREE.Color(0xff8a42), dusk * 0.75).lerp(new THREE.Color(0xff5a1e), up ? (1 - smooth(0, 0.22, e)) * 0.7 : 0); this.sun.intensity = up ? 3.7 * smooth(0, 0.28, e) + 0.05 : 0; if (!up) { this.sun.color.set(0x8ea6d8); this.sun.intensity = 1.4 * smooth(0, 0.25, e); }
     this.hemi.intensity = lerp(0.95, 0.76, night); this.hemi.color.set(0xbcd0e2).lerp(new THREE.Color(0x40547f), night); this.hemi.groundColor.set(0x6a5f45).lerp(new THREE.Color(0x1c2233), night);
@@ -1313,9 +1333,11 @@ export class World {
     Object.assign(v, kv); Object.assign(w, kw); for (const o of hid) o.visible = true; this.drop = drop; this.paused = paused; this.noon = noon; return out;
   }
   trains(dt) {
-    if (!this.rail) return; const T = this.train, st = this.sim.b.find(b => b.kind === "station"); this.trainT -= dt; if (this.trainT > 0) return; T.visible = true;
+    if (!this.rail) return; const T = this.train, st = this.sim.b.find(b => b.kind === "station"); if (this.sim.show?.kind === "train" && this.sim.show.id !== this.trainFor) { this.trainFor = this.sim.show.id; if (st && (!T.visible || T.position.x < st.cx - 260 || T.position.x > st.cx + 330)) { T.position.x = st.cx - 260; T.userData.stood = false; this.trainT = 0; } }        // (the first train on a new line does not keep the crowd waiting)
+    { const G2 = this.signal; G2.visible = !!st; if (st) { const x = st.cx - 34; G2.position.set(x, this.land.height(x, RAIL_Z + 4), RAIL_Z + 4); const d = x - T.position.x, clear = T.visible && d > 0 && d < 420, A = this.signalArm; A.rotation.x += ((clear ? 0.85 : 0) - A.rotation.x) * Math.min(1, dt * 5); } }
+    this.trainT -= dt; if (this.trainT > 0) return; T.visible = true;
     const stop = st ? st.cx + 16 : 1e9, d = stop - T.position.x; let v = 24; if (d > -0.5 && d < 160) v = Math.max(0.6, Math.min(24, d * 0.28)); if (st && !T.userData.stood && Math.abs(d) < 0.6) { T.userData.stood = true; this.trainT = 9; return; } if (T.userData.stood) v = Math.min(24, 1.5 + Math.abs(d) * 0.22);
     T.position.x += v * dt; this.chuff = (this.chuff || 0) - dt * (0.4 + v * 0.25); if (this.chuff < 0) { this.chuff = 0.5; this.puff(T.position.x + 2.8, T.position.y + 4.7, RAIL_Z, { vx: v * 0.15, vy: 3.4, vz: 0.5, s: 3, life: 3.4, a: 0.6 }); }
-    if (T.position.x > 800) { T.position.x = -800; T.userData.stood = false; this.trainT = 35 + Math.random() * 25; T.visible = false; }
+    if (T.position.x > 800) { T.position.x = -800; T.userData.stood = false; this.trainT = (35 + Math.random() * 25) / (1 + 0.55 * linesOpen(this.sim)); T.visible = false; }
   }
 }

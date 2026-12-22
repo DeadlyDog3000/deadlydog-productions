@@ -186,7 +186,7 @@ body:has(#cmd) #news{top:262px}@media(max-width:760px){#cmd{top:118px}body:has(#
 /* town works, in the town hall panel */
 .work { margin: 10px 0 12px; }
 .work b { display: block; margin-bottom: 2px; }
-.work .act { margin-top: 4px; }
+.work .act { margin-top: 4px; } .work .bar { margin: 7px 0 5px; }
 
 /* fingers: bigger things to press, and what is in the hand dealt with from beside the thumb */
 #touchbar{display:flex;gap:8px;align-self:flex-end}#touchbar .act{min-height:44px;padding:10px 18px;border-radius:99px;background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;border:1px solid var(--edge);box-shadow:0 4px 18px #0004}#touchbar .act.main{background:#fff;color:#151917}
@@ -207,3 +207,20 @@ body.touch #time button:first-child{display:block}
 @media (min-width: 561px) and (max-height: 480px) { #panel { top: 62px; left: 10px; max-height: calc(100vh - 72px); max-height: calc(100dvh - 72px); z-index: 6; } }
 @media (min-width: 561px) and (max-height: 480px) { body:has(#panel:not([hidden])) #news { left: 300px; right: 10px; width: auto; transform: none; } }
 @media (max-width: 420px) { #bar #sub button.pic { width: calc(20% - 3px); min-width: 0; padding-left: 2px; padding-right: 2px; } #bar #sub { width: 100%; } }
+#card .vows { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 6px; }
+#card .vow { display: block; width: 100%; text-align: left; padding: 11px 16px 12px; border-radius: 10px; border: 1px solid #23201b2e; background: #ffffff66; cursor: pointer; }
+#card .vow:hover, #card .vow:focus-visible { background: #fff; border-color: #23201b66; }
+#card .vow b { display: block; } #card .vow span { display: block; margin-top: 2px; font-size: 0.9em; color: var(--faint); }
+#card p + p.sub { margin-top: 12px; }
+body:has(#lotbar:not([hidden])) #news { top: 186px; } @media (max-width: 760px) { body:has(#lotbar:not([hidden])) #news { top: 250px; } }
+#mates{position:fixed;inset:0;pointer-events:none;z-index:3;overflow:hidden}.mate{position:absolute;left:0;top:0;will-change:transform}.mate[hidden]{display:none}.mate i{position:absolute;left:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:var(--c);border:2px solid #fffd;box-shadow:0 1px 5px #0007}.mate span{position:absolute;left:12px;top:-12px;white-space:nowrap;padding:3px 9px;border-radius:99px;background:#171a18d9;color:#fff;font-size:12.5px;border-left:3px solid var(--c)}
+#coplate{position:fixed;left:10px;top:56px;z-index:5;display:flex;flex-wrap:wrap;gap:4px 12px;max-width:min(330px,60vw);padding:6px 13px;border:1px solid var(--edge);border-radius:99px;background:var(--glass);color:#fff;font-size:12.5px;cursor:pointer}#coplate span{display:inline-flex;align-items:center;gap:6px}#coplate i{width:9px;height:9px;border-radius:50%;background:var(--c)}#coplate:hover{filter:brightness(1.2)}
+body.title :is(#coplate,#mates,#chatlog,#chatin),body.bare :is(#coplate,#mates,#chatlog,#chatin){display:none}body:has(#coplate) #panel{top:98px;max-height:calc(100vh - 230px)}
+.cocode{font:44px/1.2 var(--name);letter-spacing:.16em;text-align:center;margin:6px 0 12px;user-select:all}.codein{text-transform:uppercase;letter-spacing:.14em}
+#chatlog{position:fixed;left:14px;bottom:150px;z-index:4;width:min(340px,70vw);display:flex;flex-direction:column;gap:4px;pointer-events:none}#chatlog div{width:fit-content;max-width:100%;padding:5px 11px;border-radius:9px;background:#171a18d9;color:#fff;font-size:13.5px;overflow-wrap:anywhere;border-left:3px solid var(--c);transition:opacity 1s}#chatlog .old{opacity:0}#chatin{position:fixed;left:14px;bottom:110px;z-index:7;width:min(340px,80vw);padding:9px 12px;border-radius:9px;border:1px solid var(--edge);background:#171a18f0;color:#fff;font-size:14px}
+@media(max-width:760px){#coplate{top:92px}body:has(#coplate) #panel{top:134px}}
+body:has(#card:not([hidden])) #mates{visibility:hidden}
+@media(min-width:761px) and (max-width:1300px){#res{flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none}#res span,#time,#when{flex:none}}@media(min-width:761px) and (max-width:1200px){#res em{display:none}}
+body:has(#card:not([hidden])) #coplate{visibility:hidden}.cocard~.two{flex-wrap:wrap}
+@media(max-width:760px){#coplate{top:98px;padding:4px 11px;font-size:12px}body:has(#coplate) #steps{top:136px}body:has(#coplate):has(#steps:not([hidden])) #news{margin-top:34px}.cocard~.two .act{padding-left:14px;padding-right:14px}}
+body.touch #chatin{bottom:auto;top:138px;z-index:9}

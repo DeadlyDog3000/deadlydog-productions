@@ -3,10 +3,10 @@
 const W = {      // when a talk can happen: c is what is going on, a and b the two people
   any: () => true, spring: c => c.season <= 1, summer: c => c.season === 2 || c.season === 3, harvest: c => c.season === 4, winter: c => c.season >= 5, snow: c => c.season === 6, rain: c => c.wet > 0.25 && c.season !== 6, morning: c => c.day < 0.2, evening: c => c.day > 0.5 && c.day < 0.72, night: c => c.day > 0.74,
   hungry: c => c.hungry, idle: c => c.idle > 0.06, low: c => c.mood < 40, high: c => c.mood > 66, raid: c => c.raid, plague: c => c.plague, fire: c => c.fire, taxed: c => c.tax >= 2, thieves: c => c.crime > 0.12,
-  church: c => c.has("church"), market: c => c.has("market"), inn: c => c.has("inn"), school: c => c.has("school"), well: c => c.has("well"), works: c => c.has("factory"), gas: c => c.has("gasworks"), rail: c => c.has("station"), park: c => c.has("garden"), quay: c => c.has("quay"), building: c => c.building, wall: c => c.has("wall"), press: c => c.has("press"),
+  church: c => c.has("church"), market: c => c.has("market"), inn: c => c.has("inn"), school: c => c.has("school"), well: c => c.has("well"), works: c => c.has("factory"), gas: c => c.has("gasworks"), rail: c => c.has("station"), park: c => c.has("garden"), quay: c => c.has("quay"), building: c => c.building, wall: c => c.has("wall"), press: c => c.has("press"), arc: c => c.has("powerhouse"), voting: c => !!c.vote, votedout: c => !!c.vote?.out, lines: c => c.lines > 0,
   early: c => c.year < 1750, mid: c => c.year >= 1750 && c.year < 1830, late: c => c.year >= 1830,
   couple: (c, a, b) => a.m === b.id, strangers: (c, a, b) => c.year - Math.min(c.year, Math.max(a.a || 0, b.a || 0)) < 2 && c.year > 1684, kin: (c, a, b) => a.pa === b.id || a.ma === b.id || b.pa === a.id || b.ma === a.id,
-  worker: (c, a) => !!a.j, jobless: (c, a) => a.ta === "out of work", jobless2: (c, a, b) => b.ta === "out of work", mates: (c, a, b) => a.j && a.j === b.j, far: (c, a) => a.far > 7, poor: (c, a) => (a.w ?? 1) === 0, rich: (c, a) => (a.w ?? 1) >= 3, old: (c, a) => a.age > 62, young: (c, a, b) => a.age < 26 && b.age < 26, court: (c, a, b) => a.x !== b.x && !a.m && !b.m && a.age > 17 && b.age > 17 && a.age < 36 && b.age < 36, parent: (c, a) => a.kids, smoke: (c, a) => a.foul > 4,
+  worker: (c, a) => !!a.j, jobless: (c, a) => a.ta === "out of work", jobless2: (c, a, b) => b.ta === "out of work", mates: (c, a, b) => a.j && a.j === b.j, duo: (c, a, b) => a.j && a.j === b.j && (a.m === b.id || a.pa === b.id || a.ma === b.id || b.pa === a.id || b.ma === a.id), far: (c, a) => a.far > 7, poor: (c, a) => (a.w ?? 1) === 0, rich: (c, a) => (a.w ?? 1) >= 3, old: (c, a) => a.age > 62, young: (c, a, b) => a.age < 26 && b.age < 26, court: (c, a, b) => a.x !== b.x && !a.m && !b.m && a.age > 17 && b.age > 17 && a.age < 36 && b.age < 36, parent: (c, a) => a.kids, smoke: (c, a) => a.foul > 4,
   stall: c => c.at === "market", tap: c => c.at === "inn", bucket: c => c.at === "well", walk: c => c.at === "garden",
 };
 const NY = (a, b) => c => c.city === "newyork" && c.year >= a && c.year < b;
@@ -54,6 +54,13 @@ const T = [      // when, how likely against the others, then the lines
   ["well", 1, "This rope wants replacing.|It's wanted replacing since my mother's time.|Then it's a good rope.", "bucket"],
   ["works", 2, "The six o'clock hooter again.|I was up before it.|Nobody's up before it."],
   ["gas", 2, "They've lit the lamps in our street.|How is it?|I can see what I've been stepping in."],
+  ["arc", 2, "It's like noon out there at midnight.|My hens have stopped sleeping.|And laying?|Twice as many. They look terrible."],
+  ["arc", 2, "Don't touch the wire, {b}.|What wire?|That's what the last fellow said."],
+  ["voting", 2, "Who did you vote for?|It's a secret ballot.|So who?|Him. Don't tell my brother."],
+  ["voting", 1, "They promised us something at the last vote.|What was it?|That's what I'd like to ask them."],
+  ["votedout", 3, "The new council's had an idea.|Another one?|This one's got a committee."],
+  ["lines", 2, "I went on the excursion.|What was it like?|A field, very fast."],
+  ["lines", 2, "Oranges in January now.|From where?|From the train."],
   ["rail", 2, "Have you been on the train yet?|My hat has.|Your hat?|It went on without me."],
   ["park", 1, "They've planted roses in the gardens.|Who's to weed them?|That's the town's business.|Nobody, then."],
   ["quay", 1, "There's a barge in from upriver.|Carrying what?|News, mostly. And some salt."],
@@ -73,6 +80,7 @@ const T = [      // when, how likely against the others, then the lines
   ["kin", 2, "You've your father's nose.|He wants it back.|He can have the temper too."],
   ["worker", 1, "How's the work?|There's plenty of it.|And the pay?|There's less of that."],
   ["jobless", 2, "Found anything yet?|A day here, a day there.|It adds up.|Not to a week.", "any"],
+  ["duo", 6, "You hum all day long.|You married it.|I married the hymns.", "couple"], ["duo", 6, "Same bench tomorrow?|Same bench, same bread.|Good."], ["duo", 5, "The master says we talk too much.|To each other?|To him we don't talk at all."],
   ["mates", 2, "Did the master see you come in late?|He sees everything.|Did he say anything?|He doesn't need to."],
   ["far", 2, "My feet know every stone of that road.|Move nearer your work.|Move my work nearer me."],
   ["poor", 2, "Can you spare a candle end?|I've the end of an end.|Then we'll share the dark."],
@@ -179,7 +187,7 @@ export class Speech {
   choose(sim, folk, a, b, day, at) {
     const s = sim, year = s.year, who = p => { const h = folk.at?.get(p.h); return Object.assign(Object.create(p), { age: folk.age(p), ta: folk.trade(p), foul: (h?.foul || 0), kids: folk.homes?.get(p.h)?.some(q => q.pa === p.id || q.ma === p.id) }); }, A = who(a), B = who(b), kinds = this.kinds ||= new Set();
     if (this.t - (this.kindT ?? -99) > 4) { this.kindT = this.t; kinds.clear(); this.rising = false; for (const o of s.b) { kinds.add(o.kind); if (o.rise && Math.abs(o.cx - this.world.view.x) < 60 && Math.abs(o.cz - this.world.view.z) < 60) this.rising = true; } }
-    const c = { city: s.city, season: s.season, day, year, wet: this.world.wet || 0, hungry: s.hungry, idle: s.idle || 0, mood: s.mood, tax: s.tax, raid: !!s.raid, plague: !!s.plague, fire: !!s.blaze && s.b.some(o => o.fire), crime: s.pop > 60 ? s.crime || 0 : 0, building: this.rising, at, has: k => kinds.has(k) }, L = []; let sum = 0;
+    const c = { city: s.city, season: s.season, day, year, wet: this.world.wet || 0, hungry: s.hungry, idle: s.idle || 0, mood: s.mood, tax: s.tax, raid: !!s.raid, plague: !!s.plague, fire: !!s.blaze && s.b.some(o => o.fire), vote: s.vote, lines: (s.lines || []).filter(l => l.open).length, crime: s.pop > 60 ? s.crime || 0 : 0, building: this.rising, at, has: k => kinds.has(k) }, L = []; let sum = 0;
     const add = (w, txt) => { const seen = this.told.get(txt); if (seen !== undefined) w *= this.t - seen < 240 ? 0.01 : 0.35; L.push([w, txt]); sum += w; };
     for (const [k, w, txt, k2] of T) if ((typeof k === "function" ? k : W[k])(c, A, B) && (!k2 || W[k2](c, A, B))) add(typeof k === "function" ? w * (this.local || 1) : w, txt);
     for (const n of s.log.slice(-4)) if (n.year === year || n.year === year - 1 && s.season < 3) { const l = NEWS(n); if (l) for (const x of l) add(7, x); }

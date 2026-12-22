@@ -1,5 +1,26 @@
 // What's changed, newest first, for the main menu.
 export const UPDATES = [
+  ["Version 0.44", "Build a town with your friends, railways to real places, and elections", [
+    "You can play together now. Open your town, press Esc, choose Play together and give your friends the code. Up to four of you build in the same town, out of the same purse, and you can see where everybody is and what they are about to put down.",
+    "A friend's town stays on their computer. If they go home before you do, you can take a copy of it with you.",
+    "The first families turn up within a minute of the first roof, not after ten.",
+    "The build menu shows what a thing will really cost, and the first steps tick themselves off when the work starts.",
+    "The prize for being the first town in the land no longer pays a big town a fortune every year.",
+    "Once you have a Grand Terminus you can pay for railway lines to real cities. Vienna gets Graz, Buda, Prague and Breslau. One brings cheap coal, one cheap corn, one more buyers and one visitors. Click the station to start one, then watch it creep across the map of Europe.",
+    "From 1848 the town votes every five years. You make a promise, and they check. Lose, and another council keeps taxes low and spends your savings on its own ideas until the next vote. You can see the queue at the town hall on the day.",
+    "Half the town turns out for the first train on a new line. There are telegraph poles along the track now, and a signal that drops when a train is due.",
+    "From 1882 you can build an Electric Works. The streets get tall white lamps, there are fewer thieves, and it doesn't stink like the gasworks.",
+    "Eleven new things to be asked for after 1845, among them a telephone exchange, a football ground and votes for women.",
+    "The paper has opinions about the election, and so do people in the street.",
+    "A village that joined you can ask for something. Say no and it sulks for a couple of years and sends nothing.",
+    "Families are happier when they go to work together. Send a whole house to one place, or see who already does with Working families in the town sheet. Those who work side by side try to stay that way.",
+    "The books give the station and the university the money they really bring in. The markets used to get the credit.",
+    "Trees keep off the path to a door.",
+    "The crown's orders for goods and soldiers were sometimes impossible and sometimes free. They're fair now.",
+    "The raid warning shows the real price of soldiers, and the right number of them.",
+    "Reading the town page can't set off a warning about credit any more.",
+    "A damaged town file is mended or refused, instead of breaking the game a season later.",
+  ]],
   ["Version 0.43", "Villages, old families and what your town is known for", [
     "There are four villages in the country round about. Win one over and it sends you corn, timber or trade. Each wants something of the town first, a school say, and money to settle.",
     "The crown gives out commissions: so many soldiers, or people, or goods, by a certain year and for a good price.",
