@@ -64,7 +64,7 @@
   }
   </script>
 
-  <link rel="stylesheet" href="styles.css?v=20261202a">
+  <link rel="stylesheet" href="styles.css?v=20261227a">
   <link rel="preload" href="fonts/Oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -126,7 +126,7 @@
         </div>
         <div class="about-stats">
           <div class="stat">
-            <span class="stat-number">3</span>
+            <span class="stat-number">5</span>
             <span class="stat-label">Games, all playable now</span>
           </div>
           <div class="stat">
@@ -146,8 +146,13 @@
   <section id="games" class="section games reveal">
     <div class="container">
       <h2 class="section-title">Our Games</h2>
-      <p class="section-subtitle">Four playable now: three free in your browser, with Peacekeeper in open beta, and one with a free demo.</p>
-      <div class="games-grid">
+      <p class="section-subtitle">Every one is playable now, free or with a free demo. The first two we made are under Originals.</p>
+      <!-- Two tabs: the games being made now, and the two that came first. Without scripts both lists simply show. -->
+      <div class="game-tabs" role="tablist" aria-label="Our games">
+        <button class="game-tab" type="button" role="tab" id="tab-new" aria-controls="new-games" aria-selected="true">New games</button>
+        <button class="game-tab" type="button" role="tab" id="tab-originals" aria-controls="originals" aria-selected="false" tabindex="-1">Originals</button>
+      </div>
+      <div class="games-grid" id="new-games" role="tabpanel" aria-labelledby="tab-new">
         <div class="game-card beta-card">
           <div class="beta-badge">BETA</div>
           <!-- A sale: shown only until it ends (the script at the foot of the page) -->
@@ -169,28 +174,6 @@
             <div class="game-actions">
               <a href="reckoning.html#buy" class="btn btn-primary btn-play" aria-label="Forester: Reckoning: free demo and buy">Free Demo &amp; Buy</a>
               <a href="reckoning.html" class="btn btn-outline btn-play" aria-label="Forester: Reckoning: trailer and more">Trailer &amp; More</a>
-            </div>
-          </div>
-        </div>
-        <div class="game-card beta-card">
-          <div class="beta-badge">BETA</div>
-          <!-- The trailer stands in for the screenshot, as the others' do. -->
-          <div class="game-image-placeholder" style="padding: 0; overflow: hidden;">
-            <video class="game-trailer" aria-label="Standards In Smoke trailer" controls preload="none"
-                   poster="media/cards/smoke_trailer_card.jpg?v=20261031"
-                   style="width: 100%; height: 100%; object-fit: cover; background: #0a0a0a; display: block;">
-              <source src="smoke_trailer_720.mp4?v=20261031" type="video/mp4" media="(max-width: 900px)">
-              <source src="smoke_trailer.mp4?v=20261031" type="video/mp4">
-              <a href="standards-in-smoke.html">Watch the Standards In Smoke trailer</a>
-            </video>
-          </div>
-          <div class="game-info game-info-stacked">
-            <h3>Standards In Smoke</h3>
-            <p class="game-desc">A Napoleonic-era strategy game on a hex map. Take one of twenty-one historical nations, found cities, research your way out of the crossbow, and hold a court of noble houses running out of patience with you. <strong>Free in your browser, with twelve historical starts from 1672 to the road to Moscow in 1812.</strong></p>
-            <span class="game-status status-beta">Beta Build</span>
-            <div class="game-actions">
-              <a href="https://deadlydog3000.github.io/Standards-In-Smoke/" class="btn btn-primary btn-play" target="_blank" rel="noopener" aria-label="Play Standards In Smoke now (opens in a new tab)">Play Now</a>
-              <a href="standards-in-smoke.html" class="btn btn-outline btn-play" aria-label="Standards In Smoke: trailer, screenshots and more">Trailer &amp; More</a>
             </div>
           </div>
         </div>
@@ -223,6 +206,8 @@
             </div>
           </div>
         </div>
+      </div>
+      <div class="games-grid games-originals" id="originals" role="tabpanel" aria-labelledby="tab-originals">
         <div class="game-card beta-card">
           <div class="beta-badge released-badge">RELEASED</div>
           <!-- The trailer stands in for the screenshot: it does not autoplay, it
@@ -243,6 +228,28 @@
             <div class="game-actions">
               <a href="https://deadlydog3000.github.io/Forester/" class="btn btn-primary btn-play" target="_blank" rel="noopener" aria-label="Play Forester now (opens in a new tab)">Play Now</a>
               <a href="forester.html" class="btn btn-outline btn-play" aria-label="Forester: trailer and more">Trailer &amp; More</a>
+            </div>
+          </div>
+        </div>
+        <div class="game-card beta-card">
+          <div class="beta-badge">BETA</div>
+          <!-- The trailer stands in for the screenshot, as the others' do. -->
+          <div class="game-image-placeholder" style="padding: 0; overflow: hidden;">
+            <video class="game-trailer" aria-label="Standards In Smoke trailer" controls preload="none"
+                   poster="media/cards/smoke_trailer_card.jpg?v=20261031"
+                   style="width: 100%; height: 100%; object-fit: cover; background: #0a0a0a; display: block;">
+              <source src="smoke_trailer_720.mp4?v=20261031" type="video/mp4" media="(max-width: 900px)">
+              <source src="smoke_trailer.mp4?v=20261031" type="video/mp4">
+              <a href="standards-in-smoke.html">Watch the Standards In Smoke trailer</a>
+            </video>
+          </div>
+          <div class="game-info game-info-stacked">
+            <h3>Standards In Smoke</h3>
+            <p class="game-desc">A Napoleonic-era strategy game on a hex map. Take one of twenty-one historical nations, found cities, research your way out of the crossbow, and hold a court of noble houses running out of patience with you. <strong>Free in your browser, with twelve historical starts from 1672 to the road to Moscow in 1812.</strong></p>
+            <span class="game-status status-beta">Beta Build</span>
+            <div class="game-actions">
+              <a href="https://deadlydog3000.github.io/Standards-In-Smoke/" class="btn btn-primary btn-play" target="_blank" rel="noopener" aria-label="Play Standards In Smoke now (opens in a new tab)">Play Now</a>
+              <a href="standards-in-smoke.html" class="btn btn-outline btn-play" aria-label="Standards In Smoke: trailer, screenshots and more">Trailer &amp; More</a>
             </div>
           </div>
         </div>
@@ -332,10 +339,9 @@
       </div>
       <nav class="footer-links" aria-label="Games">
         <a href="reckoning.html">Forester: Reckoning</a>
-        <a href="forester.html">Forester</a>
-        <a href="standards-in-smoke.html">Standards In Smoke</a>
         <a href="peacekeeper.html">Peacekeeper</a>
         <a href="1683.html">1683</a>
+        <a href="#originals">Originals</a>
         <a href="mods.html">Old World mods</a>
         <a href="presskit.html">Press kit</a>
         <a href="privacy.html">Privacy</a>
@@ -346,6 +352,30 @@
   </footer>
 
   <script>
+    // The games' two tabs. #originals in the address (the footers link there) opens the second.
+    (function () {
+      const tabs = [...document.querySelectorAll('.game-tab')], panel = t => document.getElementById(t.getAttribute('aria-controls'));
+      const show = t => tabs.forEach(o => {
+        const on = o === t;
+        o.setAttribute('aria-selected', on ? 'true' : 'false'); o.tabIndex = on ? 0 : -1; panel(o).hidden = !on;
+        if (!on) panel(o).querySelectorAll('video').forEach(v => v.pause());
+      });
+      const originals = document.getElementById('tab-originals'), games = document.getElementById('games');
+      const goOriginals = () => { show(originals); games.scrollIntoView({ block: 'start', behavior: 'instant' }); };
+      tabs.forEach((t, i) => {
+        t.addEventListener('click', () => show(t));
+        t.addEventListener('keydown', e => {
+          const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
+          const n = tabs[(i + step + tabs.length) % tabs.length]; show(n); n.focus();
+        });
+      });
+      show(tabs[0]);
+      // (at once, and again when the pictures above have their sizes: a smooth scroll is cut short by the loading page)
+      if (location.hash === '#originals') { goOriginals(); window.addEventListener('load', goOriginals, { once: true }); }
+      window.addEventListener('hashchange', () => { if (location.hash === '#originals') goOriginals(); });
+      document.querySelectorAll('a[href="#originals"]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); goOriginals(); }));
+    })();
+
     // Mobile nav toggle
     const toggle = document.querySelector('.nav-toggle');
     const navLinks = document.querySelector('.nav-links');
