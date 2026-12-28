@@ -291,14 +291,13 @@ footer span{margin-right:auto}
       <div class="hole"></div>
     </div>
     <table class="hist" id="hist"></table>
-    <p class="how">Drag your disc sideways to move it along the bright arc, or use the arrow keys. Then pull back anywhere on the board and let go: the dotted line shows where the disc will go and the bar shows how hard.</p>
+    <p class="how">Drag your disc sideways to move it along the bright arc, or use the arrow keys. Then pull back anywhere on the board and let go: the disc flies opposite to your pull, harder the further you pull.</p>
     </div>
   </aside>
   <section class="table">
     <p id="status" aria-live="polite"></p>
     <div id="wrap">
       <canvas id="cv" aria-label="Crokinole board"></canvas>
-      <div id="power" hidden><i></i></div>
       <button class="nudge" id="nudgeL" type="button" aria-label="Move your disc left" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="nudge" id="nudgeR" type="button" aria-label="Move your disc right" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div id="card" hidden></div>
@@ -314,7 +313,7 @@ footer span{margin-right:auto}
     <h3>Quick play against other people</h3>
     <p>Press Play Online. You are paired with a waiting player whose rating is close to yours, and the match starts at once. Ratings use the Elo system, the same one chess uses. Everyone starts at 100, winning takes points from your opponent, more if they were rated above you, and the Leaderboard button shows the top players. You can also watch any match that is being played right now.</p>
     <h3>How to shoot</h3>
-    <p>Drag your disc sideways to slide it along your quarter of the outer line; on a phone the two arrow buttons do the same. Then press anywhere on the board, pull back like a slingshot and let go. A dotted line shows where the disc will go and a bar shows how hard. The further you pull, the harder the shot. It works with a mouse or a finger.</p>
+    <p>Drag your disc sideways to slide it along your quarter of the outer line; on a phone the two arrow buttons do the same. Then press anywhere on the board, pull back like a slingshot and let go. The further you pull, the harder the shot. It works with a mouse or a finger.</p>
     <h3>Crokinole rules</h3>
     <ul>
       <li>Players take turns, eight discs each a round. A match is four rounds.</li>
@@ -634,9 +633,6 @@ function draw(){
     if(u>=1){fx.splice(i,1);continue}
     drawDisc(f.x*(1-u)*(flip()?-1:1),f.y*(1-u)*(flip()?-1:1),f.o,1-.4*u,1-u,true);
   }
-  const pw=$('power'),pl=aim?pullOf(aim).l:0;
-  pw.hidden=!(aiming&&pl>.35);
-  if(!pw.hidden){pw.classList.toggle('low',shotPos(G.turn,G.place)[1]*f<0);pw.firstChild.style.clipPath='inset(0 '+(100-pl/MAXPULL*100).toFixed(1)+'% 0 0)'}
   const nd=home||!canShoot();$('nudgeL').hidden=nd;$('nudgeR').hidden=nd;
   if(aiming){
     let [x,y]=shotPos(G.turn,G.place);x*=f;y*=f;
@@ -647,8 +643,6 @@ function draw(){
       if(p.l>.35){
         c.strokeStyle='rgba(240,229,205,.4)';c.lineWidth=.09;c.lineCap='round';
         c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(p.ang)*p.l,y-Math.sin(p.ang)*p.l);c.stroke();
-        c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=.08;c.setLineDash([.3,.45]);
-        c.beginPath();c.moveTo(x+Math.cos(p.ang)*(1.6+p.l),y+Math.sin(p.ang)*(1.6+p.l));c.lineTo(x+Math.cos(p.ang)*30,y+Math.sin(p.ang)*30);c.stroke();c.setLineDash([]);
         arrow(x,y,p.ang,1.6+p.l,'rgba(240,229,205,.95)');
       }
     }else if(cpuAim){
