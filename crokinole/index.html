@@ -85,7 +85,7 @@ nav button:hover{color:var(--text);background:var(--panel)}
 
 /* the play area */
 main{flex:1;min-height:0;display:flex;gap:22px;padding:18px 20px 20px;max-width:1280px;width:100%;margin:0 auto}
-aside{width:330px;flex:none;background:var(--panel);border-radius:14px;padding:16px;align-self:flex-start;max-height:100%;overflow:auto}
+aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:16px;align-self:flex-start;max-height:100%;overflow:auto}
 #scorebox{display:flex;flex-direction:column;gap:12px}
 #menu{display:flex;flex-direction:column;gap:10px}
 #menu[hidden],#scorebox[hidden],#setupClose[hidden],#newBtn[hidden],#netChip[hidden],#card[hidden],#rules[hidden],#ladder[hidden]{display:none}
@@ -120,7 +120,12 @@ aside{width:330px;flex:none;background:var(--panel);border-radius:14px;padding:1
 
 /* scoreboard */
 .round{font-size:.8rem;font-weight:700;margin:0;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
-.pl{background:var(--raise);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto auto;gap:4px 16px;align-items:center;box-shadow:inset 0 0 0 2px transparent}
+.pl{background:var(--raise);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;box-shadow:inset 0 0 0 2px transparent}
+.pl>div{min-width:0}
+.who{flex-wrap:wrap;row-gap:1px}
+.who .nm{flex:1;min-width:0}
+.rt{flex-basis:100%;padding-left:26px}
+.rt:empty{display:none}
 .pl.on{box-shadow:inset 0 0 0 2px var(--accent)}
 .who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:1.02rem;min-width:0}
 .who .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -134,9 +139,9 @@ aside{width:330px;flex:none;background:var(--panel);border-radius:14px;padding:1
 .hole{grid-column:1/-1;color:var(--dim);font-size:.86rem}
 .hole:empty{display:none}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.num b{display:block;font-weight:800;font-size:1.7rem;line-height:1}
+.num b{display:block;font-weight:800;font-size:1.55rem;line-height:1}
 .num.match b{color:var(--accent)}
-.num small{color:var(--dim);font-size:.74rem;font-weight:500}
+.num small{color:var(--dim);font-size:.74rem;font-weight:500;white-space:nowrap}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left;color:var(--dim)}
@@ -629,7 +634,7 @@ function ui(){
   for(const o of [0,1]){
     const el=cards[o];
     el.querySelector('.nm').textContent=O?dispName(o)+(o===O.seat?' (you)':''):nm[o];
-    el.querySelector('.rt').textContent=O&&O.names[o]&&O.ratings[o]?String(Math.round(O.ratings[o])):'';
+    el.querySelector('.rt').textContent=O&&O.names[o]&&O.ratings[o]?'Elo '+Math.round(O.ratings[o]):'';
     el.querySelector('.rd b').textContent=score(G,o);
     el.querySelector('.match b').textContent=G.pts[o];
     el.querySelector('.hole').textContent=G.tw[o]?(G.tw[o]===1?'One disc in the hole':G.tw[o]+' discs in the hole'):'';
