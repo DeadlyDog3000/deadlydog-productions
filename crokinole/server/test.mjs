@@ -12,7 +12,7 @@ function mk(name,key){
   return c;
 }
 const A=mk('Ann','k1'.repeat(15)),B=mk('Ben','k2'.repeat(15));await A.open;await B.open;
-const ya=await A.wait('you');ok(ya.me.name==='Ann'&&ya.me.r===1200,'hello gives a 1200 card');
+const ya=await A.wait('you');ok(ya.me.name==='Ann'&&ya.me.r===100,'hello gives a 100 card');
 A.send({t:'find'});B.send({t:'find'});
 let ma=await A.wait('match'),mb=await B.wait('match');
 ok(ma.seat===0&&mb.seat===1&&ma.rated===true,'two queued players are paired and the match is rated');

@@ -51,7 +51,8 @@ let dirty = false;
 const save = () => { if (!dirty) return; dirty = false; try { fs.writeFileSync(FILE + ".tmp", JSON.stringify(players)); fs.renameSync(FILE + ".tmp", FILE); } catch (e) { console.error("save failed", e.message); dirty = true; } };
 setInterval(save, 5000).unref();
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { save(); process.exit(0); });
-const record = id => players[id] || { name: "", r: 1200, w: 0, l: 0, d: 0, seen: 0 };
+const START = 100, FLOOR = 1; // everyone starts at 100 Elo; a rating never drops below 1
+const record = id => players[id] || { name: "", r: START, w: 0, l: 0, d: 0, seen: 0 };
 const card = (id, name) => { const p = record(id); return { id, name: name || p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d }; };
 const elo = (mine, theirs, score, games) => Math.round(mine + (games < 10 ? 48 : 32) * (score - 1 / (1 + Math.pow(10, (theirs - mine) / 400))));
 let top = { at: 0, body: "" };
@@ -92,7 +93,7 @@ function finishMatch(r, winner, why, msg) {
   const res = { winner, why: why || "", rated: r.rated && begun, change: [null, null] };
   if (res.rated) {
     const a = record(r.p[0]), b = record(r.p[1]), ra = a.r, rb = b.r, sa = winner === 0 ? 1 : winner === 1 ? 0 : 0.5;
-    a.r = elo(ra, rb, sa, a.w + a.l + a.d); b.r = elo(rb, ra, 1 - sa, b.w + b.l + b.d);
+    a.r = Math.max(FLOOR, elo(ra, rb, sa, a.w + a.l + a.d)); b.r = Math.max(FLOOR, elo(rb, ra, 1 - sa, b.w + b.l + b.d));
     if (sa === 1) { a.w++; b.l++; } else if (sa === 0) { a.l++; b.w++; } else { a.d++; b.d++; }
     a.name = r.names[0]; b.name = r.names[1]; a.seen = b.seen = Date.now(); players[r.p[0]] = a; players[r.p[1]] = b; dirty = true; top.at = 0;
     res.change = [[ra, a.r], [rb, b.r]];
