@@ -57,7 +57,7 @@ body{
 }
 button,select,input{font:inherit;color:inherit;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.screen{height:100%;min-height:600px;display:flex;flex-direction:column}
+.screen{height:100%;height:100dvh;min-height:600px;display:flex;flex-direction:column}
 
 /* top bar */
 header{display:flex;align-items:center;gap:8px 22px;height:58px;flex:none;padding:0 20px;background:var(--bar);border-bottom:1px solid #000}
@@ -157,6 +157,16 @@ td.win{color:var(--accent);font-weight:700}
 #status{margin:0;min-height:3.2em;font-size:1rem;font-weight:500;background:var(--panel);border-radius:12px;padding:10px 16px;display:flex;align-items:center}
 #wrap{flex:1;min-height:300px;position:relative;display:grid;place-items:center}
 canvas{display:block;touch-action:none;cursor:crosshair;border-radius:50%}
+#power{position:absolute;left:50%;top:6px;transform:translateX(-50%);width:46%;max-width:260px;height:12px;border-radius:6px;background:rgba(0,0,0,.6);box-shadow:0 0 0 2px rgba(0,0,0,.35);pointer-events:none;overflow:hidden}
+#power.low{top:auto;bottom:6px}
+#power i{display:block;height:100%;background:linear-gradient(90deg,#7fc46b,#f0c040 55%,#ef4a40)}
+#power[hidden],.nudge[hidden]{display:none}
+.nudge{position:absolute;bottom:2px;width:58px;height:58px;border-radius:50%;border:0;background:var(--raise);color:var(--text);display:none;place-items:center;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,.45);touch-action:none;-webkit-user-select:none;user-select:none}
+.nudge svg{width:26px;height:26px}
+.nudge:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
+#nudgeL{left:2px}#nudgeR{right:2px}
+#touchHow{display:none;margin:0;text-align:center;color:var(--dim);font-size:.88rem}
+@media (pointer:coarse){.nudge:not([hidden]){display:grid}#touchHow{display:block}}
 #card{
   position:absolute;left:50%;bottom:3%;transform:translateX(-50%);background:var(--panel);border-radius:14px;
   padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 14px 40px rgba(0,0,0,.6), inset 0 0 0 1px var(--line);
@@ -273,15 +283,19 @@ footer span{margin-right:auto}
       <div class="hole"></div>
     </div>
     <table class="hist" id="hist"></table>
-    <p class="how">Drag along the bright arc to slide your disc. Then drag anywhere on the board and let go: the disc flies opposite to your pull, harder the further you pull.</p>
+    <p class="how">Drag your disc sideways to move it along the bright arc, or use the arrow keys. Then pull back anywhere on the board and let go: the dotted line shows where the disc will go and the bar shows how hard.</p>
     </div>
   </aside>
   <section class="table">
     <p id="status" aria-live="polite"></p>
     <div id="wrap">
       <canvas id="cv" aria-label="Crokinole board"></canvas>
+      <div id="power" hidden><i></i></div>
+      <button class="nudge" id="nudgeL" type="button" aria-label="Move your disc left" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="nudge" id="nudgeR" type="button" aria-label="Move your disc right" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <div id="card" hidden></div>
     </div>
+    <p id="touchHow">Drag your disc sideways to move it. Pull back anywhere and let go to shoot.</p>
   </section>
 </main>
 </div>
@@ -292,7 +306,7 @@ footer span{margin-right:auto}
     <h3>Quick play against other people</h3>
     <p>Press Play Online. You are paired with a waiting player whose rating is close to yours, and the match starts at once. Ratings use the Elo system, the same one chess uses. Everyone starts at 100, winning takes points from your opponent, more if they were rated above you, and the Leaderboard button shows the top players. You can also watch any match that is being played right now.</p>
     <h3>How to shoot</h3>
-    <p>Drag along the bright arc to slide your disc along your quarter of the outer line. Then press anywhere on the board, pull back like a slingshot and let go. The further you pull, the harder the shot. It works with a mouse or a finger.</p>
+    <p>Drag your disc sideways to slide it along your quarter of the outer line; on a phone the two arrow buttons do the same. Then press anywhere on the board, pull back like a slingshot and let go. A dotted line shows where the disc will go and a bar shows how hard. The further you pull, the harder the shot. It works with a mouse or a finger.</p>
     <h3>Crokinole rules</h3>
     <ul>
       <li>Players take turns, eight discs each a round. A match is four rounds.</li>
@@ -362,7 +376,7 @@ let S={mode:'cpu',level:1,sound:true};
 try{Object.assign(S,JSON.parse(localStorage.getItem('crokinole.settings')||'{}'))}catch(e){}
 function saveSettings(){try{localStorage.setItem('crokinole.settings',JSON.stringify(S))}catch(e){}}
 let G=null;
-let aim=null,sliding=false,cpuAim=null,cpuTimer=0,dirty=true,home=true;
+let slideOff=0,aim=null,sliding=false,cpuAim=null,cpuTimer=0,dirty=true,home=true;
 const fx=[];
 
 function names(){return S.mode==='cpu'?['You','Computer']:['Red','Black']}
@@ -609,6 +623,10 @@ function draw(){
     if(u>=1){fx.splice(i,1);continue}
     drawDisc(f.x*(1-u)*(flip()?-1:1),f.y*(1-u)*(flip()?-1:1),f.o,1-.4*u,1-u,true);
   }
+  const pw=$('power'),pl=aim?pullOf(aim).l:0;
+  pw.hidden=!(aiming&&pl>.35);
+  if(!pw.hidden){pw.classList.toggle('low',shotPos(G.turn,G.place)[1]*f<0);pw.firstChild.style.clipPath='inset(0 '+(100-pl/MAXPULL*100).toFixed(1)+'% 0 0)'}
+  const nd=home||!canShoot();$('nudgeL').hidden=nd;$('nudgeR').hidden=nd;
   if(aiming){
     let [x,y]=shotPos(G.turn,G.place);x*=f;y*=f;
     drawDisc(x,y,G.turn);
@@ -618,6 +636,8 @@ function draw(){
       if(p.l>.35){
         c.strokeStyle='rgba(240,229,205,.4)';c.lineWidth=.09;c.lineCap='round';
         c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(p.ang)*p.l,y-Math.sin(p.ang)*p.l);c.stroke();
+        c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=.08;c.setLineDash([.3,.45]);
+        c.beginPath();c.moveTo(x+Math.cos(p.ang)*(1.6+p.l),y+Math.sin(p.ang)*(1.6+p.l));c.lineTo(x+Math.cos(p.ang)*30,y+Math.sin(p.ang)*30);c.stroke();c.setLineDash([]);
         arrow(x,y,p.ang,1.6+p.l,'rgba(240,229,205,.95)');
       }
     }else if(cpuAim){
@@ -709,26 +729,41 @@ cv.addEventListener('pointerdown',e=>{
   const [x,y]=boardPt(e),[dx,dy]=shotPos(G.turn,G.place),r=Math.hypot(x,y),a=placeFrom(x,y);
   try{cv.setPointerCapture(e.pointerId)}catch(err){}
   const touch=e.pointerType==='touch';
-  if(Math.hypot(x-dx,y-dy)>(touch?2.2:1.5)&&r>(touch?9.8:10.3)&&Math.abs(a)<0.95){sliding=true;G.place=Math.max(-SPAN,Math.min(SPAN,a))}
-  else aim={sx:x,sy:y,x,y};
+  const near=Math.hypot(x-dx,y-dy)<(touch?3:1.6);
+  if(!near&&r>(touch?9.6:10.3)&&Math.abs(a)<0.95){sliding=true;G.place=Math.max(-SPAN,Math.min(SPAN,a))}
+  else aim={sx:x,sy:y,x,y,grab:near?G.place-a:null};
   dirty=true;
 });
 cv.addEventListener('pointermove',e=>{
   if(!aim&&!sliding)return;
   const [x,y]=boardPt(e);
-  if(sliding)G.place=Math.max(-SPAN,Math.min(SPAN,placeFrom(x,y)));
-  else{aim.x=x;aim.y=y}
+  if(aim&&aim.grab!==null){
+    // the drag began on the disc: sideways along the line moves it, anything else is a pull
+    const mx=x-aim.sx,my=y-aim.sy,d=Math.hypot(mx,my);
+    if(d>.45){const rr=Math.hypot(aim.sx,aim.sy)||1,rad=Math.abs(mx*aim.sx+my*aim.sy)/rr,tan=Math.abs(mx*aim.sy-my*aim.sx)/rr;
+      if(tan>rad*1.3){sliding=true;slideOff=aim.grab;aim=null}else aim.grab=null}
+  }
+  if(sliding)G.place=Math.max(-SPAN,Math.min(SPAN,placeFrom(x,y)+slideOff));
+  else if(aim){aim.x=x;aim.y=y}
   dirty=true;
 });
 function release(e,cancel){
-  if(sliding){sliding=false;dirty=true;return}
+  if(sliding){sliding=false;slideOff=0;dirty=true;return}
   if(!aim)return;
   const p=pullOf(aim);aim=null;dirty=true;
-  if(!cancel&&p.l>.35&&canShoot())launch(p.ang,speedOf(p.l));
+  if(!cancel&&p.l>.35&&canShoot()){if(e.pointerType==='touch'&&navigator.vibrate&&S.sound)try{navigator.vibrate(12)}catch(err){}launch(p.ang,speedOf(p.l))}
 }
 cv.addEventListener('pointerup',e=>release(e,false));
 cv.addEventListener('pointercancel',e=>release(e,true));
 cv.addEventListener('contextmenu',e=>e.preventDefault());
+let nudgeT=0;
+function nudge(side){if(!canShoot())return;const dir=side*(G.turn===0?-1:1)*(flip()?-1:1);G.place=Math.max(-SPAN,Math.min(SPAN,G.place+dir*0.02));dirty=true}
+for(const [id,side] of [['nudgeL',-1],['nudgeR',1]]){
+  const b=$(id),stop=()=>{clearInterval(nudgeT);nudgeT=0};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();stop();nudge(side);nudgeT=setInterval(()=>nudge(side),45)});
+  for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,stop);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+}
 cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 cv.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 addEventListener('keydown',e=>{
