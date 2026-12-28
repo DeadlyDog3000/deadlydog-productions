@@ -66,7 +66,7 @@ function topList() {
 // ---------- matches ----------
 const newCode = () => { for (;;) { const c = Array.from(crypto.randomBytes(4), b => ABC[b % ABC.length]).join(""); if (!rooms.has(c)) return c; } };
 const left = r => Math.max(0, r.due - Date.now());
-const view = (r, seat) => ({ t: "match", code: r.code, seat, names: r.names, ratings: r.p.map(id => id ? record(id).r : 0), rated: r.rated, here: r.c.map(c => !!c), left: left(r), state: RULES.snap(r.G), result: r.result || null });
+const view = (r, seat) => ({ t: "match", code: r.code, seat, names: r.names, ratings: r.p.map(id => id ? record(id).r : 0), rated: r.rated, here: r.c.map(c => !!c), left: left(r), away: r.gdue.map((d, i) => r.c[i] ? 0 : Math.max(0, d - Date.now())), state: RULES.snap(r.G), result: r.result || null });
 const tell = (r, o) => { for (const c of r.c) if (c) c.k.say(o); for (const c of r.w) c.k.say(o); };
 const tellAll = r => { r.c.forEach((c, i) => { if (c) c.k.say(view(r, i)); }); for (const c of r.w) c.k.say(view(r, -1)); };
 function clock(r) {
@@ -111,7 +111,7 @@ function closeRoom(r, why) {
 }
 function makeRoom(c) {
   if (rooms.size >= ROOMS) return c.k.say({ t: "no", why: "The server is full. Try again in a few minutes." });
-  const r = { code: newCode(), p: [c.id, ""], names: [c.name, ""], ips: [c.ip, ""], c: [c, null], G: RULES.freshMatch(1), rated: false, w: new Set(), over: false, slow: [0, 0], again: [false, false], grace: [null, null], timer: null, due: 0, result: null, made: Date.now() };
+  const r = { code: newCode(), p: [c.id, ""], names: [c.name, ""], ips: [c.ip, ""], c: [c, null], G: RULES.freshMatch(1), rated: false, w: new Set(), over: false, slow: [0, 0], again: [false, false], grace: [null, null], gdue: [0, 0], timer: null, due: 0, result: null, made: Date.now() };
   rooms.set(r.code, r); c.room = r; return r;
 }
 function seat(r, c) {
@@ -144,7 +144,7 @@ function leave(c, gone) {
   const r = c.room; if (!r) return; const i = r.c.indexOf(c); if (i < 0) { c.room = null; return; }
   if (!r.p[1] || r.over) { r.c[i] = null; c.room = null; tell(r, { t: "opp", here: false, gone: true }); return closeRoom(r); }
   if (gone) {       // the line dropped: hold the seat for a minute
-    r.c[i] = null; c.room = null; tell(r, { t: "opp", here: false, wait: GRACE_MS });
+    r.c[i] = null; c.room = null; r.gdue[i] = Date.now() + GRACE_MS; tell(r, { t: "opp", here: false, wait: GRACE_MS });
     r.grace[i] = setTimeout(() => finishMatch(r, 1 - i, COLOURS[i] + " left the match."), GRACE_MS);
   } else { finishMatch(r, 1 - i, COLOURS[i] + " left the match."); r.c[i] = null; c.room = null; tell(r, { t: "opp", here: false, gone: true }); closeRoom(r); }
 }

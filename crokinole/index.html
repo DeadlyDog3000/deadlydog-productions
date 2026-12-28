@@ -138,6 +138,12 @@ aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:1
 .pips i.in{background:var(--dim)}
 .hole{grid-column:1/-1;color:var(--dim);font-size:.86rem}
 .hole:empty{display:none}
+.clk{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums;font-weight:700;font-size:.9rem}
+.clk[hidden]{display:none}
+.clk i{flex:1;height:6px;border-radius:3px;background:var(--bg);overflow:hidden}
+.clk i b{display:block;height:100%;background:var(--good);border-radius:3px}
+.clk.low{color:var(--accent)}
+.clk.low i b{background:var(--accent)}
 .num{text-align:right;font-variant-numeric:tabular-nums}
 .num b{display:block;font-weight:800;font-size:1.55rem;line-height:1}
 .num.match b{color:var(--accent)}
@@ -274,12 +280,14 @@ footer span{margin-right:auto}
       <div><div class="who"><span class="chip c0"></span><span class="nm">You</span><span class="rt"></span></div><div class="pips"></div></div>
       <div class="num rd"><b>0</b><small>this round</small></div>
       <div class="num match"><b>0</b><small>match</small></div>
+      <div class="clk" hidden><i><b></b></i><span></span></div>
       <div class="hole"></div>
     </div>
     <div class="pl" id="pl1">
       <div><div class="who"><span class="chip c1"></span><span class="nm">Computer</span><span class="rt"></span></div><div class="pips"></div></div>
       <div class="num rd"><b>0</b><small>this round</small></div>
       <div class="num match"><b>0</b><small>match</small></div>
+      <div class="clk" hidden><i><b></b></i><span></span></div>
       <div class="hole"></div>
     </div>
     <table class="hist" id="hist"></table>
@@ -382,7 +390,8 @@ const fx=[];
 function names(){return S.mode==='cpu'?['You','Computer']:['Red','Black']}
 // online: O is the match this page is in, N is the line to the game server
 let O=null;
-const N={ws:null,ok:false,keep:false,queue:false,want:null,tries:0,online:0,me:null,key:''};
+const N={ws:null,ok:false,keep:false,queue:false,want:null,tries:0,online:0,me:null,key:'',since:0,lost:0};
+function mmss(ms){const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function flip(){return !!(O&&O.seat===1)}
 function dispName(o){return (O&&O.names[o])||(o===0?'Red':'Black')}
 function canShoot(){
@@ -396,11 +405,13 @@ function openHint(s){const open=!G.discs.some(d=>d.o!==s);return open?'The board
 function turnLine(){
   const s=G.turn,open=!G.discs.some(d=>d.o!==s),them=colour(1-s);
   if(S.mode==='online'){
-    if(!O)return N.queue&&N.ok?'Looking for an opponent. '+(N.online>1?N.online+' players are online. ':'Nobody else is online yet. ')+'Leave this open and the match starts when someone arrives.':'Connecting to the game server.';
+    const now=Date.now();
+    if(!O)return N.queue&&N.ok?'Looking for an opponent, '+mmss(now-(N.since||now)-999)+' so far. '+(N.online>1?N.online+' players are online. ':'Nobody else is online yet. ')+'Leave this open and the match starts when someone arrives.':'Connecting to the game server.';
     if(O.seat<0)return dispName(s)+' to shoot. You are watching.';
-    if(s!==O.seat)return 'Waiting for '+dispName(s)+' to shoot.'+(O.oppHere?'':' They lost their connection and have a minute to come back.');
-    const t=Math.ceil((O.due-Date.now())/1000);
-    return 'Your shot. '+openHint(s)+(N.ok?(t>0&&t<=20?' '+t+' seconds left.':''):' Reconnecting.');
+    if(!N.ok)return 'You lost your connection. Reconnecting'+(N.lost?', '+mmss(N.lost+60000-now)+' left to get back.':'.');
+    if(!O.oppHere)return dispName(1-O.seat)+' lost their connection'+(O.away>now?' and has '+mmss(O.away-now)+' to come back, or you win the match.':'.');
+    if(s!==O.seat)return 'Waiting for '+dispName(s)+' to shoot.';
+    return 'Your shot. '+openHint(s);
   }
   const who=S.mode==='cpu'?(s===0?'Your shot.':'The computer is shooting.'):names()[s]+' to shoot.';
   if(isCpuTurn())return who;
@@ -699,7 +710,7 @@ function ui(){
     h2.textContent=title;pp.textContent=line;box.append(h2,pp);
     b.className='btn main';b.type='button';if(S.mode==='online'){
       const gone=!O||O.oppGone||!O.oppHere;
-      if(G.phase==='roundEnd'){pp.textContent=line+' The next round starts in a moment.';card.append(box)}
+      if(G.phase==='roundEnd'){pp.dataset.line=line;pp.id='nextIn';pp.textContent=line+nextIn();card.append(box)}
       else if(O&&O.seat<0){b.textContent='Stop watching';b.onclick=()=>{netLeave(false);openSetup()};card.append(box,b)}
       else if(gone){b.textContent='Menu';b.onclick=()=>{netLeave(false);openSetup()};card.append(box,b)}
       else{b.textContent=O.asked?'Waiting for them':O.oppAsked?'Accept the rematch':'Rematch';b.disabled=!!O.asked;b.onclick=nextRound;card.append(box,b)}
@@ -858,14 +869,14 @@ function netConnect(){
   N.ws=ws;
   ws.onopen=()=>{
     if(N.ws!==ws)return;
-    N.ok=true;N.tries=0;netSend({t:'hello',key:netKey(),name:S.name||''});
+    N.ok=true;N.tries=0;N.lost=0;netSend({t:'hello',key:netKey(),name:S.name||''});
     if(N.want){netSend(N.want);N.want=null}else if(N.queue)netSend({t:'find'});
     refreshMsg();ui();
   };
   ws.onmessage=e=>{if(N.ws!==ws)return;let m;try{m=JSON.parse(e.data)}catch(x){return}if(m&&typeof m==='object')onNet(m)};
   ws.onclose=()=>{
     if(N.ws!==ws)return;
-    N.ws=null;N.ok=false;
+    N.ws=null;N.ok=false;if(O&&!O.result&&!N.lost)N.lost=Date.now();
     if(!N.keep)return;
     if(++N.tries>8){netLeave(false,'The game server could not be reached. Check your connection and try again.');return}
     refreshMsg();ui();setTimeout(()=>{if(N.keep)netConnect()},Math.min(8000,800*N.tries));
@@ -876,9 +887,23 @@ function goOnline(want){
   if(nm!==(S.name||'')){S.name=nm;if(N.ok)netSend({t:'name',name:nm})}
   if(O)netLeave(true);
   clearTimeout(cpuTimer);cpuAim=null;
-  S.mode='online';S.code=want.t==='find'?'on':'';saveSettings();N.keep=true;N.queue=want.t==='find';
+  S.mode='online';S.code=want.t==='find'?'on':'';saveSettings();N.keep=true;N.queue=want.t==='find';N.since=Date.now();
   if(N.ok)netSend(want);else{N.want=want;N.tries=0;netConnect()}
   home=false;newMatch();
+}
+function nextIn(){const t=O?Math.ceil((O.due-Date.now())/1000):0;return t>0?' The next round starts in '+t+'.':' The next round is starting.'}
+// the clocks: whoever is to shoot has a bar that runs down on their card
+function tick(){
+  const on=S.mode==='online'&&!home;
+  cards.forEach((el,o)=>{
+    const k=el.querySelector('.clk'),show=on&&O&&!O.result&&G.phase==='aim'&&G.turn===o&&O.due>0;
+    k.hidden=!show;if(!show)return;
+    const ms=Math.max(0,O.due-Date.now());
+    k.lastChild.textContent=mmss(ms);k.firstChild.firstChild.style.width=Math.min(100,ms/600).toFixed(1)+'%';k.classList.toggle('low',ms<=10000);
+  });
+  if(S.mode!=='online')return;
+  if(G.phase==='aim'){refreshMsg();if(!home)$('status').textContent=G.msg||'\u00a0'}
+  const ni=$('nextIn');if(ni&&G.phase==='roundEnd')ni.textContent=ni.dataset.line+nextIn();
 }
 function refreshMsg(){
   if(S.mode!=='online'||G.phase==='moving')return;
@@ -908,7 +933,7 @@ function onNet(m){
     N.queue=false;
     const same=O&&O.code===m.code;
     O={code:String(m.code),seat:m.seat===1?1:m.seat===0?0:-1,names:[String(m.names[0]||''),String(m.names[1]||'')],ratings:[+m.ratings[0]||0,+m.ratings[1]||0],rated:!!m.rated,
-      result:m.result||null,oppHere:m.seat<0||m.here[m.seat===1?0:1]!==false,oppGone:false,due:Date.now()+(+m.left||0),pending:null,remote:false,wait:false,asked:false,oppAsked:false};
+      result:m.result||null,oppHere:m.seat<0||m.here[m.seat===1?0:1]!==false,oppGone:false,away:m.seat>=0&&Array.isArray(m.away)&&+m.away[1-m.seat]>0?Date.now()+(+m.away[1-m.seat]):0,due:Date.now()+(+m.left||0),pending:null,remote:false,wait:false,asked:false,oppAsked:false};
     S.mode='online';saveSettings();home=false;
     if(G.phase==='moving'&&same){O.pending=m.state;O.remote=true}else adopt(m.state);
     return;
@@ -924,7 +949,7 @@ function onNet(m){
   }
   if(m.t==='state'){take(m.state);return}
   if(m.t==='end'){O.result=m.result;if(Array.isArray(m.ratings))O.ratings=[+m.ratings[0]||0,+m.ratings[1]||0];take(m.state);ui();return}
-  if(m.t==='opp'){O.oppHere=!!m.here;if(m.gone)O.oppGone=true;refreshMsg();ui();return}
+  if(m.t==='opp'){O.oppHere=!!m.here;O.away=!m.here&&+m.wait>0?Date.now()+(+m.wait):0;if(m.gone)O.oppGone=true;refreshMsg();ui();return}
   if(m.t==='again'){if(m.seat!==O.seat)O.oppAsked=true;ui();return}
 }
 function netLeave(quiet,why,fromServer){
@@ -963,7 +988,7 @@ async function loadLive(){
   }catch(e){list.textContent='';note.textContent='The list of live matches could not be loaded.'}
 }
 setInterval(()=>{if(home&&!document.hidden)loadLive()},15000);
-setInterval(()=>{if(S.mode==='online'&&G&&G.phase==='aim'){refreshMsg();$('status').textContent=G.msg||'\u00a0'}},1000);
+setInterval(()=>{if(G)tick()},250);
 async function openLadder(){
   $('ladder').hidden=false;
   const t=$('board'),note=$('ladderNote'),me=N.me||S.me;t.textContent='';
