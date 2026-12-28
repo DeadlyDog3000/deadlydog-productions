@@ -1,0 +1,211 @@
+// Crokinole online: pairs players, referees every shot with the same rules file the page uses, and keeps ratings.
+//   node crokinole.cjs      CROK_PORT (47840), CROK_HOST (127.0.0.1), CROK_DATA (./crok-data), CROK_SAMEIP=1 rates two players on one address (tests)
+// It keeps, per player: a scrambled form of the key their browser made, the name they typed, their rating and their win, loss and draw counts.
+// Internet addresses are held in memory only, to limit connections and to leave matches between two players on one address unrated.
+"use strict";
+const http = require("node:http"), crypto = require("node:crypto"), fs = require("node:fs"), path = require("node:path");
+const RULES = require(fs.existsSync(path.join(__dirname, "rules.js")) ? "./rules.js" : "../rules.js");
+const PORT = +process.env.CROK_PORT || 47840, HOST = process.env.CROK_HOST || "127.0.0.1", DATA = process.env.CROK_DATA || path.join(__dirname, "crok-data");
+const SAMEIP = process.env.CROK_SAMEIP === "1";
+const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11", ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const ORIGINS = /^(https:\/\/deadlydog3000\.github\.io|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/;
+const PER_IP = 8, SOCKS = 800, ROOMS = 400, MSG = 2048, SHOT_MS = +process.env.CROK_SHOT || 60e3, GRACE_MS = +process.env.CROK_GRACE || 60e3, ROUND_MS = +process.env.CROK_ROUND || 7e3, IDLE_ROOM_MS = 15 * 60e3, COLOURS = ["Red", "Black"];
+let socks = 0;
+const byIp = new Map(), rooms = new Map(), live = new Map(), queue = [];      // live: player id -> connection
+
+// ---------- one WebSocket line (text frames only) ----------
+class Sock {
+  constructor(s) {
+    this.s = s; this.buf = Buffer.alloc(0); this.parts = []; this.len = 0; this.dead = false; this.beat = Date.now(); this.onmsg = this.onend = () => {};
+    s.setNoDelay(true); s.on("data", d => { try { this.take(d); } catch { this.end(); } }); s.on("error", () => this.end()); s.on("end", () => this.end()); s.on("close", () => this.end());
+  }
+  take(d) {
+    if (this.dead) return; this.beat = Date.now(); this.buf = this.buf.length ? Buffer.concat([this.buf, d]) : d; if (this.buf.length > MSG * 4) return this.end();
+    for (;;) {
+      const b = this.buf; if (b.length < 2) return; const fin = b[0] & 128, op = b[0] & 15, masked = b[1] & 128; let n = b[1] & 127, at = 2; if (!masked || b[0] & 112) return this.end();
+      if (n === 126) { if (b.length < 4) return; n = b.readUInt16BE(2); at = 4; } else if (n === 127) return this.end();
+      if (n > MSG || this.len + n > MSG || op > 7 && (n > 125 || !fin)) return this.end(); if (b.length < at + 4 + n) return;
+      const mask = b.subarray(at, at + 4), p = Buffer.from(b.subarray(at + 4, at + 4 + n)); for (let i = 0; i < n; i++) p[i] ^= mask[i & 3]; this.buf = b.subarray(at + 4 + n);
+      if (op === 8) return this.end(); if (op === 9) { this.frame(10, p); continue; } if (op === 10) continue; if (op === 2) return this.end();
+      this.parts.push(p); this.len += n; if (this.parts.length > 8) return this.end(); if (!fin) continue;
+      const m = this.parts.length === 1 ? p : Buffer.concat(this.parts); this.parts = []; this.len = 0; this.onmsg(m.toString("utf8")); if (this.dead) return;
+    }
+  }
+  frame(op, p) {
+    if (this.dead) return; if (this.s.writableLength > 1 << 20) return this.end(); const n = p.length, h = n < 126 ? Buffer.from([128 | op, n]) : n < 65536 ? Buffer.alloc(4) : Buffer.alloc(10);
+    if (n >= 126) { h[0] = 128 | op; if (n < 65536) { h[1] = 126; h.writeUInt16BE(n, 2); } else { h[1] = 127; h.writeUInt32BE(0, 2); h.writeUInt32BE(n, 6); } } this.s.write(h); this.s.write(p);
+  }
+  say(o) { this.frame(1, Buffer.from(JSON.stringify(o))); }
+  end() { if (this.dead) return; this.dead = true; this.s.end(); setTimeout(() => this.s.destroy(), 2000).unref(); this.onend(); }
+}
+// one household is one address; with the long kind of address, that is its first half
+const net = a => { if (!a.includes(":") || a.includes(".")) return a; const [h, t] = a.split("::"), l = h ? h.split(":") : [], e = t ? t.split(":") : [], full = a.includes("::") ? [...l, ...Array(Math.max(0, 8 - l.length - e.length)).fill("0"), ...e] : l; return full.slice(0, 4).map(x => parseInt(x, 16) || 0).join(":"); };
+const clean = (s, n) => String(s || "").replace(/[\u0000-\u001f\u007f<>&"'`]/g, "").replace(/\s+/g, " ").trim().slice(0, n);
+
+// ---------- ratings on disk ----------
+fs.mkdirSync(DATA, { recursive: true });
+const FILE = path.join(DATA, "ratings.json");
+let players = {};      // id -> {name, r, w, l, d, seen}
+try { players = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
+let dirty = false;
+const save = () => { if (!dirty) return; dirty = false; try { fs.writeFileSync(FILE + ".tmp", JSON.stringify(players)); fs.renameSync(FILE + ".tmp", FILE); } catch (e) { console.error("save failed", e.message); dirty = true; } };
+setInterval(save, 5000).unref();
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { save(); process.exit(0); });
+const record = id => players[id] || { name: "", r: 1200, w: 0, l: 0, d: 0, seen: 0 };
+const card = (id, name) => { const p = record(id); return { id, name: name || p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d }; };
+const elo = (mine, theirs, score, games) => Math.round(mine + (games < 10 ? 48 : 32) * (score - 1 / (1 + Math.pow(10, (theirs - mine) / 400))));
+let top = { at: 0, body: "" };
+function topList() {
+  const now = Date.now(); if (now - top.at < 5000) return top.body;
+  const all = Object.values(players).filter(p => p.w + p.l + p.d > 0).sort((a, b) => b.r - a.r);
+  top = { at: now, body: JSON.stringify({ players: all.length, online: live.size, top: all.slice(0, 50).map(p => ({ name: p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d })) }) };
+  return top.body;
+}
+
+// ---------- matches ----------
+const newCode = () => { for (;;) { const c = Array.from(crypto.randomBytes(4), b => ABC[b % ABC.length]).join(""); if (!rooms.has(c)) return c; } };
+const left = r => Math.max(0, r.due - Date.now());
+const view = (r, seat) => ({ t: "match", code: r.code, seat, names: r.names, ratings: r.p.map(id => id ? record(id).r : 0), rated: r.rated, here: r.c.map(c => !!c), left: left(r), state: RULES.snap(r.G), result: r.result || null });
+const tell = (r, o) => { for (const c of r.c) if (c) c.k.say(o); for (const c of r.w) c.k.say(o); };
+const tellAll = r => { r.c.forEach((c, i) => { if (c) c.k.say(view(r, i)); }); for (const c of r.w) c.k.say(view(r, -1)); };
+function clock(r) {
+  clearTimeout(r.timer); r.timer = null; r.due = 0; if (r.over || !r.p[1]) return;
+  if (r.G.phase === "aim") { r.due = Date.now() + SHOT_MS; r.timer = setTimeout(() => timeUp(r), SHOT_MS); }
+  else if (r.G.phase === "roundEnd") { r.due = Date.now() + ROUND_MS; r.timer = setTimeout(() => { RULES.nextRoundState(r.G); r.G.n++; clock(r); tell(r, { t: "state", left: left(r), state: RULES.snap(r.G) }); }, ROUND_MS); }
+}
+function timeUp(r) {
+  const G = r.G, s = G.turn; if (r.over || G.phase !== "aim") return;
+  r.slow[s]++; if (r.slow[s] >= 3) return finishMatch(r, 1 - s, COLOURS[s] + " ran out of time three times and forfeits the match.");
+  G.left[s]--; G.n++; G.note = COLOURS[s] + " ran out of time and loses a disc.";
+  if (G.left[0] + G.left[1] === 0) RULES.closeRound(G); else G.turn = G.left[1 - s] > 0 ? 1 - s : s;
+  after(r, { t: "state", state: RULES.snap(G) });
+}
+function after(r, msg) {
+  if (r.G.phase === "matchEnd") { const p = r.G.pts; return finishMatch(r, p[0] === p[1] ? -1 : p[0] > p[1] ? 0 : 1, "", msg); }
+  clock(r); msg.left = left(r); tell(r, msg);
+}
+// winner: a seat, or -1 for a draw. A match that barely began ends without touching ratings.
+function finishMatch(r, winner, why, msg) {
+  if (r.over) return; r.over = true; clearTimeout(r.timer); r.due = 0; r.again = [false, false];
+  const G = r.G, begun = G.round > 1 || G.n >= 2;
+  if (G.phase !== "matchEnd") { G.phase = "matchEnd"; G.n++; if (why) G.note = why; if (!G.hist.length || G.hist.length < G.round) G.hist.push([RULES.score(G, 0), RULES.score(G, 1)]); }
+  const res = { winner, why: why || "", rated: r.rated && begun, change: [null, null] };
+  if (res.rated) {
+    const a = record(r.p[0]), b = record(r.p[1]), ra = a.r, rb = b.r, sa = winner === 0 ? 1 : winner === 1 ? 0 : 0.5;
+    a.r = elo(ra, rb, sa, a.w + a.l + a.d); b.r = elo(rb, ra, 1 - sa, b.w + b.l + b.d);
+    if (sa === 1) { a.w++; b.l++; } else if (sa === 0) { a.l++; b.w++; } else { a.d++; b.d++; }
+    a.name = r.names[0]; b.name = r.names[1]; a.seen = b.seen = Date.now(); players[r.p[0]] = a; players[r.p[1]] = b; dirty = true; top.at = 0;
+    res.change = [[ra, a.r], [rb, b.r]];
+  }
+  r.result = res;
+  if (msg) tell(r, Object.assign(msg, { left: 0 }));
+  const end = { t: "end", result: res, ratings: r.p.map(id => record(id).r), state: RULES.snap(G) };
+  r.c.forEach(c => { if (c) { c.k.say(end); c.k.say({ t: "you", me: card(c.id, c.name), online: live.size }); } }); for (const c of r.w) c.k.say(end);
+  if (!r.c[0] || !r.c[1]) closeRoom(r);
+}
+function closeRoom(r, why) {
+  if (rooms.get(r.code) !== r) return; rooms.delete(r.code); clearTimeout(r.timer); r.grace.forEach(t => clearTimeout(t));
+  r.c.forEach(c => { if (c) { c.room = null; if (why) c.k.say({ t: "closed", why }); } });
+  for (const c of r.w) { c.watch = null; c.k.say({ t: "closed", why: "That match is over." }); } r.w.clear();
+}
+function makeRoom(c) {
+  if (rooms.size >= ROOMS) return c.k.say({ t: "no", why: "The server is full. Try again in a few minutes." });
+  const r = { code: newCode(), p: [c.id, ""], names: [c.name, ""], ips: [c.ip, ""], c: [c, null], G: RULES.freshMatch(1), rated: false, w: new Set(), over: false, slow: [0, 0], again: [false, false], grace: [null, null], timer: null, due: 0, result: null, made: Date.now() };
+  rooms.set(r.code, r); c.room = r; return r;
+}
+function seat(r, c) {
+  r.p[1] = c.id; r.names[1] = c.name; r.ips[1] = c.ip; r.c[1] = c; c.room = r; r.rated = SAMEIP || r.ips[0] !== r.ips[1]; r.made = Date.now();
+  clock(r); tellAll(r);
+}
+// Quick play: two waiting players are paired once their ratings are close enough. The longer one of them has waited,
+// the wider "close enough" gets, so a thin queue still makes a match within about a minute.
+function pair() {
+  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].k.dead || queue[i].room) queue.splice(i, 1);
+  const now = Date.now(), reach = c => 100 + (now - c.since) / 1000 * 25;
+  for (;;) {
+    let best = null, gap = Infinity;
+    for (let i = 0; i < queue.length; i++) for (let j = i + 1; j < queue.length; j++) {
+      const a = queue[i], b = queue[j], d = Math.abs(record(a.id).r - record(b.id).r);
+      if (d <= Math.max(reach(a), reach(b)) && d < gap) { best = [a, b]; gap = d; }
+    }
+    if (!best) return; queue.splice(queue.indexOf(best[0]), 1); queue.splice(queue.indexOf(best[1]), 1);
+    const r = makeRoom(best[0]); if (!r) return; seat(r, best[1]);
+  }
+}
+setInterval(pair, 2000).unref();
+function games() {
+  const out = []; for (const r of rooms.values()) { if (!r.p[1] || r.over) continue; out.push({ code: r.code, names: r.names, ratings: r.p.map(id => record(id).r), round: r.G.round, pts: r.G.pts, watching: r.w.size }); if (out.length >= 30) break; }
+  return JSON.stringify({ games: out, online: live.size });
+}
+function leave(c, gone) {
+  const q = queue.indexOf(c); if (q >= 0) queue.splice(q, 1);
+  if (c.watch) { c.watch.w.delete(c); c.watch = null; }
+  const r = c.room; if (!r) return; const i = r.c.indexOf(c); if (i < 0) { c.room = null; return; }
+  if (!r.p[1] || r.over) { r.c[i] = null; c.room = null; tell(r, { t: "opp", here: false, gone: true }); return closeRoom(r); }
+  if (gone) {       // the line dropped: hold the seat for a minute
+    r.c[i] = null; c.room = null; tell(r, { t: "opp", here: false, wait: GRACE_MS });
+    r.grace[i] = setTimeout(() => finishMatch(r, 1 - i, COLOURS[i] + " left the match."), GRACE_MS);
+  } else { finishMatch(r, 1 - i, COLOURS[i] + " left the match."); r.c[i] = null; c.room = null; tell(r, { t: "opp", here: false, gone: true }); closeRoom(r); }
+}
+function rejoin(c) {
+  for (const r of rooms.values()) { const i = r.p.indexOf(c.id); if (i < 0 || r.over && !r.c[1 - i]) continue; clearTimeout(r.grace[i]); r.grace[i] = null; r.c[i] = c; c.room = r; c.k.say(view(r, i)); tell(r, { t: "opp", here: true, seat: i }); return true; }
+  return false;
+}
+const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null;
+
+function serve(k, ip) {
+  const c = { k, ip, id: "", name: "", room: null, watch: null, since: 0 }; let n = 0, from = Date.now();
+  k.onmsg = text => {
+    const now = Date.now(); if (now - from > 5000) { n = 0; from = now; } if (++n > 40) return k.end();
+    let m; try { m = JSON.parse(text); } catch { return k.end(); } if (!m || typeof m !== "object") return k.end();
+    if (m.t === "ping") return k.say({ t: "pong" });
+    if (m.t === "hello") {
+      if (c.id || typeof m.key !== "string" || m.key.length < 20 || m.key.length > 80) return k.end();
+      c.id = crypto.createHash("sha256").update("crokinole:" + m.key).digest("hex").slice(0, 24); c.name = clean(m.name, 16) || "Player " + (parseInt(c.id.slice(0, 4), 16) % 9000 + 1000);
+      const old = live.get(c.id); if (old && old !== c) { old.id = ""; old.k.say({ t: "closed", why: "You opened the game somewhere else." }); old.k.end(); }
+      live.set(c.id, c); k.say({ t: "you", me: card(c.id, c.name), online: live.size }); rejoin(c); return;
+    }
+    if (!c.id) return k.end();
+    const r = c.room;
+    if (m.t === "name") { const nm = clean(m.name, 16); if (nm) { c.name = nm; if (players[c.id]) { players[c.id].name = nm; dirty = true; top.at = 0; } } return k.say({ t: "you", me: card(c.id, c.name), online: live.size }); }
+    if (m.t === "find") { if (r) return; if (c.watch) { c.watch.w.delete(c); c.watch = null; } if (!queue.includes(c)) { c.since = Date.now(); queue.push(c); } k.say({ t: "queue", online: live.size }); return pair(); }
+    if (m.t === "watch") {
+      if (r) return; const room = rooms.get(clean(m.code, 8).toUpperCase());
+      if (!room || !room.p[1]) return k.say({ t: "no", why: "That match has ended." }); if (room.w.size >= 60) return k.say({ t: "no", why: "That match has too many people watching." });
+      const q = queue.indexOf(c); if (q >= 0) queue.splice(q, 1); if (c.watch) c.watch.w.delete(c); c.watch = room; room.w.add(c); return k.say(view(room, -1));
+    }
+    if (m.t === "leave") return leave(c, false);
+    if (!r) return;
+    const i = r.c.indexOf(c), G = r.G; if (i < 0) return;
+    if (m.t === "shot") {
+      if (r.over || !r.p[1] || G.phase !== "aim" || G.turn !== i) return;
+      const place = num(m.place, -RULES.SPAN, RULES.SPAN), ang = num(m.ang, -7, 7), v = num(m.v, 0, RULES.VMAX); if (place === null || ang === null || v === null) return;
+      r.slow[i] = 0; RULES.fire(G, place, ang, v); RULES.runOut(G); RULES.finish(G, COLOURS); G.n++;
+      return after(r, { t: "shot", by: i, place, ang, v, state: RULES.snap(G) });
+    }
+    if (m.t === "again") {
+      if (!r.over || !r.c[0] || !r.c[1]) return; r.again[i] = true; if (!r.again[0] || !r.again[1]) return tell(r, { t: "again", seat: i });
+      r.G = RULES.freshMatch(G.match + 1, G.match % 2 === 1); r.over = false; r.result = null; r.slow = [0, 0]; r.again = [false, false]; r.made = Date.now(); clock(r); return tellAll(r);
+    }
+  };
+  k.onend = () => { if (c.id && live.get(c.id) === c) live.delete(c.id); leave(c, true); };
+}
+
+const server = http.createServer((q, s) => {
+  const o = q.headers.origin || "", cors = ORIGINS.test(o) ? { "Access-Control-Allow-Origin": o, Vary: "Origin" } : {};
+  if (q.url === "/crok/ok") { s.writeHead(200, { "Content-Type": "text/plain" }); return s.end("ok"); }
+  if (q.url === "/crok/games") { s.writeHead(200, Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors)); return s.end(games()); }
+  if (q.url === "/crok/top") { s.writeHead(200, Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors)); return s.end(topList()); }
+  s.writeHead(404); s.end();
+});
+server.on("upgrade", (q, s) => {
+  s.on("error", () => {}); let u; try { u = new URL(q.url, "http://x"); } catch { return s.destroy(); } const key = q.headers["sec-websocket-key"]; if (u.pathname !== "/crok/ws" || !key || !ORIGINS.test(q.headers.origin || "")) return s.destroy();
+  const from = String(q.headers["x-forwarded-for"] || "").split(",").pop().trim() || q.socket.remoteAddress || "", ip = net(from), n = byIp.get(ip) || 0; if (n >= PER_IP || socks >= SOCKS) return s.destroy(); socks++; byIp.set(ip, n + 1); s.on("close", () => { socks--; const n = byIp.get(ip) - 1; n > 0 ? byIp.set(ip, n) : byIp.delete(ip); });
+  s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${crypto.createHash("sha1").update(key + GUID).digest("base64")}\r\n\r\n`); try { serve(new Sock(s), ip); } catch { s.destroy(); }
+});
+setInterval(() => {
+  const now = Date.now();
+  for (const c of live.values()) if (now - c.k.beat > 70e3) c.k.end(); else c.k.frame(9, Buffer.alloc(0));
+  for (const r of rooms.values()) if (now - r.made > IDLE_ROOM_MS && (!r.p[1] || r.over)) closeRoom(r, "The match was closed after sitting idle.");
+}, 20e3).unref();
+server.listen(PORT, HOST, () => console.log(`crokinole server on ${HOST}:${PORT}, ${Object.keys(players).length} rated players`));

@@ -1,0 +1,117 @@
+// Crokinole: the board, the physics and the rules. Loaded by the page and by the game server, so both agree on every shot.
+(function(root){
+'use strict';
+// ---------- board, in inches ----------
+const R=0.625, HOLE=0.6875, PEG=0.19, R15=4, R10=8, R5=12, EDGE=13, VIEW=16.2;
+const DECEL=6.5, DT=1/200, SPAN=0.70, ROUNDS=4, PER=8, MAXPULL=7, VMAX=63;
+// a soft start to the pull gives fine control over gentle shots
+function speedOf(l){return VMAX*Math.pow(l/MAXPULL,1.6)}
+function pullFor(v){return MAXPULL*Math.pow(Math.min(1,v/VMAX),1/1.6)}
+const PEGS=Array.from({length:8},(_,k)=>{const a=Math.PI/8+k*Math.PI/4;return [R15*Math.cos(a),R15*Math.sin(a)]});
+const BASE=[Math.PI/2,-Math.PI/2];           // player 0 sits at the bottom, player 1 at the top
+
+// ---------- physics (shared by the live game and the computer's trial shots) ----------
+function step(w,on){
+  const ds=w.discs;let moving=false;
+  for(const d of ds){
+    if(d.vx||d.vy){
+      const sp=Math.hypot(d.vx,d.vy),ns=sp-DECEL*DT;
+      if(ns<=0){d.vx=0;d.vy=0}
+      else{d.x+=d.vx*DT;d.y+=d.vy*DT;const k=ns/sp;d.vx*=k;d.vy*=k;moving=true}
+    }
+  }
+  for(const d of ds){
+    if(!(d.vx||d.vy))continue;
+    const r=Math.hypot(d.x,d.y),m=R+PEG;
+    if(r>R15-m&&r<R15+m)for(const p of PEGS){
+      const dx=d.x-p[0],dy=d.y-p[1],q=dx*dx+dy*dy;
+      if(q<m*m&&q>0){
+        const l=Math.sqrt(q),nx=dx/l,ny=dy/l;d.x=p[0]+nx*m;d.y=p[1]+ny*m;
+        const vn=d.vx*nx+d.vy*ny;
+        if(vn<0){d.vx-=1.8*vn*nx;d.vy-=1.8*vn*ny;if(on)on('peg',-vn)}
+      }
+    }
+  }
+  const c=w.ctx;
+  for(let i=0;i<ds.length;i++){
+    const a=ds[i];
+    for(let j=i+1;j<ds.length;j++){
+      const b=ds[j];
+      if(!(a.vx||a.vy||b.vx||b.vy))continue;
+      const dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy;
+      if(q>=4*R*R||q===0)continue;
+      const l=Math.sqrt(q),nx=dx/l,ny=dy/l,o=(2*R-l)/2;
+      a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
+      const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+      if(rv<0){const im=-0.97*rv;a.vx-=im*nx;a.vy-=im*ny;b.vx+=im*nx;b.vy+=im*ny;if(on)on('disc',-rv)}
+      if(a.o!==b.o)c.hit=true;
+      else if(a.o===c.s){
+        const other=a.id===c.id?b.id:b.id===c.id?a.id:null;
+        if(other!==null&&!c.struck.includes(other))c.struck.push(other);
+      }
+    }
+  }
+  let dead=false;
+  for(const d of ds){
+    const r=Math.hypot(d.x,d.y),sp=Math.hypot(d.vx,d.vy);
+    if(r<0.42-sp/28){d.dead=1;dead=true;w.tw[d.o]++;if(d.id===c.id)c.s20=true;if(on)on('hole',d)}
+    else if(r>EDGE){d.dead=2;dead=true;if(w.ditch)toDitch(w,d);if(on)on('ditch',d)}
+  }
+  if(dead)w.discs=ds.filter(d=>!d.dead);
+  return moving;
+}
+// Applies the rules once everything has stopped. Returns what came off the board.
+function resolve(w){
+  const c=w.ctx,out={foul:null,off:[]};
+  if(c.opp){
+    if(!c.hit){
+      out.foul='nohit';
+      w.discs=w.discs.filter(d=>{if(d.id===c.id||c.struck.includes(d.id)){out.off.push(d);return false}return true});
+      if(c.s20)w.tw[c.s]--;
+    }
+  }
+  w.discs=w.discs.filter(d=>{if(Math.hypot(d.x,d.y)+R>=R5){out.off.push(d);return false}return true});
+  return out;
+}
+function ringValue(d){const r=Math.hypot(d.x,d.y)+R;return r<R15?15:r<R10?10:5}
+function score(w,o){let s=w.tw[o]*20;for(const d of w.discs)if(d.o===o)s+=ringValue(d);return s}
+function shotPos(o,place){const a=BASE[o]+place;return [R5*Math.cos(a),R5*Math.sin(a)]}
+
+
+// ---------- a match, as plain data (the page and the game server both run this) ----------
+function toDitch(w,d){const a=Math.atan2(d.y,d.x);w.ditch.push({x:13.78*Math.cos(a),y:13.78*Math.sin(a),o:d.o})}
+function startRound(G){G.discs=[];G.ditch=[];G.tw=[0,0];G.left=[PER,PER];G.turn=G.first;G.place=0;G.phase='aim';G.ctx=null;G.note='';return G}
+function freshMatch(match,first){return startRound({round:1,pts:[0,0],hist:[],first:first?1:0,nid:1,n:0,match:match||1,note:'',msg:''})}
+function fire(G,place,ang,speed){
+  const s=G.turn,p=shotPos(s,place),id=G.nid++;
+  G.ctx={s,id,opp:G.discs.some(d=>d.o!==s),hit:false,struck:[],s20:false,tw0:G.tw.slice()};
+  G.discs.push({id,o:s,x:p[0],y:p[1],vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed});
+  G.left[s]--;G.phase='moving';
+}
+function closeRound(G){
+  const a=score(G,0),b=score(G,1);G.hist.push([a,b]);
+  if(a>b)G.pts[0]+=2;else if(b>a)G.pts[1]+=2;else{G.pts[0]++;G.pts[1]++}
+  G.phase=G.round>=ROUNDS?'matchEnd':'roundEnd';
+}
+// Call once everything has stopped: applies the rules, writes the note, and passes the turn or closes the round.
+function finish(G,nm){
+  const c=G.ctx,s=c.s,res=resolve(G),parts=[];
+  for(const d of res.off)toDitch(G,d);
+  for(const o of [0,1]){const n=G.tw[o]-c.tw0[o];if(n>0)parts.push(n>1?n+' twenties for '+nm[o]+'.':'A 20 for '+nm[o]+'.')}
+  if(res.foul==='nohit')parts.push('The shot touched no '+(s===0?'black':'red')+' disc, so it comes off the board.');
+  G.ctx=null;G.place=0;G.note=parts.join(' ');
+  if(G.left[0]+G.left[1]===0)closeRound(G);
+  else{G.turn=G.left[1-s]>0?1-s:s;G.phase='aim'}
+  return res;
+}
+function nextRoundState(G){G.round++;G.first=1-G.first;return startRound(G)}
+function runOut(G){let n=0;while(step(G)&&n++<8000);}
+function snap(G){
+  return {round:G.round,pts:G.pts.slice(),hist:G.hist.map(h=>h.slice()),first:G.first,nid:G.nid,n:G.n,match:G.match||1,note:G.note||'',
+    discs:G.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0})),ditch:G.ditch.map(d=>({x:d.x,y:d.y,o:d.o})),
+    tw:G.tw.slice(),left:G.left.slice(),turn:G.turn,place:0,phase:G.phase==='moving'?'aim':G.phase};
+}
+
+const api={R,HOLE,PEG,R15,R10,R5,EDGE,VIEW,DECEL,DT,SPAN,ROUNDS,PER,MAXPULL,VMAX,speedOf,pullFor,PEGS,BASE,step,resolve,ringValue,score,shotPos,toDitch,startRound,freshMatch,fire,closeRound,finish,nextRoundState,runOut,snap};
+if(typeof module!=='undefined'&&module.exports)module.exports=api;else Object.assign(root,api);
+})(typeof globalThis!=='undefined'?globalThis:this);
