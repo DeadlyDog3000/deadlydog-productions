@@ -174,7 +174,7 @@ function closeRoom(r, why) {
 }
 function makeRoom(c) {
   if (rooms.size >= ROOMS) return c.k.say({ t: "no", why: "The server is full. Try again in a few minutes." });
-  const r = { code: newCode(), p: [c.id, ""], names: [c.name, ""], ips: [c.ip, ""], c: [c, null], G: RULES.freshMatch(1, 0, c.kind), rated: false, w: new Set(), over: false, slow: [0, 0], again: [false, false], grace: [null, null], gdue: [0, 0], timer: null, due: 0, result: null, made: Date.now() };
+  const r = { code: newCode(), p: [c.id, ""], names: [c.name, ""], ips: [c.ip, ""], c: [c, null], G: RULES.freshMatch(1, 0, c.kind, c.board), rated: false, w: new Set(), over: false, slow: [0, 0], again: [false, false], grace: [null, null], gdue: [0, 0], timer: null, due: 0, result: null, made: Date.now() };
   rooms.set(r.code, r); c.room = r; return r;
 }
 function seat(r, c) {
@@ -259,8 +259,8 @@ function friendMsg(c, m, said) {
     if (!e || !e.f.includes(m.id)) return no("You can only invite your friends.");
     if (!l) return no(nameOf(m.id) + " is not online.");
     if (l.room) return no(nameOf(m.id) + " is in a match.");
-    const now = Date.now(); if (c.inv && now - c.inv.at < 3000) return; c.inv = { to: m.id, mode: m.mode === "classic" ? "classic" : "rounds", at: now };
-    l.k.say({ t: "invite", from: { id: c.id, name: c.name, r: record(c.id).r }, mode: c.inv.mode, ms: INVITE_MS }); return k.say({ t: "invited", id: m.id, name: l.name, ms: INVITE_MS });
+    const now = Date.now(); if (c.inv && now - c.inv.at < 3000) return; c.inv = { to: m.id, mode: m.mode === "classic" ? "classic" : "rounds", board: m.board === "half" ? "half" : "quarter", at: now };
+    l.k.say({ t: "invite", from: { id: c.id, name: c.name, r: record(c.id).r }, mode: c.inv.mode, board: c.inv.board, ms: INVITE_MS }); return k.say({ t: "invited", id: m.id, name: l.name, ms: INVITE_MS });
   }
   if (m.t === "uninvite") { const v = c.inv; c.inv = null; const l = v && live.get(v.to); if (l) l.k.say({ t: "uninvite", id: c.id }); return; }
   if (m.t === "accept" || m.t === "decline") {
@@ -269,7 +269,7 @@ function friendMsg(c, m, said) {
     if (m.t === "decline") return l.k.say({ t: "declined", name: c.name });
     if (Date.now() - v.at > INVITE_MS || l.room || c.room) return no("That invitation is no longer open.");
     for (const x of [l, c]) { const q = queue.indexOf(x); if (q >= 0) queue.splice(q, 1); if (x.watch) { x.watch.w.delete(x); x.watch = null; } x.inv = null; met(x); }
-    l.kind = v.mode; const r = makeRoom(l); if (!r) return; r.friendly = true; seat(r, c); nudge(l.id); nudge(c.id);
+    l.kind = v.mode; l.board = v.board; const r = makeRoom(l); l.board = "quarter"; if (!r) return; r.friendly = true; seat(r, c); nudge(l.id); nudge(c.id);
   }
 }
 const FRIEND_T = new Set(["friends", "friend", "unfriend", "invite", "uninvite", "accept", "decline"]);
@@ -296,7 +296,7 @@ function serve(k, ip) {
     if (!c.id) return k.end();
     const r = c.room;
     if (m.t === "name") { const nm = clean(m.name, 16); if (nm) { c.name = nm; if (folk[c.id]) { folk[c.id].n = nm; fdirty = true; } if (players[c.id]) { players[c.id].name = nm; dirty = true; top.at = 0; } } return k.say({ t: "you", me: card(c.id, c.name), online: live.size }); }
-    if (m.t === "find") { if (r) return; if (c.watch) { c.watch.w.delete(c); c.watch = null; } c.kind = m.mode === "classic" ? "classic" : "rounds"; met(c); if (!queue.includes(c)) { c.since = Date.now(); queue.push(c); } k.say({ t: "queue", online: live.size }); return pair(); }
+    if (m.t === "find") { if (r) return; if (c.watch) { c.watch.w.delete(c); c.watch = null; } c.kind = m.mode === "classic" ? "classic" : "rounds"; c.board = "quarter"; met(c); if (!queue.includes(c)) { c.since = Date.now(); queue.push(c); } k.say({ t: "queue", online: live.size }); return pair(); }
     if (m.t === "watch") {
       if (r) return; const room = rooms.get(clean(m.code, 8).toUpperCase());
       if (!room || !room.p[1]) return k.say({ t: "no", why: "That match has ended." }); if (room.w.size >= 60) return k.say({ t: "no", why: "That match has too many people watching." });
@@ -313,13 +313,13 @@ function serve(k, ip) {
     }
     if (m.t === "shot") {
       if (r.over || !r.p[1] || G.phase !== "aim" || G.turn !== i) return;
-      const place = num(m.place, -RULES.SPAN, RULES.SPAN), ang = num(m.ang, -7, 7), v = num(m.v, 0, RULES.VMAX); if (place === null || ang === null || v === null) return;
+      const sp = RULES.spanOf(G), place = num(m.place, -sp, sp), ang = num(m.ang, -7, 7), v = num(m.v, 0, RULES.VMAX); if (place === null || ang === null || v === null) return;
       r.slow[i] = 0; RULES.fire(G, place, ang, v); RULES.runOut(G); RULES.finish(G, COLOURS); G.n++;
       return after(r, { t: "shot", by: i, place, ang, v, state: RULES.snap(G) });
     }
     if (m.t === "again") {
       if (!r.over || !r.c[0] || !r.c[1]) return; r.again[i] = true; if (!r.again[0] || !r.again[1]) return tell(r, { t: "again", seat: i });
-      r.G = RULES.freshMatch(G.match + 1, G.match % 2 === 1, G.mode); r.over = false; r.result = null; r.slow = [0, 0]; r.again = [false, false]; r.made = Date.now(); clock(r); return tellAll(r);
+      r.G = RULES.freshMatch(G.match + 1, G.match % 2 === 1, G.mode, G.board); r.over = false; r.result = null; r.slow = [0, 0]; r.again = [false, false]; r.made = Date.now(); clock(r); return tellAll(r);
     }
   };
   k.onend = () => { const id = c.id; if (id && live.get(id) === c) live.delete(id); if (c.inv) { const l = live.get(c.inv.to); if (l) l.k.say({ t: "uninvite", id }); } leave(c, true); if (id) nudge(id); };

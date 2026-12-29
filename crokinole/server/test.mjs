@@ -76,11 +76,12 @@ const bad=new WebSocket(URL_,{headers:{Origin:'https://evil.example'}});await ne
  Q.send({t:'friends',make:1});await Q.wait('friends');R2.send({t:'friend',id:qid});const fy=await Q.wait('fyes');const fl=await R2.wait('friends');ok(fy.name==='Rae'&&fl.list.length===1&&fl.list[0].id===qid&&fl.list[0].on,'a friend link makes two players friends');
  Z.send({t:'invite',id:qid});const fn=await Z.wait('fno');ok(/only invite your friends/.test(fn.why),'a stranger cannot invite');
  R2.send({t:'friend',id:'nope'});await R2.wait('fno');R2.send({t:'friend',id:rid});await R2.wait('fno');ok(true,'bad friend ids are refused');
- R2.send({t:'invite',id:qid,mode:'classic'});const iv=await Q.wait('invite');ok(iv.from.id===rid&&iv.mode==='classic','the invitation arrives');
+ R2.send({t:'invite',id:qid,mode:'classic',board:'half'});const iv=await Q.wait('invite');ok(iv.from.id===rid&&iv.mode==='classic'&&iv.board==='half','the invitation arrives, with its board');
  Q.send({t:'accept',id:rid});const mq=await Q.wait('match'),mr=await R2.wait('match');ok(mq.friendly&&!mq.rated&&mq.pal&&mr.seat===0&&mq.seat===1&&mr.state.mode==='classic','accepting starts an unrated match between friends');
+ R2.send({t:'shot',place:1.2,ang:-Math.PI/2,v:5});const ws=await Q.wait('shot');ok(mr.state.board==='half'&&ws.place===1.2&&ws.state.board==='half','the friends match is on the half board, and a shot from far along the line is taken');
  Z.send({t:'find'});await Z.wait('queue');Q.send({t:'leave'});await R2.wait('end');R2.send({t:'leave'});await sleep(200);
  // asking the player you just met needs their yes
- R2.send({t:'find'});const mz=await Z.wait('match');await R2.wait('match');Z.send({t:'friend',opp:1});await Z.wait('fsent');const ask=await R2.wait('fask');R2.got=R2.got.filter(m=>m.t!=='friends');R2.send({t:'friends'});const l1=await R2.wait('friends');
+ R2.send({t:'find'});const mz=await Z.wait('match');ok(mz.state.board==='quarter','quick play stays on the classic board');await R2.wait('match');Z.send({t:'friend',opp:1});await Z.wait('fsent');const ask=await R2.wait('fask');R2.got=R2.got.filter(m=>m.t!=='friends');R2.send({t:'friends'});const l1=await R2.wait('friends');
  ok(ask.name==='Zed'&&l1.asks.length===1&&l1.list.length===1,'adding an opponent sends a request');R2.send({t:'friend',id:zid});await Z.wait('fyes');await sleep(150);
  R2.got=R2.got.filter(m=>m.t!=='friends');R2.send({t:'unfriend',id:zid});const l2=await R2.wait('friends');ok(l2.list.length===1&&l2.asks.length===0,'a friend can be removed');Q.ws.close();R2.ws.close();Z.ws.close();await sleep(200);}
 console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);

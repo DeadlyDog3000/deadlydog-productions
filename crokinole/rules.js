@@ -3,12 +3,14 @@
 'use strict';
 // ---------- board, in inches ----------
 const R=0.625, HOLE=0.6875, PEG=0.19, R15=4, R10=8, R5=12, EDGE=13, VIEW=16.2;
-const DECEL=6.5, DT=1/200, SPAN=0.70, ROUNDS=4, TARGET=100, MAXROUNDS=40, PER=8, MAXPULL=7, VMAX=63;
+const DECEL=6.5, DT=1/200, SPAN=0.70, WIDE=1.5, ROUNDS=4, TARGET=100, MAXROUNDS=40, PER=8, MAXPULL=7, VMAX=63;
 // a soft start to the pull gives fine control over gentle shots
 function speedOf(l){return VMAX*Math.pow(l/MAXPULL,1.6)}
 function pullFor(v){return MAXPULL*Math.pow(Math.min(1,v/VMAX),1/1.6)}
 const PEGS=Array.from({length:8},(_,k)=>{const a=Math.PI/8+k*Math.PI/4;return [R15*Math.cos(a),R15*Math.sin(a)]});
 const BASE=[Math.PI/2,-Math.PI/2];           // player 0 sits at the bottom, player 1 at the top
+// two boards: 'quarter' (the classic, shoot from your quarter of the line) and 'half' (shoot from anywhere on your half)
+function spanOf(G){return G&&G.board==='half'?WIDE:SPAN}
 
 // ---------- physics (shared by the live game and the computer's trial shots) ----------
 // Each tick: every disc slides under steady friction, then contacts are settled. A fast disc can be well inside another
@@ -112,7 +114,7 @@ function shotPos(o,place){const a=BASE[o]+place;return [R5*Math.cos(a),R5*Math.s
 function toDitch(w,d){const a=Math.atan2(d.y,d.x);w.ditch.push({x:13.78*Math.cos(a),y:13.78*Math.sin(a),o:d.o})}
 function startRound(G){G.discs=[];G.ditch=[];G.tw=[0,0];G.left=[PER,PER];G.turn=G.first;G.place=0;G.phase='aim';G.ctx=null;G.note='';return G}
 // mode: 'rounds' (round winner takes 2 points, four rounds) or 'classic' (round winner scores the difference, first to 100)
-function freshMatch(match,first,mode){return startRound({mode:mode==='classic'?'classic':'rounds',round:1,pts:[0,0],hist:[],first:first?1:0,nid:1,n:0,match:match||1,note:'',msg:''})}
+function freshMatch(match,first,mode,board){return startRound({mode:mode==='classic'?'classic':'rounds',board:board==='half'?'half':'quarter',round:1,pts:[0,0],hist:[],first:first?1:0,nid:1,n:0,match:match||1,note:'',msg:''})}
 function fire(G,place,ang,speed){
   const s=G.turn,p=shotPos(s,place),id=G.nid++;
   G.ctx={s,id,opp:G.discs.some(d=>d.o!==s),hit:false,struck:[],s20:false,tw0:G.tw.slice()};
@@ -144,11 +146,11 @@ function finish(G,nm){
 function nextRoundState(G){G.round++;G.first=1-G.first;return startRound(G)}
 function runOut(G){let n=0;while(step(G)&&n++<8000);}
 function snap(G){
-  return {mode:G.mode==='classic'?'classic':'rounds',round:G.round,pts:G.pts.slice(),hist:G.hist.map(h=>h.slice()),first:G.first,nid:G.nid,n:G.n,match:G.match||1,note:G.note||'',
+  return {mode:G.mode==='classic'?'classic':'rounds',board:G.board==='half'?'half':'quarter',round:G.round,pts:G.pts.slice(),hist:G.hist.map(h=>h.slice()),first:G.first,nid:G.nid,n:G.n,match:G.match||1,note:G.note||'',
     discs:G.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0})),ditch:G.ditch.map(d=>({x:d.x,y:d.y,o:d.o})),
     tw:G.tw.slice(),left:G.left.slice(),turn:G.turn,place:0,phase:G.phase==='moving'?'aim':G.phase};
 }
 
-const api={R,HOLE,PEG,R15,R10,R5,EDGE,VIEW,DECEL,DT,SPAN,ROUNDS,TARGET,PER,MAXPULL,VMAX,speedOf,pullFor,PEGS,BASE,step,resolve,ringValue,score,shotPos,toDitch,startRound,freshMatch,fire,closeRound,finish,nextRoundState,runOut,snap};
+const api={R,HOLE,PEG,R15,R10,R5,EDGE,VIEW,DECEL,DT,SPAN,WIDE,spanOf,ROUNDS,TARGET,PER,MAXPULL,VMAX,speedOf,pullFor,PEGS,BASE,step,resolve,ringValue,score,shotPos,toDitch,startRound,freshMatch,fire,closeRound,finish,nextRoundState,runOut,snap};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else Object.assign(root,api);
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -354,6 +354,8 @@ footer span{margin-right:auto}
       <div class="as">Scoring<div class="row" id="scoring" style="flex:1"><button class="btn" type="button" data-sc="classic">First to 100</button><button class="btn" type="button" data-sc="rounds">4 rounds</button></div></div>
       <label class="as" for="nameIn">Playing as <input id="nameIn" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Player"></label>
       <p class="err" id="netErr" role="alert"></p>
+      <div class="as">Board<div class="row" id="boardPick" style="flex:1"><button class="btn" type="button" data-bd="quarter" title="The original: shoot from your quarter of the line. A bit harder.">Classic</button><button class="btn" type="button" data-bd="half" title="Shoot from anywhere on your half of the line">Half board</button></div></div>
+      <p class="as" id="boardNote" style="margin-top:-4px;font-size:.82rem"></p>
       <button class="big" type="button" id="friendBtn"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 28c.5-6 4-9 9-9s8.500 3 9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M26 9v10M21 14h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Play a Friend</b><span id="friendSub">Add friends and challenge them</span></div></button>
       <div id="friends" hidden>
         <div id="frAsks"></div>
@@ -426,10 +428,11 @@ footer span{margin-right:auto}
     <h3>Quick play against other people</h3>
     <p>Press Play Online. You are paired with a waiting player whose rating is close to yours, and the match starts at once. Ratings use the Elo system, the same one chess uses. Everyone starts at 100, winning takes points from your opponent, more if they were rated above you, and the Leaderboard button shows the top players. You can also watch any match that is being played right now.</p>
     <h3>How to shoot</h3>
-    <p>Drag your disc sideways to slide it along your quarter of the outer line; on a phone the two arrow buttons do the same. Then press anywhere on the board, pull back like a slingshot and let go. The further you pull, the harder the shot. It works with a mouse or a finger.</p>
+    <p>Drag your disc sideways to slide it along your part of the outer line; on a phone the two arrow buttons do the same. Then press anywhere on the board, pull back like a slingshot and let go. The further you pull, the harder the shot. It works with a mouse or a finger.</p>
     <h3>Crokinole rules</h3>
     <ul>
       <li>Players take turns, eight discs each a round. You pick the scoring in the menu: first to 100, or four rounds.</li>
+      <li>There are two boards. On the half board you shoot from anywhere on your half of the outer line. The classic board is the original: you shoot from your quarter only, which is a bit harder. You pick the board for matches against friends, the computer and two players; Play Online always uses the classic board.</li>
       <li>If none of your opponent's discs are on the board, shoot for the centre. Your disc stays wherever it stops.</li>
       <li>If your opponent has a disc on the board, your shot must strike one of their discs, directly or off one of your own. If it does not, your shot is taken off, along with any of your own discs it struck.</li>
       <li>A disc that drops into the centre hole is a 20 and is set aside for its owner. Only a slow disc drops; a fast one skips across.</li>
@@ -510,6 +513,7 @@ const $=id=>document.getElementById(id);
 let S={mode:'cpu',level:1,sound:true,scoring:'classic'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('crokinole.settings')||'{}'))}catch(e){}
 if(S.scoring!=='rounds')S.scoring='classic';
+if(S.board!=='half')S.board='quarter';
 if(S.mode==='puzzle')S.mode='cpu';
 function saveSettings(){try{localStorage.setItem('crokinole.settings',JSON.stringify(S))}catch(e){}}
 let G=null;
@@ -551,7 +555,7 @@ function turnLine(){
 }
 function newMatch(){
   clearTimeout(cpuTimer);cpuAim=null;aim=null;
-  G=freshMatch(((G&&G.match)||0)+1,0,S.scoring);G.msg=turnLine();ui();maybeCpu();
+  G=freshMatch(((G&&G.match)||0)+1,0,S.scoring,S.board);G.msg=turnLine();ui();maybeCpu();
 }
 function launch(ang,speed,remote){
   const place=G.place;
@@ -716,7 +720,7 @@ function trial(pl,a,v){
 }
 function cpuThink(){
   const cands=[],opp=G.discs.filter(d=>d.o===0);
-  for(const pl of [-.66,-.44,-.22,0,.22,.44,.66]){
+  for(const pl of G.board==='half'?[-1.44,-1.08,-.72,-.36,0,.36,.72,1.08,1.44]:[-.66,-.44,-.22,0,.22,.44,.66]){
     const [x,y]=shotPos(1,pl);
     if(opp.length){
       for(const t of opp){
@@ -815,8 +819,10 @@ function resize(){
   K=cv.width/(2*VIEW);PXIN=size/(2*VIEW);paintBoard();dirty=true;
 }
 function circle(c,x,y,r){c.beginPath();c.arc(x,y,r,0,Math.PI*2)}
+let bgHalf=false;
+function wantHalf(){return home&&S.mode!=='online'?S.board==='half':!!G&&G.board==='half'}   // at the menu the table shows the board you have picked
 function paintBoard(){
-  const c=bx,W=bg.width;
+  const c=bx,W=bg.width;bgHalf=wantHalf();
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,W);
   c.setTransform(K,0,0,K,W/2,W/2);
   // walnut rim
@@ -846,11 +852,12 @@ function paintBoard(){
   // scoring lines
   c.strokeStyle='#3b2414';c.lineWidth=.07;
   for(const r of [R5,R10,R15]){circle(c,0,0,r);c.stroke()}
-  for(let k=0;k<4;k++){const a=Math.PI/4+k*Math.PI/2;c.beginPath();c.moveTo(R10*Math.cos(a),R10*Math.sin(a));c.lineTo(R5*Math.cos(a),R5*Math.sin(a));c.stroke()}
+  // the classic board is quartered; the half board has one line across, so each player owns half the rim
+  for(let k=0;k<(bgHalf?2:4);k++){const a=bgHalf?k*Math.PI:Math.PI/4+k*Math.PI/2;c.beginPath();c.moveTo(R10*Math.cos(a),R10*Math.sin(a));c.lineTo(R5*Math.cos(a),R5*Math.sin(a));c.stroke()}
   // ring values, lettered on the two side quarters
   c.fillStyle='rgba(59,36,20,.5)';c.textAlign='center';c.textBaseline='middle';
   c.font='700 1.05px Figtree, "Segoe UI", Arial, sans-serif';
-  for(const sx of [-1,1]){c.fillText('5',sx*10,0.05);c.fillText('10',sx*6,0.05);c.fillText('15',sx*2.35,0.05)}
+  for(const sx of [-1,1]){c.fillText('5',sx*10,bgHalf?.95:.05);c.fillText('10',sx*6,0.05);c.fillText('15',sx*2.35,0.05)}
   // the 20 hole
   g=c.createRadialGradient(-.15,-.2,.1,0,0,HOLE);g.addColorStop(0,'#070403');g.addColorStop(1,'#2b180e');
   circle(c,0,0,HOLE);c.fillStyle=g;c.fill();c.lineWidth=.05;c.strokeStyle='rgba(40,20,8,.8)';c.stroke();
@@ -882,12 +889,13 @@ function arrow(x,y,ang,len,col){
 function pullOf(a){const dx=a.sx-a.x,dy=a.sy-a.y,l=Math.hypot(dx,dy)*PXIN/Math.max(PXIN,24);return {l:Math.min(l,MAXPULL),ang:Math.atan2(dy,dx)}}
 function draw(){
   const c=cx,W=cv.width;
+  if(bgHalf!==wantHalf())paintBoard();
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,W);c.drawImage(bg,0,0);
   c.setTransform(K,0,0,K,W/2,W/2);
   const aiming=G.phase==='aim',f=flip()?-1:1,turnA=f<0?Math.PI:0;
   if(aiming){
     c.strokeStyle='rgba(214,170,78,.95)';c.lineWidth=.17;c.lineCap='butt';
-    c.beginPath();c.arc(0,0,R5,BASE[G.turn]+turnA-Math.PI/4,BASE[G.turn]+turnA+Math.PI/4);c.stroke();
+    c.beginPath();{const hw=G.board==='half'?Math.PI/2-.03:Math.PI/4;c.arc(0,0,R5,BASE[G.turn]+turnA-hw,BASE[G.turn]+turnA+hw)}c.stroke();
   }
   for(const d of G.ditch)drawDisc(d.x*f,d.y*f,d.o,.96,.8,true);
   for(const d of G.discs)drawDisc(d.x*f,d.y*f,d.o);
@@ -948,6 +956,8 @@ function ui(){
   const classic=G.mode==='classic';
   $('round').textContent=classic?'Round '+G.round+', first to '+TARGET:'Round '+G.round+' of '+ROUNDS;
   for(const b of $('scoring').querySelectorAll('button'))b.classList.toggle('cur',b.dataset.sc===S.scoring);
+  for(const b of $('boardPick').querySelectorAll('button'))b.classList.toggle('cur',b.dataset.bd===S.board);
+  $('boardNote').textContent=(S.board==='half'?'Shoot from anywhere on your half of the line.':'The original: shoot from your quarter of the line. A bit harder.')+' For friends, the computer and two players.';
   for(const o of [0,1]){
     const el=cards[o];
     el.querySelector('.nm').textContent=O?dispName(o)+(o===O.seat?' (you)':''):nm[o];
@@ -1023,6 +1033,7 @@ function ui(){
 
 // ---------- input ----------
 function boardPt(e){const r=cv.getBoundingClientRect(),f=flip()?-1:1;return [f*((e.clientX-r.left)/r.width*2-1)*VIEW,f*((e.clientY-r.top)/r.height*2-1)*VIEW]}
+function clampPlace(a){const sp=spanOf(G);return Math.max(-sp,Math.min(sp,a))}
 function placeFrom(x,y){let a=Math.atan2(y,x)-BASE[G.turn];while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a}
 cv.addEventListener('pointerdown',e=>{
   wakeAudio();
@@ -1032,7 +1043,7 @@ cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(err){}
   const touch=e.pointerType==='touch';
   const near=Math.hypot(x-dx,y-dy)<(touch?3:1.6);
-  if(!near&&r>(touch?9.6:10.3)&&Math.abs(a)<0.95){sliding=true;G.place=Math.max(-SPAN,Math.min(SPAN,a))}
+  if(!near&&r>(touch?9.6:10.3)&&Math.abs(a)<spanOf(G)+.25){sliding=true;G.place=clampPlace(a)}
   else aim={sx:x,sy:y,x,y,grab:near?G.place-a:null};
   dirty=true;
 });
@@ -1045,7 +1056,7 @@ cv.addEventListener('pointermove',e=>{
     if(d>.45){const rr=Math.hypot(aim.sx,aim.sy)||1,rad=Math.abs(mx*aim.sx+my*aim.sy)/rr,tan=Math.abs(mx*aim.sy-my*aim.sx)/rr;
       if(tan>rad*1.3){sliding=true;slideOff=aim.grab;aim=null}else aim.grab=null}
   }
-  if(sliding)G.place=Math.max(-SPAN,Math.min(SPAN,placeFrom(x,y)+slideOff));
+  if(sliding)G.place=clampPlace(placeFrom(x,y)+slideOff);
   else if(aim){aim.x=x;aim.y=y}
   dirty=true;
 });
@@ -1059,7 +1070,7 @@ cv.addEventListener('pointerup',e=>release(e,false));
 cv.addEventListener('pointercancel',e=>release(e,true));
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 let nudgeT=0;
-function nudge(side){if(!canShoot())return;const dir=side*(G.turn===0?-1:1)*(flip()?-1:1);G.place=Math.max(-SPAN,Math.min(SPAN,G.place+dir*0.02));dirty=true}
+function nudge(side){if(!canShoot())return;const dir=side*(G.turn===0?-1:1)*(flip()?-1:1);G.place=clampPlace(G.place+dir*0.02);dirty=true}
 for(const [id,side] of [['nudgeL',-1],['nudgeR',1]]){
   const b=$(id),stop=()=>{clearInterval(nudgeT);nudgeT=0};
   b.addEventListener('pointerdown',e=>{e.preventDefault();stop();nudge(side);nudgeT=setInterval(()=>nudge(side),45)});
@@ -1073,7 +1084,7 @@ addEventListener('keydown',e=>{
   if(!canShoot()||e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     const dir=(e.key==='ArrowRight'?1:-1)*(G.turn===0?-1:1)*(flip()?-1:1);
-    G.place=Math.max(-SPAN,Math.min(SPAN,G.place+dir*0.03));dirty=true;e.preventDefault();
+    G.place=clampPlace(G.place+dir*0.03);dirty=true;e.preventDefault();
   }
 });
 function openSetup(){
@@ -1239,7 +1250,7 @@ function onNet(m){
   if(m.t==='shot'){
     O.pending=m.state;
     if(m.by!==O.seat&&G.phase==='aim'&&m.state.n===G.n+1&&G.left[G.turn]>0){
-      G.place=Math.max(-SPAN,Math.min(SPAN,+m.place||0));O.remote=true;launch(+m.ang||0,Math.max(0,Math.min(VMAX,+m.v||0)),true);O.pending=m.state;
+      G.place=clampPlace(+m.place||0);O.remote=true;launch(+m.ang||0,Math.max(0,Math.min(VMAX,+m.v||0)),true);O.pending=m.state;
     }else if(G.phase!=='moving')adopt(m.state);
     return;
   }
@@ -1293,12 +1304,12 @@ function drawFriends(){
     dot.className=f.on?'on':'';dot.title=f.on?'Online':'Offline';n.className='nm';n.textContent=f.name;r.textContent=Math.round(f.r);n.append(r);d.append(dot,n);
     const mine=F.inv&&F.inv.id===f.id;
     if(mine)d.append(btn('Cancel',()=>{netSend({t:'uninvite'});F.inv=null;toast();drawFriends()}));
-    else if(f.on&&!f.busy){const b=btn('Play',()=>{syncName();netSend({t:'invite',id:f.id,mode:S.scoring})},'btn main');b.disabled=!!F.inv||!!O;d.append(b)}
+    else if(f.on&&!f.busy){const b=btn('Play',()=>{syncName();netSend({t:'invite',id:f.id,mode:S.scoring,board:S.board})},'btn main');b.disabled=!!F.inv||!!O;d.append(b)}
     else{const st=document.createElement('span');st.className='st';st.textContent=f.busy?'In a match':'Offline';d.append(st)}
     const x=btn('Remove',()=>{if(x.dataset.sure){netSend({t:'unfriend',id:f.id})}else{x.dataset.sure='1';x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='Remove'},3000)}},'x');d.append(x);
     list.append(d);
   }
-  $('frNote').textContent=F.list.length||F.asks.length?'Play starts a match with the scoring picked above. Matches between friends are not rated.':'Send your friend link to someone: once they open it you are friends, and you can challenge each other whenever you are both here. You can also add an opponent after an online match.';
+  $('frNote').textContent=F.list.length||F.asks.length?'Play starts a match with the scoring and board picked above. Matches between friends are not rated.':'Send your friend link to someone: once they open it you are friends, and you can challenge each other whenever you are both here. You can also add an opponent after an online match.';
 }
 function friendNet(m){
   if(m.t==='friends'){
@@ -1317,7 +1328,7 @@ function friendNet(m){
   if(m.t==='uninvite'){if(F.from&&F.from.id===String(m.id)){F.from=null;toast()}return true}
   if(m.t==='invite'){
     const id=String(m.from&&m.from.id||'');F.from={id};
-    toast(nm+' invites you to a match, '+(m.mode==='classic'?'first to 100':'four rounds')+'.',[['Accept',()=>{syncName();F.from=null;toast();netSend({t:'accept',id})},true],['Decline',()=>{F.from=null;toast();netSend({t:'decline',id})}]],+m.ms||60000);
+    toast(nm+' invites you to a match, '+(m.mode==='classic'?'first to 100':'four rounds')+(m.board==='half'?', on the half board':', on the classic board')+'.',[['Accept',()=>{syncName();F.from=null;toast();netSend({t:'accept',id})},true],['Decline',()=>{F.from=null;toast();netSend({t:'decline',id})}]],+m.ms||60000);
     uiClick('press');return true;
   }
   return false;
@@ -1336,6 +1347,7 @@ try{const u=new URL(location.href),fid=u.searchParams.get('friend');if(fid){u.se
 if(S.fr||N.add){lineUp();drawFriends()}
 $('findBtn').onclick=()=>goOnline({t:'find',mode:S.scoring});
 for(const b of $('scoring').querySelectorAll('button'))b.onclick=()=>{S.scoring=b.dataset.sc;saveSettings();ui()};
+for(const b of $('boardPick').querySelectorAll('button'))b.onclick=()=>{S.board=b.dataset.bd;saveSettings();dirty=true;ui()};
 let resignArmed=0;
 $('leaveBtn').onclick=()=>{
   // resigning costs rating, so it takes a second press
