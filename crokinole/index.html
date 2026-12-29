@@ -959,7 +959,8 @@ function netConnect(){
   N.ws=ws;
   ws.onopen=()=>{
     if(N.ws!==ws)return;
-    N.ok=true;N.tries=0;N.lost=0;netSend({t:'hello',key:netKey(),name:S.name||''});
+    N.ok=true;N.tries=0;N.lost=0;let own=0;try{own=localStorage.getItem('dd-admin')==='1'?1:0}catch(e){}
+    netSend(own?{t:'hello',key:netKey(),name:S.name||'',own:1}:{t:'hello',key:netKey(),name:S.name||''});
     if(N.want){netSend(N.want);N.want=null}else if(N.queue)netSend({t:'find',mode:S.scoring});
     refreshMsg();ui();
   };

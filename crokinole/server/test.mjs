@@ -2,13 +2,13 @@
 const PORT=process.argv[2],URL_=`ws://127.0.0.1:${PORT}/crok/ws`;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 let fails=0;const ok=(c,what)=>{console.log((c?'ok   ':'FAIL ')+what);if(!c)fails++};
-function mk(name,key){
+function mk(name,key,own){
   const ws=new WebSocket(URL_,{headers:{Origin:'http://localhost:1'}}),c={ws,name,got:[],closed:false,waiters:[]};
   ws.onmessage=e=>{const m=JSON.parse(e.data);c.got.push(m);c.waiters=c.waiters.filter(w=>!w(m))};
   ws.onclose=()=>{c.closed=true};
   c.send=o=>ws.send(typeof o==='string'?o:JSON.stringify(o));
   c.wait=(t,ms=5000)=>new Promise((res,rej)=>{const i=c.got.findIndex(m=>m.t===t);if(i>=0)return res(c.got.splice(i,1)[0]);const to=setTimeout(()=>rej(new Error(name+' timed out waiting for '+t)),ms);c.waiters.push(m=>{if(m.t!==t)return false;clearTimeout(to);c.got.splice(c.got.indexOf(m),1);res(m);return true})});
-  c.open=new Promise(r=>{ws.onopen=()=>{c.send({t:'hello',key,name});r()}});
+  c.open=new Promise(r=>{ws.onopen=()=>{c.send(own?{t:'hello',key,name,own:1}:{t:'hello',key,name});r()}});
   return c;
 }
 const A=mk('Ann','k1'.repeat(15)),B=mk('Ben','k2'.repeat(15));await A.open;await B.open;
@@ -66,4 +66,8 @@ const bad=new WebSocket(URL_,{headers:{Origin:'https://evil.example'}});await ne
  for(let i=0;i<8;i++)X.send({t:'chat',text:'spam '+i});await X.wait('hush');await sleep(100);ok(Y.got.filter(m=>m.t==='chat').length===6,'chat is limited to six in twelve seconds');
  const no=await fetch(`http://127.0.0.1:${PORT}/crok/stats`),yes=await fetch(`http://127.0.0.1:${PORT}/crok/stats`,{headers:{Authorization:'Bearer '+'t'.repeat(32)}});
  const j=yes.ok?await yes.json():{},d=j.days?j.days.at(-1):{};ok(no.status===403&&yes.ok&&j.games.length>=1&&d.chat===7&&d.react===1&&d.m>=1&&j.recent.length>=1,'stats open only with the key, and count the day '+JSON.stringify(d));}
+// the studio's own browser plays, chats and finishes a match without moving the admin numbers
+{const st=async()=>{const j=await(await fetch(`http://127.0.0.1:${PORT}/crok/stats`,{headers:{Authorization:'Bearer '+'t'.repeat(32)}})).json();return JSON.stringify([j.days.at(-1),j.games.length,j.recent.length,j.online])};
+ const before=await st();const O=mk('Owner','ko'.repeat(15),1),P=mk('Pat','kp'.repeat(15),1);await O.open;await P.open;O.send({t:'find'});P.send({t:'find'});await O.wait('match');await P.wait('match');
+ O.send({t:'chat',text:'hello'});await P.wait('chat');const mid=await st();O.ws.close();P.ws.close();await sleep(2200);ok(before===mid&&mid===await st(),'the studio\'s own play is left out of the stats '+mid);}
 console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);

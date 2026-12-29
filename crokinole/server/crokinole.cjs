@@ -72,13 +72,23 @@ function day() {
   sdirty = true; return stats.days[d];
 }
 const bump = (k, n) => { day()[k] += n === undefined ? 1 : n; };
-function met(id) { const D = day(); if (!stats.ids.list.includes(id)) { stats.ids.list.push(id); D.p = stats.ids.list.length; } if (live.size > D.peak) D.peak = live.size; }
+// The admin numbers leave out the studio's own browsers (they say so in hello) and count one address as one person,
+// so the owner's play, and one person playing both sides, never show up as players or matches.
+const seenIp = { d: "", by: new Map() };      // today's addresses, in memory only
+const counted = () => { const ips = new Set(); for (const c of live.values()) if (!c.own) ips.add(c.ip); return ips.size; };
+const skipRoom = r => r.skip || (!SAMEIP && r.ips[0] === r.ips[1]);
+function met(c) {
+  if (c.own) return;
+  const D = day(); if (seenIp.d !== stats.ids.d) { seenIp.d = stats.ids.d; seenIp.by.clear(); }
+  const first = seenIp.by.get(c.ip); if (SAMEIP || !first || first === c.id) { if (!first) seenIp.by.set(c.ip, c.id); if (!stats.ids.list.includes(c.id)) { stats.ids.list.push(c.id); D.p = stats.ids.list.length; } }
+  const n = counted(); if (n > D.peak) D.peak = n;
+}
 function statsBody() {
-  const all = Object.values(players), played = all.filter(p => p.w + p.l + p.d > 0).sort((a, b) => b.r - a.r), now = Date.now(), gl = [];
-  for (const r of rooms.values()) if (r.p[1] && !r.over) gl.push({ names: r.names, ratings: r.p.map(id => record(id).r), mode: r.G.mode, round: r.G.round, pts: r.G.pts, watching: r.w.size, rated: r.rated, mins: Math.round((now - r.made) / 60000) });
+  const all = Object.values(players).filter(p => !p.own), played = all.filter(p => p.w + p.l + p.d > 0).sort((a, b) => b.r - a.r), now = Date.now(), gl = [];
+  for (const r of rooms.values()) if (r.p[1] && !r.over && !skipRoom(r)) gl.push({ names: r.names, ratings: r.p.map(id => record(id).r), mode: r.G.mode, round: r.G.round, pts: r.G.pts, watching: r.w.size, rated: r.rated, mins: Math.round((now - r.made) / 60000) });
   const ks = Object.keys(stats.days).sort().slice(-120);
-  return JSON.stringify({ at: now, since: stats.since, online: live.size, queue: queue.length, watching: [...rooms.values()].reduce((n, r) => n + r.w.size, 0), games: gl, rated: played.length,
-    seen7: all.filter(p => now - p.seen < 7 * 864e5).length, matches: played.reduce((n, p) => n + p.w + p.l + p.d, 0) / 2,
+  return JSON.stringify({ at: now, since: stats.since, online: counted(), queue: queue.filter(c => !c.own).length, watching: [...rooms.values()].reduce((n, r) => n + [...r.w].filter(c => !c.own).length, 0), games: gl, rated: played.length,
+    seen7: all.filter(p => now - p.seen < 7 * 864e5).length, matches: Object.values(stats.days).reduce((n, d) => n + d.m, 0),
     days: ks.map(d => Object.assign({ d }, stats.days[d])), recent: stats.recent.slice(-60).reverse(), top: played.slice(0, 20).map(p => ({ name: p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d, seen: p.seen })) });
 }
 let top = { at: 0, body: "" };
@@ -121,11 +131,11 @@ function finishMatch(r, winner, why, msg) {
     const a = record(r.p[0]), b = record(r.p[1]), ra = a.r, rb = b.r, sa = winner === 0 ? 1 : winner === 1 ? 0 : 0.5;
     a.r = Math.max(FLOOR, elo(ra, rb, sa, a.w + a.l + a.d)); b.r = Math.max(FLOOR, elo(rb, ra, 1 - sa, b.w + b.l + b.d));
     if (sa === 1) { a.w++; b.l++; } else if (sa === 0) { a.l++; b.w++; } else { a.d++; b.d++; }
-    a.name = r.names[0]; b.name = r.names[1]; a.seen = b.seen = Date.now(); players[r.p[0]] = a; players[r.p[1]] = b; dirty = true; top.at = 0;
+    a.name = r.names[0]; b.name = r.names[1]; if (r.c[0] && r.c[0].own) a.own = true; if (r.c[1] && r.c[1].own) b.own = true; a.seen = b.seen = Date.now(); players[r.p[0]] = a; players[r.p[1]] = b; dirty = true; top.at = 0;
     res.change = [[ra, a.r], [rb, b.r]];
   }
   r.result = res;
-  if (begun) {
+  if (begun && !skipRoom(r)) {
     const D = day(), secs = Math.round((Date.now() - r.made) / 1000); D.m++; if (res.rated) D.rated++; D[G.mode === "classic" ? "classic" : "rounds"]++; D.secs += secs;
     stats.recent.push({ at: Date.now(), names: r.names.slice(), pts: G.pts.slice(), mode: G.mode, rounds: G.hist.length, winner, why: why || "", rated: res.rated, change: res.change, secs }); if (stats.recent.length > 60) stats.recent.shift();
   }
@@ -145,7 +155,7 @@ function makeRoom(c) {
   rooms.set(r.code, r); c.room = r; return r;
 }
 function seat(r, c) {
-  r.p[1] = c.id; r.names[1] = c.name; r.ips[1] = c.ip; r.c[1] = c; c.room = r; r.rated = SAMEIP || r.ips[0] !== r.ips[1]; r.made = Date.now();
+  r.p[1] = c.id; r.names[1] = c.name; r.ips[1] = c.ip; r.c[1] = c; c.room = r; r.rated = SAMEIP || r.ips[0] !== r.ips[1]; r.skip = !!(r.c[0] && r.c[0].own) || !!c.own; r.made = Date.now();
   clock(r); tellAll(r);
 }
 // Quick play: two waiting players are paired once their ratings are close enough. The longer one of them has waited,
@@ -201,7 +211,8 @@ function serve(k, ip) {
       if (c.id || typeof m.key !== "string" || m.key.length < 20 || m.key.length > 80) return k.end();
       c.id = crypto.createHash("sha256").update("crokinole:" + m.key).digest("hex").slice(0, 24); c.name = clean(m.name, 16) || "Player " + (parseInt(c.id.slice(0, 4), 16) % 9000 + 1000);
       const old = live.get(c.id); if (old && old !== c) { old.id = ""; old.k.say({ t: "closed", why: "You opened the game somewhere else." }); old.k.end(); }
-      live.set(c.id, c); met(c.id); k.say({ t: "you", me: card(c.id, c.name), online: live.size }); rejoin(c); return;
+      c.own = m.own === 1; if (c.own && players[c.id] && !players[c.id].own) { players[c.id].own = true; dirty = true; }
+      live.set(c.id, c); met(c); k.say({ t: "you", me: card(c.id, c.name), online: live.size }); rejoin(c); return;
     }
     if (!c.id) return k.end();
     const r = c.room;
@@ -217,8 +228,8 @@ function serve(k, ip) {
     const i = r.c.indexOf(c), G = r.G; if (i < 0) return;
     if (m.t === "chat" || m.t === "react") {      // six in any twelve seconds, then they wait
       if (!r.p[1]) return; const now2 = Date.now(); said = said.filter(t => now2 - t < 12e3); if (said.length >= 6) return k.say({ t: "hush" }); said.push(now2);
-      if (m.t === "react") { const kk = m.k; if (!Number.isInteger(kk) || kk < 0 || kk >= REACTS) return; bump("react"); return tell(r, { t: "react", seat: i, k: kk }); }
-      const text = polite(clean(m.text, 120)); if (!text) return; bump("chat"); return tell(r, { t: "chat", seat: i, text });
+      if (m.t === "react") { const kk = m.k; if (!Number.isInteger(kk) || kk < 0 || kk >= REACTS) return; if (!skipRoom(r)) bump("react"); return tell(r, { t: "react", seat: i, k: kk }); }
+      const text = polite(clean(m.text, 120)); if (!text) return; if (!skipRoom(r)) bump("chat"); return tell(r, { t: "chat", seat: i, text });
     }
     if (m.t === "shot") {
       if (r.over || !r.p[1] || G.phase !== "aim" || G.turn !== i) return;
