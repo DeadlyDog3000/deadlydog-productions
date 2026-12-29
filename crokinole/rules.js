@@ -11,46 +11,76 @@ const PEGS=Array.from({length:8},(_,k)=>{const a=Math.PI/8+k*Math.PI/4;return [R
 const BASE=[Math.PI/2,-Math.PI/2];           // player 0 sits at the bottom, player 1 at the top
 
 // ---------- physics (shared by the live game and the computer's trial shots) ----------
+// Each tick: every disc slides under steady friction, then contacts are settled. A fast disc can be well inside another
+// (or a peg) by the time the overlap shows, so each hit is wound back to the instant of touching before it is bounced;
+// that keeps cut angles true at any speed. Discs rub a little as they collide, and a few passes settle crowded groups.
+const REST=0.94, RUB=0.02, PEGREST=0.8;
+function back(dx,dy,vx,vy,m){      // how long ago two centres dx,dy apart, closing at vx,vy, were exactly m apart
+  const a=vx*vx+vy*vy,b=dx*vx+dy*vy,c=dx*dx+dy*dy-m*m;
+  if(a<1e-9||b>=0||c>=0)return 0;
+  const t=(b+Math.sqrt(b*b-a*c))/a;
+  return t>0&&t<=DT*1.01?t:0;
+}
 function step(w,on){
   const ds=w.discs;let moving=false;
   for(const d of ds){
     if(d.vx||d.vy){
       const sp=Math.hypot(d.vx,d.vy),ns=sp-DECEL*DT;
-      if(ns<=0){d.vx=0;d.vy=0}
-      else{d.x+=d.vx*DT;d.y+=d.vy*DT;const k=ns/sp;d.vx*=k;d.vy*=k;moving=true}
+      if(ns<=0){const t=sp/DECEL/2;d.x+=d.vx*t;d.y+=d.vy*t;d.vx=0;d.vy=0}
+      else{const k=ns/sp,h=DT*(1+k)/2;d.x+=d.vx*h;d.y+=d.vy*h;d.vx*=k;d.vy*=k;moving=true}
     }
   }
-  for(const d of ds){
-    if(!(d.vx||d.vy))continue;
-    const r=Math.hypot(d.x,d.y),m=R+PEG;
-    if(r>R15-m&&r<R15+m)for(const p of PEGS){
-      const dx=d.x-p[0],dy=d.y-p[1],q=dx*dx+dy*dy;
-      if(q<m*m&&q>0){
-        const l=Math.sqrt(q),nx=dx/l,ny=dy/l;d.x=p[0]+nx*m;d.y=p[1]+ny*m;
-        const vn=d.vx*nx+d.vy*ny;
-        if(vn<0){d.vx-=1.8*vn*nx;d.vy-=1.8*vn*ny;if(on)on('peg',-vn)}
+  const c=w.ctx,m=R+PEG;
+  for(let pass=0;pass<3;pass++){
+    let touched=false;
+    for(const d of ds){
+      if(!(d.vx||d.vy))continue;
+      const r=Math.hypot(d.x,d.y);
+      if(r>R15-m&&r<R15+m)for(const p of PEGS){
+        let dx=d.x-p[0],dy=d.y-p[1];const q=dx*dx+dy*dy;
+        if(q<m*m&&q>0){
+          touched=true;
+          const t=back(dx,dy,d.vx,d.vy,m);
+          if(t){d.x-=d.vx*t;d.y-=d.vy*t;dx=d.x-p[0];dy=d.y-p[1]}
+          const l=Math.hypot(dx,dy),nx=dx/l,ny=dy/l;
+          if(!t){d.x=p[0]+nx*m;d.y=p[1]+ny*m}
+          const vn=d.vx*nx+d.vy*ny;
+          if(vn<0){d.vx-=(1+PEGREST)*vn*nx;d.vy-=(1+PEGREST)*vn*ny;if(on)on('peg',-vn)}
+          if(t){d.x+=d.vx*t;d.y+=d.vy*t}
+        }
       }
     }
-  }
-  const c=w.ctx;
-  for(let i=0;i<ds.length;i++){
-    const a=ds[i];
-    for(let j=i+1;j<ds.length;j++){
-      const b=ds[j];
-      if(!(a.vx||a.vy||b.vx||b.vy))continue;
-      const dx=b.x-a.x,dy=b.y-a.y,q=dx*dx+dy*dy;
-      if(q>=4*R*R||q===0)continue;
-      const l=Math.sqrt(q),nx=dx/l,ny=dy/l,o=(2*R-l)/2;
-      a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
-      const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
-      if(rv<0){const im=-0.97*rv;a.vx-=im*nx;a.vy-=im*ny;b.vx+=im*nx;b.vy+=im*ny;if(on)on('disc',-rv)}
-      if(a.o!==b.o)c.hit=true;
-      else if(a.o===c.s){
-        const other=a.id===c.id?b.id:b.id===c.id?a.id:null;
-        if(other!==null&&!c.struck.includes(other))c.struck.push(other);
+    for(let i=0;i<ds.length;i++){
+      const a=ds[i];
+      for(let j=i+1;j<ds.length;j++){
+        const b=ds[j];
+        if(!(a.vx||a.vy||b.vx||b.vy))continue;
+        let dx=b.x-a.x,dy=b.y-a.y;const q=dx*dx+dy*dy;
+        if(q>=4*R*R||q===0)continue;
+        touched=true;
+        const t=back(dx,dy,b.vx-a.vx,b.vy-a.vy,2*R);
+        if(t){a.x-=a.vx*t;a.y-=a.vy*t;b.x-=b.vx*t;b.y-=b.vy*t;dx=b.x-a.x;dy=b.y-a.y}
+        const l=Math.hypot(dx,dy),nx=dx/l,ny=dy/l;
+        if(!t){const o=(2*R-l)/2;a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o}
+        const rv=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;
+        if(rv<0){
+          const im=-(1+REST)/2*rv;a.vx-=im*nx;a.vy-=im*ny;b.vx+=im*nx;b.vy+=im*ny;
+          // the rims rub: a little of the sideways slip is shared out, never more than the grip of the hit allows
+          const tx=-ny,ty=nx,tv=(b.vx-a.vx)*tx+(b.vy-a.vy)*ty,jt=Math.max(-RUB*im,Math.min(RUB*im,-tv/2));
+          a.vx-=jt*tx;a.vy-=jt*ty;b.vx+=jt*tx;b.vy+=jt*ty;
+          if(on)on('disc',-rv);
+        }
+        if(t){a.x+=a.vx*t;a.y+=a.vy*t;b.x+=b.vx*t;b.y+=b.vy*t}
+        if(a.o!==b.o)c.hit=true;
+        else if(a.o===c.s){
+          const other=a.id===c.id?b.id:b.id===c.id?a.id:null;
+          if(other!==null&&!c.struck.includes(other))c.struck.push(other);
+        }
       }
     }
+    if(!touched)break;
   }
+  for(const d of ds)if(d.vx||d.vy)moving=true;
   let dead=false;
   for(const d of ds){
     const r=Math.hypot(d.x,d.y),sp=Math.hypot(d.vx,d.vy);

@@ -145,6 +145,48 @@ aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:1
 #liveList{display:flex;flex-direction:column;gap:6px}
 #liveList div{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--bg);border-radius:8px;padding:6px 6px 6px 12px;font-size:.92rem}
 #liveList .btn{padding:6px 12px}
+#friends{display:flex;flex-direction:column;gap:6px;background:var(--panel-2,rgba(255,255,255,.04));border:1px solid var(--line);border-radius:10px;padding:10px}
+#friends[hidden]{display:none}
+#friends .fr{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:8px;padding:6px 6px 6px 10px;font-size:.92rem}
+#friends .fr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#friends .fr .nm small{color:var(--dim);font-weight:500;margin-left:6px}
+#friends .fr i{width:9px;height:9px;border-radius:50%;background:#5c5650;flex:none}
+#friends .fr i.on{background:#3fbf6a}
+#friends .fr .st{color:var(--dim);font-size:.82rem}
+#friends .btn{padding:6px 11px;flex:none}
+#friends .x{background:none;border:0;color:var(--dim);cursor:pointer;padding:4px 6px;font-size:.82rem}
+#friends .x:hover{color:var(--text)}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,460px);background:#26221f;color:var(--text);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:.95rem}
+#toast[hidden]{display:none}
+#lgTabs{display:flex;gap:6px;margin:4px 0 14px}
+#lgTabs .btn{margin:0;flex:1;padding:8px 6px}
+#lgTabs .btn.cur{box-shadow:0 2px 0 rgba(0,0,0,.4), inset 0 0 0 2px var(--accent)}
+#lgStrip{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;margin:0 0 14px}
+#lgStrip button{background:none;border:0;padding:4px 0 6px;cursor:pointer;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--dim);font-size:.68rem;font-weight:600;border-bottom:3px solid transparent;border-radius:6px 6px 0 0}
+#lgStrip svg{width:34px;height:34px;transition:transform .15s}
+#lgStrip button.far svg{filter:grayscale(.75) brightness(.7)}
+#lgStrip button.cur{color:var(--text);border-bottom-color:var(--accent);background:rgba(255,255,255,.04)}
+#lgStrip button.cur svg{width:46px;height:46px}
+#lgStrip button.mine::after{content:"You";font-size:.6rem;color:var(--accent);font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+#lgHead{display:flex;align-items:center;gap:14px;background:var(--bg);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+#lgHead svg{width:64px;height:64px;flex:none}
+#lgHead h3{font-size:1.25rem;font-weight:800;margin:0;color:var(--text);text-transform:none;letter-spacing:0}
+#lgHead p{margin:2px 0 0;color:var(--dim);font-size:.9rem}
+#lgHead .ends{margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}
+#lgHead .ends small{display:block;color:var(--dim);font-weight:500;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
+#lgRows{display:flex;flex-direction:column;gap:4px}
+#lgRows .r{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:8px;padding:8px 12px}
+#lgRows .r.me{box-shadow:inset 0 0 0 2px var(--accent)}
+#lgRows .rk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:.86rem;background:rgba(255,255,255,.07);flex:none}
+#lgRows .r.up .rk{background:#2f9e57;color:#fff}
+#lgRows .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#lgRows .tp{display:flex;align-items:center;gap:6px;font-weight:800}
+#lgRows .tp svg{width:16px;height:16px}
+#lgRows .zone{display:flex;align-items:center;gap:8px;color:#3fbf6a;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin:2px 0}
+#lgRows .zone::before,#lgRows .zone::after{content:"";flex:1;height:2px;background:#2f9e57;border-radius:2px}
+#lgView[hidden],#eloView[hidden]{display:none}
+@media (max-width:480px){#lgStrip svg{width:26px;height:26px}#lgStrip button.cur svg{width:36px;height:36px}#lgStrip button{font-size:.58rem}#lgHead svg{width:48px;height:48px}}
+#toast .btn{padding:6px 12px}
 
 /* scoreboard */
 .round{font-size:.8rem;font-weight:700;margin:0;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
@@ -294,7 +336,7 @@ footer span{margin-right:auto}
   <a class="brand" href="./" aria-label="Crokinole Online, home"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#5a3622"/><circle cx="16" cy="16" r="12.4" fill="#e3bd82"/><circle cx="16" cy="16" r="8.2" fill="none" stroke="#3b2414" stroke-width="1"/><circle cx="16" cy="16" r="2.6" fill="#1a100a"/><circle cx="22.6" cy="11" r="3" fill="#c53c2e"/><circle cx="10.2" cy="20.6" r="3" fill="#1c1716"/></svg><h1>Crokinole <span>Online</span></h1></a>
   <nav aria-label="Main">
     <button type="button" id="navPlay">Play</button>
-    <button type="button" id="navLadder">Leaderboard</button>
+    <button type="button" id="navLadder">Leagues</button>
     <button type="button" id="navRules">Rules</button>
   </nav>
   <div class="tools">
@@ -312,6 +354,13 @@ footer span{margin-right:auto}
       <div class="as">Scoring<div class="row" id="scoring" style="flex:1"><button class="btn" type="button" data-sc="classic">First to 100</button><button class="btn" type="button" data-sc="rounds">4 rounds</button></div></div>
       <label class="as" for="nameIn">Playing as <input id="nameIn" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="Player"></label>
       <p class="err" id="netErr" role="alert"></p>
+      <button class="big" type="button" id="friendBtn"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M4 28c.5-6 4-9 9-9s8.500 3 9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M26 9v10M21 14h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Play a Friend</b><span id="friendSub">Add friends and challenge them</span></div></button>
+      <div id="friends" hidden>
+        <div id="frAsks"></div>
+        <div id="frList"></div>
+        <p id="frNote"></p>
+        <button class="btn" type="button" id="frLink">Copy my friend link</button>
+      </div>
       <button class="big" type="button" id="cpuBtn"><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="8" y="8" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.4"/><rect x="14" y="14" width="6" height="6" rx="1.500" fill="currentColor"/><path d="M13 3v5M21 3v5M13 26v5M21 26v5M3 13h5M3 21h5M26 13h5M26 21h5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Play the Computer</b><span id="cpuSub">Or pick a level below</span></div></button>
       <div class="row" id="setupLevels">
         <button class="btn" type="button" data-level="0">Easy</button>
@@ -320,8 +369,9 @@ footer span{margin-right:auto}
         <button class="btn" type="button" data-level="3">Expert</button>
       </div>
       <button class="big" type="button" id="setupTwo"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24" cy="13.500" r="4" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M3 28c.5-6 4-9 9-9s8.500 3 9 9M22 20.500c4.500-.5 8 2 8.500 7.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><div><b>Two Players</b><span>Take turns on this screen</span></div></button>
+      <button class="big" type="button" id="pzBtn"><svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="13" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="17" cy="17" r="2.600" fill="currentColor"/><circle cx="24" cy="24" r="3.400" fill="none" stroke="currentColor" stroke-width="2.400"/><path d="M21.500 21.500l-2.400-2.400" stroke="currentColor" stroke-width="2.400" stroke-linecap="round"/></svg><div><b>Daily Puzzle</b><span id="pzSub">One shot to solve, new every day</span></div></button>
       <div class="row">
-        <button class="btn" type="button" id="ladderBtn">Leaderboard</button>
+        <button class="btn" type="button" id="ladderBtn">Leagues</button>
         <button class="btn" type="button" id="rulesBtn">Rules</button>
       </div>
       <button class="btn" type="button" id="setupClose" hidden>Back to the game</button>
@@ -368,6 +418,7 @@ footer span{margin-right:auto}
   </section>
 </main>
 </div>
+<div id="toast" hidden role="status" aria-live="polite"></div>
 <section class="about">
   <div>
     <h2>Play crokinole online</h2>
@@ -396,6 +447,9 @@ footer span{margin-right:auto}
     <p><b>How do I play crokinole against other people online?</b><br>Press Play Online. The game pairs you with a waiting player whose rating is close to yours and the match starts at once.</p>
     <p><b>How do the Elo ratings work?</b><br>Ratings use the Elo system, the same one chess uses. Everyone starts at 100. When an online match ends, the winner takes points from the loser, more if the loser was rated higher. The Leaderboard button shows the top players.</p>
     <p><b>Can I watch other people play?</b><br>Yes. The menu lists the matches being played right now, and Watch opens one live.</p>
+    <p><b>What are the leagues?</b><br>There are seven: Wood, Bronze, Silver, Gold, Platinum, Diamond and Ruby. Everyone starts in Wood. A rated online win earns 10 trophies and a draw 3. Each week ends on Monday at 00:00 UTC, when the top three of every league move up one and anyone above Wood who won no trophies moves down one. Your Elo rating is separate and has its own list.</p>
+    <p><b>What is the daily puzzle?</b><br>Every day the game sets one new position with a goal, such as knocking your disc into the 20 off another disc. Everyone gets the same puzzle, you have three tries, and a new one arrives at midnight. Every puzzle has been checked to have an answer, and you can watch it once you are done.</p>
+    <p><b>Can I play against a friend?</b><br>Yes. Press Play a Friend and send your friend link to someone. Once they open it you are on each other's list, and either of you can press Play to invite the other whenever you are both on the page. You can also add an opponent as a friend after an online match. Matches between friends are not rated.</p>
     <p><b>Can I talk to my opponent?</b><br>Yes. An online match has a chat box and quick reactions under the scores. If you would rather play in peace, Turn chat off hides what the other player sends.</p>
     <p><b>Can I play crokinole by myself or with a friend on one screen?</b><br>Yes. You can play the computer at Easy, Medium, Hard or Expert, or pass and play with two people on the same screen. Those matches do not change your rating.</p>
     <p><b>What are the rules of crokinole?</b><br>Players take turns flicking eight discs each from the outer line. On an open board you shoot for the centre. If the other player has a disc in play you must strike it, or your shot is removed. A disc in the centre hole scores 20, and discs left in the rings score 15, 10 or 5 at the end of the round.</p>
@@ -430,10 +484,19 @@ footer span{margin-right:auto}
 </div>
 <div id="ladder" hidden>
   <div class="sheet" role="dialog" aria-labelledby="ladderTitle">
-    <h2 id="ladderTitle">Leaderboard</h2>
-    <p class="quiet">Ratings use the Elo system, the same one chess uses. Everyone starts at 100. Winning an online match takes points from your opponent, more if they were rated above you. Matches against the computer or on one screen do not count, and neither does a match between two players on the same network.</p>
-    <p id="ladderMe"></p>
-    <table id="board"></table>
+    <h2 id="ladderTitle">Leagues</h2>
+    <div id="lgTabs"><button class="btn" type="button" id="tabLg">This week</button><button class="btn" type="button" id="tabElo">Elo ratings</button></div>
+    <div id="lgView">
+      <div id="lgStrip"></div>
+      <div id="lgHead"></div>
+      <p id="ladderMe"></p>
+      <div id="lgRows"></div>
+      <p class="quiet">Win a rated online match for 10 trophies; a draw gives 3. Each week ends on Monday at 00:00 UTC: the top three of every league move up one, and anyone above Wood who won no trophies moves down one.</p>
+    </div>
+    <div id="eloView" hidden>
+      <p class="quiet">Ratings use the Elo system, the same one chess uses. Everyone starts at 100. Winning an online match takes points from your opponent, more if they were rated above you. Matches against the computer, on one screen or between friends do not count, and neither does a match between two players on the same network.</p>
+      <table id="board"></table>
+    </div>
     <p class="quiet" id="ladderNote"></p>
     <button class="btn main" id="ladderClose" type="button">Back to the board</button>
   </div>
@@ -447,20 +510,24 @@ const $=id=>document.getElementById(id);
 let S={mode:'cpu',level:1,sound:true,scoring:'classic'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('crokinole.settings')||'{}'))}catch(e){}
 if(S.scoring!=='rounds')S.scoring='classic';
+if(S.mode==='puzzle')S.mode='cpu';
 function saveSettings(){try{localStorage.setItem('crokinole.settings',JSON.stringify(S))}catch(e){}}
 let G=null;
 let slideOff=0,aim=null,sliding=false,cpuAim=null,cpuTimer=0,dirty=true,home=true;
 const fx=[];
 
-function names(){return S.mode==='cpu'?['You','Computer']:['Red','Black']}
+function names(){return S.mode==='cpu'?['You','Computer']:S.mode==='puzzle'?['You','Puzzle']:['Red','Black']}
 // online: O is the match this page is in, N is the line to the game server
 let O=null;
-const N={ws:null,ok:false,keep:false,queue:false,want:null,tries:0,online:0,me:null,key:'',since:0,lost:0};
+const N={ws:null,ok:false,keep:false,queue:false,want:null,tries:0,online:0,me:null,key:'',since:0,lost:0,add:''};
+// friends: the list from the server, who has asked, and any invitation going either way
+const F={list:[],asks:[],open:false,inv:null,from:null};
 function mmss(ms){const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
 function flip(){return !!(O&&O.seat===1)}
 function dispName(o){return (O&&O.names[o])||(o===0?'Red':'Black')}
 function canShoot(){
   if(home||!G||G.phase!=='aim'||isCpuTurn())return false;
+  if(S.mode==='puzzle')return !!P&&!P.done&&!P.demo;
   if(S.mode!=='online')return true;
   return !!O&&N.ok&&!O.result&&O.seat===G.turn&&!O.wait;
 }
@@ -488,11 +555,13 @@ function newMatch(){
 }
 function launch(ang,speed,remote){
   const place=G.place;
+  if(S.mode==='puzzle'&&P&&!P.demo)P.hit=pzShot(P.cfg,place,ang,speed);
   fire(G,place,ang,speed);G.msg='';knock('flick',10+speed*.6);
   if(O&&!remote)netSend({t:'shot',place,ang,v:speed});
   ui();
 }
 function settle(){
+  if(S.mode==='puzzle'&&P)return pzSettle();
   const res=finish(G,names());
   if(res.off.length)knock('off',40);
   if(G.phase==='aim'){G.msg=(G.note?G.note+' ':'')+turnLine();ui();maybeCpu()}
@@ -503,6 +572,135 @@ function nextRound(){
   if(G.phase==='matchEnd'){newMatch();return}
   if(G.phase!=='roundEnd')return;
   nextRoundState(G);G.msg=turnLine();ui();maybeCpu();
+}
+
+// ---------- leagues: seven of them, each with its own badge ----------
+const LEAGUES=['Wood','Bronze','Silver','Gold','Platinum','Diamond','Ruby'];
+const LG_ICON=[
+  // wood: the end of a log
+  '<circle cx="24" cy="24" r="20" fill="#5b3a22"/><circle cx="24" cy="24" r="16.500" fill="#c99a62"/><circle cx="24" cy="24" r="11.500" fill="none" stroke="#9a6d3d" stroke-width="1.600"/><circle cx="24" cy="24" r="6.500" fill="none" stroke="#9a6d3d" stroke-width="1.600"/><circle cx="24" cy="24" r="2" fill="#7a5230"/><path d="M24 24l10-9" stroke="#7a5230" stroke-width="1.600" stroke-linecap="round"/>',
+  // bronze: a medal on a ribbon
+  '<path d="M15 3h7l4 15h-7zM33 3h-7l-4 15h7z" fill="#8f2f28"/><circle cx="24" cy="29" r="15" fill="#8a4f24"/><circle cx="24" cy="29" r="11.500" fill="#d08a4e"/><path d="M24 21.500l2.300 4.700 5.200.7-3.800 3.600.9 5.100L24 33.200l-4.600 2.400.9-5.100-3.800-3.600 5.200-.7z" fill="#8a4f24"/>',
+  // silver: a shield
+  '<path d="M24 3l17 6v13c0 11-7 18.500-17 23C14 40.500 7 33 7 22V9z" fill="#77808c"/><path d="M24 7.500l13 4.600V22c0 8.800-5.300 15-13 18.800C16.300 37 11 30.800 11 22v-9.900z" fill="#d5dbe3"/><path d="M24 7.500V40.800C16.300 37 11 30.800 11 22v-9.900z" fill="#b3bbc6"/><path d="M17 22l5 5 9-10" fill="none" stroke="#5c6570" stroke-width="3.200" stroke-linecap="round" stroke-linejoin="round"/>',
+  // gold: a crown
+  '<path d="M6 16l9 9 9-15 9 15 9-9-4 22H10z" fill="#e6b93f"/><path d="M24 10l9 15 9-9-4 22H24z" fill="#c9952a"/><rect x="9" y="38" width="30" height="5" rx="2" fill="#9c6f17"/><circle cx="6" cy="15" r="3" fill="#f3d679"/><circle cx="24" cy="8" r="3.400" fill="#f3d679"/><circle cx="42" cy="15" r="3" fill="#f3d679"/><circle cx="24" cy="31" r="3" fill="#c53c2e"/>',
+  // platinum: a star on a hexagon
+  '<path d="M24 2l19 11v22L24 46 5 35V13z" fill="#3f8f8a"/><path d="M24 6.500l15 8.700v17.600L24 41.500 9 32.800V15.200z" fill="#8fe0d7"/><path d="M24 6.500V41.500L9 32.800V15.200z" fill="#6cc9c0"/><path d="M24 13l3.400 7 7.600 1.100-5.500 5.300 1.300 7.600L24 30.400 17.200 34l1.300-7.600-5.500-5.300 7.600-1.100z" fill="#fff"/>',
+  // diamond: a cut stone
+  '<path d="M13 6h22l10 12-21 26L3 18z" fill="#3b7fd0"/><path d="M13 6h22l-4 12H17z" fill="#bfe1ff"/><path d="M3 18h14L13 6zM45 18H31l4-12z" fill="#7cbcf5"/><path d="M17 18h14l-7 26z" fill="#8ccaff"/><path d="M3 18h14l7 26zM45 18H31l-7 26z" fill="#4f97e6"/>',
+  // ruby: an eight-sided stone with wings of flame
+  '<path d="M4 30c1-8 5-12 9-13-1 4 0 6 2 8zM44 30c-1-8-5-12-9-13 1 4 0 6-2 8z" fill="#ff9a3c"/><path d="M17 5h14l10 10v14L31 39H17L7 29V15z" fill="#9c1226"/><path d="M19 10h10l7 7v10l-7 7H19l-7-7V17z" fill="#ff5a66"/><path d="M19 10h10l-5 12zM36 17v10l-12-5zM29 34H19l5-12zM12 27V17l12 5z" fill="#ff8a93"/><path d="M19 10l5 12-12-5zM29 10l7 7-12 5zM36 27l-7 7-5-12zM19 34l-7-7 12-5z" fill="#e23347"/><path d="M20 43h8l-4 4z" fill="#ff9a3c"/>'
+];
+const lgSvg=k=>'<svg viewBox="0 0 48 48" aria-hidden="true">'+LG_ICON[k]+'</svg>';
+const TROPHY='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.500h8v3.500a4 4 0 0 1-8 0z" fill="#e6b93f"/><path d="M4 2.500H1.500c0 2.500 1 4 3 4.300M12 2.500h2.500c0 2.500-1 4-3 4.300" fill="none" stroke="#e6b93f" stroke-width="1.300"/><path d="M7 9h2v3H7zM4.500 12h7v2.500h-7z" fill="#c9952a"/></svg>';
+const lgOf=me=>me?Math.max(0,Math.min(LEAGUES.length-1,me.lg|0)):0;
+
+// ---------- the daily puzzle ----------
+// One puzzle a day, the same for everyone: the date seeds the layout, and a layout is only kept once a search of trial
+// shots finds an answer that still works when nudged a little, so every puzzle can be solved.
+const PZ_TRIES=3,PZ_ME=99;
+function pzRand(seed){let h=2166136261;for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}let a=h>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pzShot(cfg,pl,a,v){      // plays one shot on the puzzle and says whether it meets the goal
+  const w={discs:cfg.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0})),tw:[0,0],ditch:[],ctx:{s:0,id:PZ_ME,opp:cfg.discs.some(d=>d.o===1),hit:false,struck:[],s20:false}};
+  const [x,y]=shotPos(0,pl),holed=[];
+  w.discs.push({id:PZ_ME,o:0,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v});
+  let n=0;while(step(w,(k,d)=>{if(k==='hole')holed.push(d.id)})&&n++<6000);
+  const out=resolve(w);if(out.foul)return false;
+  if(cfg.kind==='sink')return holed.includes(1);
+  if(cfg.kind==='carom')return holed.includes(PZ_ME);
+  if(cfg.kind==='double')return holed.includes(1)&&holed.includes(PZ_ME);
+  return !w.discs.some(d=>d.o===1)&&w.discs.some(d=>d.id===PZ_ME);      // 'clear'
+}
+function pzSolve(cfg){
+  const hits=[];let tried=0;
+  for(let pi=-6;pi<=6;pi++){
+    const pl=pi*0.11,[x,y]=shotPos(0,pl);
+    for(const t of cfg.discs){
+      const dx=t.x-x,dy=t.y-y,dist=Math.hypot(dx,dy),a0=Math.atan2(dy,dx),wd=Math.asin(Math.min(1,2*R/dist));
+      for(let f=-0.9;f<=0.901;f+=0.15)for(const v of cfg.speeds){tried++;if(pzShot(cfg,pl,a0+f*wd,v))hits.push([pl,a0+f*wd,v])}
+    }
+  }
+  // an answer has to survive a small slip of the hand, or the puzzle is a coin toss
+  const firm=hits.filter(h=>pzShot(cfg,h[0],h[1]+0.004,h[2]*1.01)&&pzShot(cfg,h[0],h[1]-0.004,h[2]*0.99)&&pzShot(cfg,h[0]+0.01,h[1],h[2]));
+  return {tried,hits:hits.length,firm};
+}
+const PZ_KINDS={
+  sink:{goal:'Knock your red disc into the 20.',speeds:[14,17,20,24,28,33]},
+  carom:{goal:'Strike the black disc and drop your own disc into the 20.',speeds:[16,19,22,26,30,35]},
+  clear:{goal:'Knock both black discs off the board with one shot, and keep your disc on it.',speeds:[30,36,42,48,55]},
+  double:{goal:'Sink both: knock your red disc into the 20 and follow it in.',speeds:[16,19,22,25,28,32]}
+};
+function pzLayout(kind,rnd){
+  const at=(r,a)=>({x:r*Math.cos(a),y:r*Math.sin(a)}),ok=ds=>ds.every((d,i)=>PEGS.every(p=>Math.hypot(d.x-p[0],d.y-p[1])>R+PEG+0.25)&&ds.every((e,j)=>i===j||Math.hypot(d.x-e.x,d.y-e.y)>2*R+0.4));
+  for(let n=0;n<40;n++){
+    let ds;
+    if(kind==='sink'||kind==='double')ds=[Object.assign({id:1,o:0},at(1.5+rnd()*2.2,Math.PI/2+(rnd()-.5)*2.6))];
+    else if(kind==='carom')ds=[Object.assign({id:1,o:1},at(1.4+rnd()*3.6,Math.PI/2+(rnd()-.5)*3.4))];
+    else{const a=rnd()*Math.PI*2,r=5+rnd()*4.5,p=at(r,a),b=a+(rnd()<.5?-1:1)*(0.5+rnd()*1.3),q=at(5+rnd()*4.5,b);ds=[Object.assign({id:1,o:1},p),Object.assign({id:2,o:1},q)]}
+    if(kind==='sink'&&rnd()<.6)ds.push(Object.assign({id:3,o:0},at(4.8+rnd()*5,rnd()*Math.PI*2)));      // a bystander to steer round
+    if(ok(ds))return ds;
+  }
+  return null;
+}
+function pzMake(day){
+  const rnd=pzRand('crokinole '+day),kinds=['sink','carom','clear','sink','carom','double'];
+  for(let n=0;n<60;n++){
+    const kind=kinds[Math.floor(rnd()*kinds.length)],discs=pzLayout(kind,rnd);if(!discs)continue;
+    const cfg={day,kind,discs,goal:PZ_KINDS[kind].goal,speeds:PZ_KINDS[kind].speeds},s=pzSolve(cfg);
+    // kept when it can be solved firmly but most shots fail
+    if(s.firm.length>=1&&s.hits<=s.tried*0.06){const a=s.firm[Math.floor(s.firm.length/2)];cfg.answer=a;cfg.rate=s.hits/s.tried;cfg.n=n;delete cfg.speeds;return cfg}
+  }
+  return null;
+}
+
+let P=null;
+function pzDay(off){const d=new Date(Date.now()+(off||0)*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function pzStore(){let o={};try{o=JSON.parse(localStorage.getItem('crokinole.puzzle')||'{}')||{}}catch(e){}if(o.d!==pzDay()){o={d:pzDay(),tries:0,done:false,won:false,streak:o.lastWin===pzDay(-1)||o.lastWin===pzDay()?o.streak|0:0,lastWin:o.lastWin||''}}return o}
+function pzKeep(){if(!P)return;try{localStorage.setItem('crokinole.puzzle',JSON.stringify({d:P.cfg.day,tries:P.tries,done:P.done,won:P.won,streak:P.streak,lastWin:P.lastWin}))}catch(e){}}
+function pzSub(){
+  const o=pzStore(),n=new Date(),next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n,h=Math.floor(next/36e5),m=Math.floor(next%36e5/6e4);
+  const st=o.streak>1?' '+o.streak+' days in a row.':'';
+  $('pzSub').textContent=o.done?(o.won?'Solved today.':'Missed today.')+st+' Next puzzle in '+(h?h+' h ':'')+m+' min':o.tries?(PZ_TRIES-o.tries)+(PZ_TRIES-o.tries===1?' try':' tries')+' left today':'One shot to solve, new every day';
+}
+function pzReset(){
+  G=freshMatch(1,0,'rounds');G.discs=P.cfg.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0}));G.nid=PZ_ME;G.left=[1,0];G.turn=0;aim=null;sliding=false;
+  G.phase=P.done&&!P.demo?'puzzleEnd':'aim';G.msg=P.cfg.goal;
+}
+function openPuzzle(){
+  netLeave(true);clearTimeout(cpuTimer);cpuAim=null;
+  const day=pzDay();
+  if(!P||P.cfg.day!==day){const cfg=pzMake(day);if(!cfg){$('netErr').textContent='Today\'s puzzle could not be set up. Try again later.';return}const o=pzStore();P={cfg,tries:o.tries,done:o.done,won:o.won,streak:o.streak,lastWin:o.lastWin,demo:false,hit:false}}
+  P.demo=false;S.mode='puzzle';home=false;pzReset();ui();
+}
+function pzSettle(){
+  const out=resolve(G);if(out.off.length)knock('off',40);
+  if(P.demo){P.demo=false;G.phase='puzzleEnd';G.msg='That is one way to solve it.';ui();return}
+  P.tries++;
+  if(P.hit){P.done=true;P.won=true;P.streak=(P.lastWin===pzDay(-1)?P.streak:0)+1;P.lastWin=P.cfg.day}
+  else if(P.tries>=PZ_TRIES){P.done=true;P.streak=0}
+  pzKeep();pzSub();
+  if(P.done){G.phase='puzzleEnd';G.msg=P.won?'Solved.':'Out of tries.';knock('end',40);ui();return}
+  const left=PZ_TRIES-P.tries;G.phase='wait';G.msg='Not quite. '+left+(left===1?' try':' tries')+' left.';ui();
+  setTimeout(()=>{if(S.mode==='puzzle'&&P&&!P.done&&G.phase==='wait'){pzReset();ui()}},1500);
+}
+function pzDemo(){      // plays the stored answer
+  P.demo=true;pzReset();G.phase='wait';G.place=P.cfg.answer[0];G.msg='Watch the answer.';ui();
+  setTimeout(()=>{if(S.mode!=='puzzle'||!P||!P.demo||home)return;G.phase='aim';launch(P.cfg.answer[1],P.cfg.answer[2])},800);
+}
+function pzUi(){
+  const left=PZ_TRIES-P.tries;
+  $('round').textContent='Daily puzzle, '+(P.done?(P.won?'solved':'missed'):'try '+(P.tries+1)+' of '+PZ_TRIES);
+  let h='';for(let i=0;i<PZ_TRIES;i++)h+='<i'+(i<left?' class="in"':'')+'></i>';
+  const pips=cards[0].querySelector('.pips');pips.innerHTML=h;pips.setAttribute('aria-label',left+' tries left');
+  const card=$('card'),end=G.phase==='puzzleEnd'&&!home;card.hidden=!end;if(!end)return;
+  card.textContent='';
+  const box=document.createElement('div'),h2=document.createElement('h2'),pp=document.createElement('p');
+  h2.textContent=P.won?(P.tries===1?'Solved first try':'Solved in '+P.tries+' tries'):'Out of tries';
+  pp.textContent=(P.won&&P.streak>1?P.streak+' days in a row. ':'')+'A new puzzle is set every day. Come back tomorrow for the next one.';
+  box.append(h2,pp);card.append(box);
+  const b=document.createElement('button');b.className='btn main';b.type='button';b.textContent='Menu';b.onclick=openSetup;card.append(b);
+  const a=document.createElement('button');a.className='btn';a.type='button';a.textContent=P.won?'Watch the answer':'Show the answer';a.onclick=pzDemo;card.append(a);
 }
 
 // ---------- the computer ----------
@@ -745,14 +943,15 @@ $('chatForm').onsubmit=e=>{e.preventDefault();const t=$('chatIn').value.replace(
 }
 $('chatMute').onclick=()=>{S.chat=S.chat===false;saveSettings();uiClick('press');ui()};
 function ui(){
-  const nm=names();
+  const nm=names(),pzOn=S.mode==='puzzle'&&!!P;
+  cards[1].style.display=pzOn?'none':'';$('hist').style.display=pzOn?'none':'';
   const classic=G.mode==='classic';
   $('round').textContent=classic?'Round '+G.round+', first to '+TARGET:'Round '+G.round+' of '+ROUNDS;
   for(const b of $('scoring').querySelectorAll('button'))b.classList.toggle('cur',b.dataset.sc===S.scoring);
   for(const o of [0,1]){
     const el=cards[o];
     el.querySelector('.nm').textContent=O?dispName(o)+(o===O.seat?' (you)':''):nm[o];
-    el.querySelector('.rt').textContent=O&&O.names[o]&&O.ratings[o]?'Elo '+Math.round(O.ratings[o]):'';
+    el.querySelector('.rt').textContent=O&&O.names[o]&&O.ratings[o]?LEAGUES[Math.max(0,Math.min(6,O.leagues[o]|0))]+', Elo '+Math.round(O.ratings[o]):'';
     el.querySelector('.rd b').textContent=score(G,o);
     el.querySelector('.match b').textContent=G.pts[o];
     el.querySelector('.hole').textContent=G.tw[o]?(G.tw[o]===1?'One disc in the hole':G.tw[o]+' discs in the hole'):'';
@@ -789,7 +988,7 @@ function ui(){
       if(O&&O.result){
         const r=O.result,ch=r.change&&r.change[O.seat];
         if(r.why){title=r.winner===mine?'You win the match':cap(lab(r.winner))+' wins the match';line=r.why.replace(/^Red/,cap(lab(0))).replace(/^Black/,cap(lab(1))).replace(/^You (left|ran)/,'You $1').replace('You forfeits','You forfeit').replace('You loses','You lose')}
-        if(O.seat>=0)line+=ch?' Your Elo: '+ch[0]+' to '+ch[1]+' ('+(ch[1]>=ch[0]?'+':'')+(ch[1]-ch[0])+').':' This match was not rated'+(O.rated?' because it ended before it had properly begun.':' because both players are on the same network.');
+        if(O.seat>=0)line+=ch?' Your Elo: '+ch[0]+' to '+ch[1]+' ('+(ch[1]>=ch[0]?'+':'')+(ch[1]-ch[0])+').'+(r.tp&&r.tp[O.seat]?' +'+r.tp[O.seat]+' trophies.':''):' This match was not rated'+(O.rated?' because it ended before it had properly begun.':(O.friendly?'. Matches between friends are not rated.':' because both players are on the same network.'));
       }
     }
     card.textContent='';
@@ -801,6 +1000,7 @@ function ui(){
       else if(O&&O.seat<0){b.textContent='Stop watching';b.onclick=()=>{netLeave(false);openSetup()};card.append(box,b)}
       else if(gone){b.textContent='Menu';b.onclick=()=>{netLeave(false);openSetup()};card.append(box,b)}
       else{b.textContent=O.asked?'Waiting for them':O.oppAsked?'Accept the rematch':'Rematch';b.disabled=!!O.asked;b.onclick=nextRound;card.append(box,b)}
+      if(G.phase==='matchEnd'&&O&&O.seat>=0&&O.names[1]&&!O.pal){const f=document.createElement('button');f.className='btn';f.type='button';f.textContent=O.palAsked?'Friend request sent':'Add friend';f.disabled=!!O.palAsked;f.onclick=()=>{S.fr=true;saveSettings();O.palAsked=true;netSend({t:'friend',opp:1});ui()};card.append(f)}
     }else{
       b.textContent=G.phase==='roundEnd'?'Next round':'Play again';b.onclick=nextRound;
       card.append(box,b);
@@ -817,6 +1017,7 @@ function ui(){
   $('netChip').hidden=!on;$('netCode').textContent=O?(O.seat<0?'Watching':'Online'):N.queue?'Searching':'Online';
   $('leaveBtn').textContent=O&&O.seat<0?'Stop watching':O&&!O.result?(Date.now()-resignArmed<4000?'Press again to resign':'Resign'):'Leave';
   $('sound').textContent=S.sound?'Sound on':'Sound off';
+  if(pzOn)pzUi();
   dirty=true;
 }
 
@@ -878,7 +1079,7 @@ addEventListener('keydown',e=>{
 function openSetup(){
   for(const b of $('setupLevels').children)b.classList.toggle('cur',S.mode==='cpu'&&+b.dataset.level===S.level);
   $('setupTwo').classList.toggle('cur',S.mode==='two');
-  $('netErr').textContent='';$('nameIn').value=S.name||'';netNote();loadLive();
+  $('netErr').textContent='';$('nameIn').value=S.name||'';netNote();pzSub();loadLive();
   $('cpuSub').textContent='Starts on '+['Easy','Medium','Hard','Expert'][S.level]+', or pick a level below';
   clearTimeout(cpuTimer);cpuAim=null;aim=null;home=true;ui();
 }
@@ -888,6 +1089,7 @@ for(const b of $('setupLevels').children)b.onclick=()=>begin('cpu',+b.dataset.le
 $('setupTwo').onclick=()=>begin('two');
 $('setupClose').onclick=()=>{home=false;ui();maybeCpu()};
 $('cpuBtn').onclick=()=>begin('cpu',S.level);
+$('pzBtn').onclick=openPuzzle;setInterval(()=>{if(home&&!document.hidden)pzSub()},30000);
 $('rulesBtn').onclick=()=>{$('rules').hidden=false;$('rulesClose').focus()};
 $('rulesClose').onclick=()=>{$('rules').hidden=true};
 $('rules').addEventListener('click',e=>{if(e.target===$('rules'))$('rules').hidden=true});
@@ -961,6 +1163,8 @@ function netConnect(){
     if(N.ws!==ws)return;
     N.ok=true;N.tries=0;N.lost=0;let own=0;try{own=localStorage.getItem('dd-admin')==='1'?1:0}catch(e){}
     netSend(own?{t:'hello',key:netKey(),name:S.name||'',own:1}:{t:'hello',key:netKey(),name:S.name||''});
+    if(N.add){netSend({t:'friend',id:N.add});N.add=''}
+    if(S.fr)netSend({t:'friends'});
     if(N.want){netSend(N.want);N.want=null}else if(N.queue)netSend({t:'find',mode:S.scoring});
     refreshMsg();ui();
   };
@@ -1016,14 +1220,15 @@ function onNet(m){
   if(m.t==='queue'){N.queue=true;N.online=m.online||0;refreshMsg();ui();return}
   if(m.t==='no'){
     N.queue=false;const why=String(m.why||'That did not work.');
-    if(!O){S.mode='cpu';S.code='';N.keep=false;saveSettings();newMatch();openSetup();$('netErr').textContent=why}
+    if(!O){S.mode='cpu';S.code='';N.keep=!!S.fr;saveSettings();newMatch();openSetup();$('netErr').textContent=why}
     return;
   }
   if(m.t==='closed'){netLeave(false,String(m.why||''),true);return}
+  if(friendNet(m))return;
   if(m.t==='match'){
-    N.queue=false;
+    N.queue=false;N.keep=true;if(!O){clearTimeout(cpuTimer);cpuAim=null}F.inv=F.from=null;toast();
     const same=O&&O.code===m.code;if(!same)$('chatLog').textContent='';
-    O={code:String(m.code),seat:m.seat===1?1:m.seat===0?0:-1,names:[String(m.names[0]||''),String(m.names[1]||'')],ratings:[+m.ratings[0]||0,+m.ratings[1]||0],rated:!!m.rated,
+    O={code:String(m.code),seat:m.seat===1?1:m.seat===0?0:-1,names:[String(m.names[0]||''),String(m.names[1]||'')],ratings:[+m.ratings[0]||0,+m.ratings[1]||0],leagues:Array.isArray(m.leagues)?m.leagues:[0,0],rated:!!m.rated,friendly:!!m.friendly,pal:!!m.pal,palAsked:!!(O&&O.code===m.code&&O.palAsked),
       result:m.result||null,oppHere:m.seat<0||m.here[m.seat===1?0:1]!==false,oppGone:false,away:m.seat>=0&&Array.isArray(m.away)&&+m.away[1-m.seat]>0?Date.now()+(+m.away[1-m.seat]):0,due:Date.now()+(+m.left||0),pending:null,remote:false,wait:false,asked:false,oppAsked:false};
     S.mode='online';saveSettings();home=false;
     if(G.phase==='moving'&&same){O.pending=m.state;O.remote=true}else adopt(m.state);
@@ -1052,16 +1257,83 @@ function onNet(m){
 function netLeave(quiet,why,fromServer){
   const was=S.mode==='online';
   if(was&&!fromServer)netSend({t:'leave'});
-  N.keep=false;N.queue=false;N.want=null;O=null;
-  if(N.ws){const ws=N.ws;N.ws=null;N.ok=false;setTimeout(()=>{try{ws.close()}catch(e){}},200)}
+  const stay=!!S.fr&&!fromServer&&!!N.ws&&N.ok;      // with friends, the line stays up so invitations can arrive
+  N.keep=stay;N.queue=false;N.want=null;O=null;
+  if(N.ws&&!stay){const ws=N.ws;N.ws=null;N.ok=false;setTimeout(()=>{try{ws.close()}catch(e){}},200)}
   if(was){S.mode='cpu';S.code='';saveSettings()}
   if(quiet||!was)return;
   newMatch();if(why){G.msg=why;ui()}
 }
 function netNote(){
   const me=N.me||S.me;
-  $('netNote').textContent=me&&me.r&&(me.w+me.l+me.d>0)?'Your Elo is '+Math.round(me.r)+'.':'Everyone starts at 100 Elo.';
+  $('netNote').textContent=me&&me.r&&(me.w+me.l+me.d>0)?LEAGUES[lgOf(me)]+' league, '+(me.tp|0)+((me.tp|0)===1?' trophy':' trophies')+' this week. Elo '+Math.round(me.r)+'.':'Everyone starts in the Wood league at 100 Elo.';
 }
+// ---------- friends ----------
+let toastT=0;
+function toast(text,btns,ms){
+  const el=$('toast');clearTimeout(toastT);el.textContent='';
+  if(!text){el.hidden=true;return}
+  const sp=document.createElement('span');sp.textContent=text;el.append(sp);
+  for(const [label,fn,main] of btns||[]){const b=document.createElement('button');b.className='btn'+(main?' main':'');b.type='button';b.textContent=label;b.onclick=fn;el.append(b)}
+  el.hidden=false;if(ms!==0)toastT=setTimeout(()=>toast(),ms||4500);
+}
+function lineUp(){S.fr=true;saveSettings();if(!N.ws){N.keep=true;N.tries=0;netConnect()}else N.keep=true}
+function syncName(){const nm=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,16);if(nm!==(S.name||'')){S.name=nm;saveSettings();if(N.ok)netSend({t:'name',name:nm})}}
+function drawFriends(){
+  const on=F.list.filter(f=>f.on).length;
+  $('friendSub').textContent=F.asks.length?F.asks.length+(F.asks.length===1?' friend request':' friend requests'):F.list.length?(on?on+(on===1?' friend online':' friends online'):'None of your friends are online'):'Add friends and challenge them';
+  $('friends').hidden=!F.open;if(!F.open)return;
+  const row=(cls)=>{const d=document.createElement('div');d.className='fr';return d},btn=(t,fn,cls)=>{const b=document.createElement('button');b.type='button';b.className=cls||'btn';b.textContent=t;b.onclick=fn;return b};
+  const asks=$('frAsks'),list=$('frList');asks.textContent='';list.textContent='';
+  for(const a of F.asks){const d=row(),n=document.createElement('span');n.className='nm';n.textContent=a.name+' wants to be friends';
+    d.append(n,btn('Accept',()=>netSend({t:'friend',id:a.id}),'btn main'),btn('Ignore',()=>netSend({t:'unfriend',id:a.id}),'x'));asks.append(d)}
+  const sorted=F.list.slice().sort((a,b)=>(b.on-a.on)||a.name.localeCompare(b.name));
+  for(const f of sorted){
+    const d=row(),dot=document.createElement('i'),n=document.createElement('span'),r=document.createElement('small');
+    dot.className=f.on?'on':'';dot.title=f.on?'Online':'Offline';n.className='nm';n.textContent=f.name;r.textContent=Math.round(f.r);n.append(r);d.append(dot,n);
+    const mine=F.inv&&F.inv.id===f.id;
+    if(mine)d.append(btn('Cancel',()=>{netSend({t:'uninvite'});F.inv=null;toast();drawFriends()}));
+    else if(f.on&&!f.busy){const b=btn('Play',()=>{syncName();netSend({t:'invite',id:f.id,mode:S.scoring})},'btn main');b.disabled=!!F.inv||!!O;d.append(b)}
+    else{const st=document.createElement('span');st.className='st';st.textContent=f.busy?'In a match':'Offline';d.append(st)}
+    const x=btn('Remove',()=>{if(x.dataset.sure){netSend({t:'unfriend',id:f.id})}else{x.dataset.sure='1';x.textContent='Sure?';setTimeout(()=>{x.dataset.sure='';x.textContent='Remove'},3000)}},'x');d.append(x);
+    list.append(d);
+  }
+  $('frNote').textContent=F.list.length||F.asks.length?'Play starts a match with the scoring picked above. Matches between friends are not rated.':'Send your friend link to someone: once they open it you are friends, and you can challenge each other whenever you are both here. You can also add an opponent after an online match.';
+}
+function friendNet(m){
+  if(m.t==='friends'){
+    F.list=(Array.isArray(m.list)?m.list:[]).slice(0,80).map(f=>({id:String(f.id),name:String(f.name||'Player').slice(0,16),r:+f.r||0,on:!!f.on,busy:!!f.busy}));
+    F.asks=(Array.isArray(m.asks)?m.asks:[]).slice(0,40).map(f=>({id:String(f.id),name:String(f.name||'Player').slice(0,16)}));
+    if(O&&O.seat>=0&&!O.pal&&G.phase==='matchEnd')ui();
+    drawFriends();return true;
+  }
+  const nm=String(m.name||(m.from&&m.from.name)||'Player').slice(0,16);
+  if(m.t==='fyes'){if(O)O.pal=true;toast(nm+' is now your friend.');ui();return true}
+  if(m.t==='fask'){toast(nm+' wants to be friends.',[['Friends',()=>{toast();if(home){F.open=true;drawFriends()}},true]],9000);return true}
+  if(m.t==='fsent'){toast('Friend request sent to '+nm+'.');return true}
+  if(m.t==='fno'){toast(String(m.why||'That did not work.').slice(0,140));if(O){O.palAsked=false;ui()}return true}
+  if(m.t==='invited'){F.inv={id:String(m.id),name:nm};const ms=+m.ms||60000;toast('Waiting for '+nm+' to accept.',[['Cancel',()=>{netSend({t:'uninvite'});F.inv=null;toast();drawFriends()}]],ms);setTimeout(()=>{if(F.inv&&F.inv.id===String(m.id)){F.inv=null;drawFriends()}},ms);drawFriends();return true}
+  if(m.t==='declined'){F.inv=null;toast(nm+' cannot play right now.');drawFriends();return true}
+  if(m.t==='uninvite'){if(F.from&&F.from.id===String(m.id)){F.from=null;toast()}return true}
+  if(m.t==='invite'){
+    const id=String(m.from&&m.from.id||'');F.from={id};
+    toast(nm+' invites you to a match, '+(m.mode==='classic'?'first to 100':'four rounds')+'.',[['Accept',()=>{syncName();F.from=null;toast();netSend({t:'accept',id})},true],['Decline',()=>{F.from=null;toast();netSend({t:'decline',id})}]],+m.ms||60000);
+    uiClick('press');return true;
+  }
+  return false;
+}
+function friendLink(){const me=N.me||S.me;return me&&me.id?location.origin+location.pathname+'?friend='+me.id:''}
+$('friendBtn').onclick=()=>{F.open=!F.open;if(F.open){lineUp();if(N.ok)netSend({t:'friends'})}drawFriends()};
+$('frLink').onclick=async()=>{
+  lineUp();const url=friendLink();if(!url||!N.ok){toast('Connecting. Try again in a moment.');return}
+  netSend({t:'friends',make:1});
+  try{if(navigator.share&&matchMedia('(pointer:coarse)').matches){await navigator.share({title:'Crokinole Online',text:'Play crokinole with me',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Friend link copied. Send it to a friend.')}catch(e){prompt('Copy your friend link',url)}
+};
+setInterval(()=>{if(home&&S.fr&&N.ok&&!document.hidden)netSend({t:'friends'})},20000);
+// a friend link: ?friend=<their id> makes you friends as soon as the page is on the line
+try{const u=new URL(location.href),fid=u.searchParams.get('friend');if(fid){u.searchParams.delete('friend');history.replaceState(null,'',u.pathname+u.search+u.hash);if(/^[0-9a-f]{24}$/.test(fid)){N.add=fid;F.open=true}}}catch(e){}
+if(S.fr||N.add){lineUp();drawFriends()}
 $('findBtn').onclick=()=>goOnline({t:'find',mode:S.scoring});
 for(const b of $('scoring').querySelectorAll('button'))b.onclick=()=>{S.scoring=b.dataset.sc;saveSettings();ui()};
 let resignArmed=0;
@@ -1087,22 +1359,54 @@ async function loadLive(){
 }
 setInterval(()=>{if(home&&!document.hidden)loadLive()},15000);
 setInterval(()=>{if(G)tick()},250);
-async function openLadder(){
-  $('ladder').hidden=false;
+let lgShown=0,lgEnds=0;
+function lgLeft(){const ms=Math.max(0,lgEnds-Date.now()),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4);return d?d+' d '+h+' h':h?h+' h '+m+' min':m+' min'}
+async function showLeague(k){
+  lgShown=k;const me=N.me||S.me,mine=lgOf(me),strip=$('lgStrip'),head=$('lgHead'),rowsEl=$('lgRows');
+  strip.textContent='';
+  LEAGUES.forEach((nm,i)=>{const b=document.createElement('button');b.type='button';b.innerHTML=lgSvg(i);b.append(nm);b.className=(i===k?'cur ':'')+(i===mine?'mine ':'')+(i>mine?'far':'');b.setAttribute('aria-label',nm+' league');b.onclick=()=>showLeague(i);strip.append(b)});
+  head.innerHTML=lgSvg(k);const box=document.createElement('div'),h3=document.createElement('h3'),p=document.createElement('p'),en=document.createElement('div');
+  h3.textContent=LEAGUES[k]+' League';p.textContent=k<LEAGUES.length-1?'The top 3 move up to '+LEAGUES[k+1]+'.':'The top league. Hold your place.';en.className='ends';box.append(h3,p);head.append(box,en);
+  const lm=$('ladderMe');
+  lm.textContent=!me||!(me.w+me.l+me.d>0)?'You start in the Wood league. Win a rated online match to earn your first trophies.':(me.mv>0?'You moved up to '+LEAGUES[mine]+' last week. ':me.mv<0?'You dropped to '+LEAGUES[mine]+' last week. ':'')+'You are in the '+LEAGUES[mine]+' league with '+(me.tp|0)+((me.tp|0)===1?' trophy':' trophies')+' this week.';
+  rowsEl.textContent='Loading the league.';
+  try{
+    const res=await fetch(SERVER+'/crok/league?l='+k),data=await res.json();if(lgShown!==k)return;
+    lgEnds=Date.now()+(+data.ends||0);en.innerHTML='<small>Ends in</small>';en.append(lgLeft());
+    const rows=(Array.isArray(data.rows)?data.rows:[]).map(r=>({name:String(r.name||'Player').slice(0,16),tp:+r.tp||0,me:false})),up=+data.up||0;
+    let at=me?rows.findIndex(r=>r.name===me.name&&r.tp===(me.tp|0)):-1;
+    if(k===mine&&at<0){rows.push({name:(me&&me.name)||S.name||'You',tp:0});at=rows.length-1}
+    if(at>=0)rows[at].me=true;
+    rowsEl.textContent='';
+    if(!rows.length){rowsEl.textContent='Nobody in this league has won a trophy yet this week.';return}
+    rows.forEach((r,i)=>{
+      const d=document.createElement('div'),rk=document.createElement('span'),nm=document.createElement('span'),tp=document.createElement('span'),zone=i<up&&r.tp>0;
+      d.className='r'+(zone?' up':'')+(r.me?' me':'');rk.className='rk';rk.textContent=i+1;nm.className='nm';nm.textContent=r.name+(r.me?' (you)':'');tp.className='tp';tp.innerHTML=TROPHY;tp.append(r.tp);
+      d.append(rk,nm,tp);rowsEl.append(d);
+      if(up&&i===Math.min(up,rows.filter(x=>x.tp>0).length)-1){const z=document.createElement('div');z.className='zone';z.textContent='Moving up';rowsEl.append(z)}
+    });
+  }catch(e){if(lgShown===k)rowsEl.textContent='The league could not be loaded. Try again in a moment.'}
+}
+async function showElo(){
   const t=$('board'),note=$('ladderNote'),me=N.me||S.me;t.textContent='';
-  $('ladderMe').textContent=me&&(me.w+me.l+me.d>0)?'Your Elo: '+Math.round(me.r)+'. Won '+me.w+', lost '+me.l+', drawn '+me.d+'.':'Play an online match to get on the list.';
-  note.textContent='Loading the leaderboard.';
+  note.textContent='Loading the ratings.';
   try{
     const res=await fetch(SERVER+'/crok/top'),data=await res.json(),rows=Array.isArray(data.top)?data.top:[];
-    if(!rows.length){note.textContent='Nobody has finished an online match yet. The first result starts the leaderboard.';return}
+    if(!rows.length){note.textContent='Nobody has finished an online match yet. The first result starts the list.';return}
     const head=t.insertRow();for(const h of ['','Player','Elo','Won','Lost','Drawn']){const th=document.createElement('th');th.textContent=h;head.appendChild(th)}
     rows.forEach((r,i)=>{
       const tr=t.insertRow();if(me&&r.name===me.name&&r.r===me.r)tr.className='me';
       [i+1,String(r.name||'Player'),Math.round(+r.r||100),+r.w||0,+r.l||0,+r.d||0].forEach((v,j)=>{const td=tr.insertCell();td.textContent=v;if(j===1)td.style.textAlign='left'});
     });
     note.textContent=(+data.players||rows.length)+' rated players, '+(+data.online||0)+' online now.';
-  }catch(e){note.textContent='The leaderboard could not be loaded. Try again in a moment.'}
+  }catch(e){note.textContent='The ratings could not be loaded. Try again in a moment.'}
 }
+function ladderTab(elo){
+  $('lgView').hidden=elo;$('eloView').hidden=!elo;$('tabLg').classList.toggle('cur',!elo);$('tabElo').classList.toggle('cur',elo);$('ladderNote').textContent='';
+  if(elo)showElo();else showLeague(lgOf(N.me||S.me));
+}
+function openLadder(){$('ladder').hidden=false;ladderTab(false)}
+$('tabLg').onclick=()=>ladderTab(false);$('tabElo').onclick=()=>ladderTab(true);
 $('ladderBtn').onclick=openLadder;$('navLadder').onclick=openLadder;
 $('navRules').onclick=()=>$('rulesBtn').onclick();
 $('navPlay').onclick=()=>{if(S.mode==='online'&&O&&!O.result)return;if(S.mode==='online')netLeave(true);openSetup()};
