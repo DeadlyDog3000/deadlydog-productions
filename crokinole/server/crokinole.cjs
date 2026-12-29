@@ -2,6 +2,9 @@
 //   node crokinole.cjs      CROK_PORT (47840), CROK_HOST (127.0.0.1), CROK_DATA (./crok-data), CROK_SAMEIP=1 rates two players on one address (tests)
 // It keeps, per player: a scrambled form of the key their browser made, the name they typed, their rating and their win, loss and draw counts.
 // Internet addresses are held in memory only, to limit connections and to leave matches between two players on one address unrated.
+// Chat and reactions are passed on to the two players and anyone watching, and are never written down: only how many were sent each day.
+// For the studio's admin page it also keeps counts by day (matches, players, chat lines) and the results of the last 60 matches,
+// read at /crok/stats with the key in <data>/stats.key (no key file, no such page).
 "use strict";
 const http = require("node:http"), crypto = require("node:crypto"), fs = require("node:fs"), path = require("node:path");
 const RULES = require(fs.existsSync(path.join(__dirname, "rules.js")) ? "./rules.js" : "../rules.js");
@@ -50,11 +53,34 @@ try { players = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch {}
 let dirty = false;
 const save = () => { if (!dirty) return; dirty = false; try { fs.writeFileSync(FILE + ".tmp", JSON.stringify(players)); fs.renameSync(FILE + ".tmp", FILE); } catch (e) { console.error("save failed", e.message); dirty = true; } };
 setInterval(save, 5000).unref();
-for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { save(); process.exit(0); });
+for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { save(); saveStats(); process.exit(0); });
 const START = 100, FLOOR = 1; // everyone starts at 100 Elo; a rating never drops below 1
 const record = id => players[id] || { name: "", r: START, w: 0, l: 0, d: 0, seen: 0 };
 const card = (id, name) => { const p = record(id); return { id, name: name || p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d }; };
 const elo = (mine, theirs, score, games) => Math.round(mine + (games < 10 ? 48 : 32) * (score - 1 / (1 + Math.pow(10, (theirs - mine) / 400))));
+// ---------- counts for the studio's admin page: by UTC day, and the last matches' results ----------
+const SFILE = path.join(DATA, "stats.json"), KEYFILE = path.join(DATA, "stats.key");
+let stats = { since: "", days: {}, ids: { d: "", list: [] }, recent: [] };
+try { const j = JSON.parse(fs.readFileSync(SFILE, "utf8")); if (j && j.days) stats = Object.assign(stats, j); } catch {}
+let sdirty = false; const today = () => new Date().toISOString().slice(0, 10);
+const saveStats = () => { if (!sdirty) return; sdirty = false; try { fs.writeFileSync(SFILE + ".tmp", JSON.stringify(stats)); fs.renameSync(SFILE + ".tmp", SFILE); } catch (e) { console.error("stats save failed", e.message); } };
+setInterval(saveStats, 15000).unref();
+function day() {
+  const d = today(); if (!stats.since) stats.since = d;
+  if (stats.ids.d !== d) stats.ids = { d, list: [] };
+  if (!stats.days[d]) { stats.days[d] = { p: 0, m: 0, rated: 0, classic: 0, rounds: 0, chat: 0, react: 0, peak: 0, secs: 0 }; const ks = Object.keys(stats.days).sort(); while (ks.length > 400) delete stats.days[ks.shift()]; }
+  sdirty = true; return stats.days[d];
+}
+const bump = (k, n) => { day()[k] += n === undefined ? 1 : n; };
+function met(id) { const D = day(); if (!stats.ids.list.includes(id)) { stats.ids.list.push(id); D.p = stats.ids.list.length; } if (live.size > D.peak) D.peak = live.size; }
+function statsBody() {
+  const all = Object.values(players), played = all.filter(p => p.w + p.l + p.d > 0).sort((a, b) => b.r - a.r), now = Date.now(), gl = [];
+  for (const r of rooms.values()) if (r.p[1] && !r.over) gl.push({ names: r.names, ratings: r.p.map(id => record(id).r), mode: r.G.mode, round: r.G.round, pts: r.G.pts, watching: r.w.size, rated: r.rated, mins: Math.round((now - r.made) / 60000) });
+  const ks = Object.keys(stats.days).sort().slice(-120);
+  return JSON.stringify({ at: now, since: stats.since, online: live.size, queue: queue.length, watching: [...rooms.values()].reduce((n, r) => n + r.w.size, 0), games: gl, rated: played.length,
+    seen7: all.filter(p => now - p.seen < 7 * 864e5).length, matches: played.reduce((n, p) => n + p.w + p.l + p.d, 0) / 2,
+    days: ks.map(d => Object.assign({ d }, stats.days[d])), recent: stats.recent.slice(-60).reverse(), top: played.slice(0, 20).map(p => ({ name: p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d, seen: p.seen })) });
+}
 let top = { at: 0, body: "" };
 function topList() {
   const now = Date.now(); if (now - top.at < 5000) return top.body;
@@ -99,6 +125,10 @@ function finishMatch(r, winner, why, msg) {
     res.change = [[ra, a.r], [rb, b.r]];
   }
   r.result = res;
+  if (begun) {
+    const D = day(), secs = Math.round((Date.now() - r.made) / 1000); D.m++; if (res.rated) D.rated++; D[G.mode === "classic" ? "classic" : "rounds"]++; D.secs += secs;
+    stats.recent.push({ at: Date.now(), names: r.names.slice(), pts: G.pts.slice(), mode: G.mode, rounds: G.hist.length, winner, why: why || "", rated: res.rated, change: res.change, secs }); if (stats.recent.length > 60) stats.recent.shift();
+  }
   if (msg) tell(r, Object.assign(msg, { left: 0 }));
   const end = { t: "end", result: res, ratings: r.p.map(id => record(id).r), state: RULES.snap(G) };
   r.c.forEach(c => { if (c) { c.k.say(end); c.k.say({ t: "you", me: card(c.id, c.name), online: live.size }); } }); for (const c of r.w) c.k.say(end);
@@ -155,10 +185,14 @@ function rejoin(c) {
   for (const r of rooms.values()) { const i = r.p.indexOf(c.id); if (i < 0 || r.over && !r.c[1 - i]) continue; clearTimeout(r.grace[i]); r.grace[i] = null; r.c[i] = c; c.room = r; c.k.say(view(r, i)); tell(r, { t: "opp", here: true, seat: i }); return true; }
   return false;
 }
+// chat: a line of plain text to the other player (and anyone watching); the worst words are starred out
+const FOUL = /\b(n[i1]gg(?:er|a)s?|f[a4]gg?(?:ot)?s?|retard(?:ed|s)?|k[i1]kes?|sp[i1]cs?|ch[i1]nks?|tr[a4]nn(?:y|ies)|cunts?|wh[o0]res?|sluts?|rap(?:e|ed|ist)|kys|kill (?:yo)?ur ?self)\b/gi;
+const polite = t => t.replace(FOUL, w => "*".repeat(w.length));
+const REACTS = 12;
 const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null;
 
 function serve(k, ip) {
-  const c = { k, ip, id: "", name: "", room: null, watch: null, since: 0 }; let n = 0, from = Date.now();
+  const c = { k, ip, id: "", name: "", room: null, watch: null, since: 0 }; let n = 0, from = Date.now(), said = [];
   k.onmsg = text => {
     const now = Date.now(); if (now - from > 5000) { n = 0; from = now; } if (++n > 40) return k.end();
     let m; try { m = JSON.parse(text); } catch { return k.end(); } if (!m || typeof m !== "object") return k.end();
@@ -167,7 +201,7 @@ function serve(k, ip) {
       if (c.id || typeof m.key !== "string" || m.key.length < 20 || m.key.length > 80) return k.end();
       c.id = crypto.createHash("sha256").update("crokinole:" + m.key).digest("hex").slice(0, 24); c.name = clean(m.name, 16) || "Player " + (parseInt(c.id.slice(0, 4), 16) % 9000 + 1000);
       const old = live.get(c.id); if (old && old !== c) { old.id = ""; old.k.say({ t: "closed", why: "You opened the game somewhere else." }); old.k.end(); }
-      live.set(c.id, c); k.say({ t: "you", me: card(c.id, c.name), online: live.size }); rejoin(c); return;
+      live.set(c.id, c); met(c.id); k.say({ t: "you", me: card(c.id, c.name), online: live.size }); rejoin(c); return;
     }
     if (!c.id) return k.end();
     const r = c.room;
@@ -181,6 +215,11 @@ function serve(k, ip) {
     if (m.t === "leave") return leave(c, false);
     if (!r) return;
     const i = r.c.indexOf(c), G = r.G; if (i < 0) return;
+    if (m.t === "chat" || m.t === "react") {      // six in any twelve seconds, then they wait
+      if (!r.p[1]) return; const now2 = Date.now(); said = said.filter(t => now2 - t < 12e3); if (said.length >= 6) return k.say({ t: "hush" }); said.push(now2);
+      if (m.t === "react") { const kk = m.k; if (!Number.isInteger(kk) || kk < 0 || kk >= REACTS) return; bump("react"); return tell(r, { t: "react", seat: i, k: kk }); }
+      const text = polite(clean(m.text, 120)); if (!text) return; bump("chat"); return tell(r, { t: "chat", seat: i, text });
+    }
     if (m.t === "shot") {
       if (r.over || !r.p[1] || G.phase !== "aim" || G.turn !== i) return;
       const place = num(m.place, -RULES.SPAN, RULES.SPAN), ang = num(m.ang, -7, 7), v = num(m.v, 0, RULES.VMAX); if (place === null || ang === null || v === null) return;
@@ -200,6 +239,12 @@ const server = http.createServer((q, s) => {
   if (q.url === "/crok/ok") { s.writeHead(200, { "Content-Type": "text/plain" }); return s.end("ok"); }
   if (q.url === "/crok/games") { s.writeHead(200, Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors)); return s.end(games()); }
   if (q.url === "/crok/top") { s.writeHead(200, Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors)); return s.end(topList()); }
+  if (q.url === "/crok/stats") {      // the studio's admin panel only: it sends the key kept beside the ratings
+    let key = ""; try { key = fs.readFileSync(KEYFILE, "utf8").trim(); } catch {}
+    const got = crypto.createHash("sha256").update(String(q.headers.authorization || "")).digest(), want = crypto.createHash("sha256").update("Bearer " + key).digest();
+    if (key.length < 20 || !crypto.timingSafeEqual(got, want)) { s.writeHead(403); return s.end(); }
+    s.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" }); return s.end(statsBody());
+  }
   s.writeHead(404); s.end();
 });
 server.on("upgrade", (q, s) => {

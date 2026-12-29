@@ -254,6 +254,25 @@ body.locked .lock { display: grid; }
     <div class="card"><h2>Copy by copy</h2><p class="note">One row for each copy of the game, newest play first. The name is only a scrambled number: nothing says who it is.</p><div id="t83Rows" style="overflow-x:auto"></div></div>
   </section>
   </div>
+  <div class="pane" data-pane="crokinole" data-name="Crokinole">
+  <section class="tiles" id="ckTiles" aria-label="Crokinole Online's players"></section>
+  <section class="grid2">
+    <div class="card"><h2>Players per day</h2><p class="note">Different browsers that came online each day: to play, to queue or to watch. Days are UTC, the crokinole server's own.</p><div class="chart" id="cCkP"></div></div>
+    <div class="card"><h2>Matches per day</h2><p class="note">Online matches finished each day, rated or not. Matches against the computer or on one screen never reach the server.</p><div class="chart" id="cCkM"></div></div>
+  </section>
+  <section class="grid2">
+    <div class="card"><h2>Being played now</h2><p class="note">Every online match under way, as the server has it this minute.</p><div id="ckLive" style="overflow-x:auto"></div></div>
+    <div class="card"><h2>Top of the ladder</h2><p class="note">The twenty highest Elo ratings, with wins, losses and draws, and when each last finished a match.</p><div id="ckTop" style="overflow-x:auto"></div></div>
+  </section>
+  <section class="card" style="margin-bottom:16px">
+    <h2>Day by day</h2>
+    <p class="note">The last two weeks. Chat lines and reactions are only counted: what was said is never kept.</p><div id="ckDays" style="overflow-x:auto"></div>
+  </section>
+  <section class="card" style="margin-bottom:16px">
+    <h2>Latest matches</h2>
+    <p class="note">The last sixty online matches that properly began, newest first, with each player's Elo before and after.</p><div id="ckRecent" style="overflow-x:auto"></div>
+  </section>
+  </div>
   <div class="pane" data-pane="web" data-name="Website &amp; browser games">
   <div id="webWrap" style="display:none"><h3 class="sec">Visits to the website and the browser games</h3>
   <p class="note muted" style="margin:-4px 2px 12px;font-size:12.5px">Counted by your game server when a page opens. A person who comes back on the same day is counted once in "people". Your own visits aren't counted, and views that came from a page on this computer are taken off. <span class="dayStart"></span></p>
@@ -558,6 +577,36 @@ function pkStats(D) {
   const tn = $("tn-peacekeeper"); if (tn) tn.textContent = S.a1 ? S.a1 + " today" : "";
   return { S, sum };
 }
+// Crokinole Online: from the crokinole server's own counts (its days are UTC)
+function crokStats(D) {
+  const C = D.crokinole, el = $("ckTiles"), ids = ["cCkP", "cCkM"], boxes = ["ckLive", "ckTop", "ckDays", "ckRecent"];
+  if (!C || C.error) { el.style.display = "block"; el.innerHTML = `<div class="card muted">${!C ? "Not from this panel yet: restart the DeadlyDog Admin app." : C.error === "no key" ? "The panel has no key for the crokinole server's counts (~/.config/deadlydog/crok-stats.key)." : "Couldn't reach the crokinole server: " + esc(C.error)}</div>`; for (const id of ids) bars($(id), [], v => v, ""); for (const id of boxes) $(id).innerHTML = ""; return; }
+  el.style.display = "";
+  const days = C.days || [], td = new Date(C.at || Date.now()).toISOString().slice(0, 10), dd = n => new Date(Date.parse(td + "T12:00:00Z") - n * 864e5).toISOString().slice(0, 10);
+  const sum = (k, n) => days.reduce((t, x) => t + (x.d >= dd(n) ? x[k] || 0 : 0), 0), today = days.find(x => x.d === td) || {}, all = k => days.reduce((t, x) => t + (x[k] || 0), 0);
+  const tile = (icon, label, per, v, sub, title) => `<div class="tile" title="${esc(title)}"><div class="label"><i>${icon}</i>${label}<span class="per">${per}</span></div><div class="value">${v}</div><div class="sub">${sub}</div></div>`;
+  const sinceTxt = C.since ? new Date(C.since + "T12:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "";
+  el.innerHTML = [
+    tile("🟢", "Online", "now", num(C.online), `<b>${num((C.games || []).length)}</b> ${(C.games || []).length === 1 ? "match" : "matches"} · ${num(C.queue)} searching · ${num(C.watching)} watching`, "Browsers connected to the crokinole server this minute: playing, searching for an opponent, or watching."),
+    tile("📅", "Players", "today", num(today.p || 0), `<b>${num(sum("p", 6))}</b> player-days this week · most at once ${num(today.peak || 0)}`, "Different browsers that came online today (UTC). The week's number adds the days up, so somebody who came on three days counts three times."),
+    tile("🏆", "Rated players", "all time", num(C.rated), `${num(C.seen7)} finished a match this week`, "Players who have finished at least one rated match, and how many of every player on record finished a match in the last 7 days."),
+    tile("🎯", "Matches", "today", num(today.m || 0), `<b>${num(sum("m", 6))}</b> this week · ${num(all("m"))} since ${esc(sinceTxt)}`, "Online matches finished today, in the last 7 days, and since the server began counting. Rated matches all time: " + num(C.matches) + "."),
+    tile("⏱️", "Time in matches", "7 days", esc(hm(sum("secs", 6) / 60)), `${sum("m", 6) ? esc(hm(sum("secs", 6) / 60 / sum("m", 6))) : "–"} a match`, "From two players being paired to the match ending, added up over the last 7 days."),
+    tile("💬", "Chat", "7 days", num(sum("chat", 6)), `${num(sum("react", 6))} reactions`, "Chat lines and reactions sent in the last 7 days. Only counted: the words are never kept."),
+  ].join("");
+  const pts = key => days.slice(-60).map(x => [Date.parse(x.d + "T12:00:00"), key(x), x.d]);
+  const pad = a => { if (!a.length) return a; const out = []; for (let t = a[0][0]; t <= Date.parse(td + "T12:00:00") + 1; t += 864e5) { const k = new Date(t).toISOString().slice(0, 10), f = a.find(x => x[2] === k); out.push(f || [t, 0, k]); } return out; };
+  bars($("cCkP"), pad(pts(x => x.p || 0)), v => num(Math.round(v)), "Players", td);
+  bars($("cCkM"), pad(pts(x => x.m || 0)), v => num(Math.round(v)), "Matches", td);
+  const mode = m => m === "classic" ? "First to 100" : "4 rounds", none = (n, t) => `<tr><td class="muted" colspan="${n}">${t}</td></tr>`;
+  $("ckLive").innerHTML = `<table><thead><tr><th>Red</th><th>Black</th><th>Scoring</th><th class="n">Round</th><th class="n">Score</th><th class="n">Watching</th><th class="n">Going for</th></tr></thead><tbody>${(C.games || []).map(g => `<tr><td>${esc(g.names[0])} <span class="muted">${num(g.ratings[0])}</span></td><td>${esc(g.names[1])} <span class="muted">${num(g.ratings[1])}</span></td><td>${mode(g.mode)}${g.rated ? "" : ' <span class="muted">(unrated)</span>'}</td><td class="n">${num(g.round)}</td><td class="n">${num(g.pts[0])}–${num(g.pts[1])}</td><td class="n">${num(g.watching)}</td><td class="n">${esc(hm(g.mins))}</td></tr>`).join("") || none(7, "Nobody is playing online right now.")}</tbody></table>`;
+  $("ckTop").innerHTML = `<table><thead><tr><th>#</th><th>Player</th><th class="n">Elo</th><th class="n">Won</th><th class="n">Lost</th><th class="n">Drawn</th><th class="n">Last match</th></tr></thead><tbody>${(C.top || []).map((p, i) => `<tr><td class="muted">${i + 1}</td><td>${esc(p.name)}</td><td class="n"><b>${num(p.r)}</b></td><td class="n">${num(p.w)}</td><td class="n">${num(p.l)}</td><td class="n">${num(p.d)}</td><td class="n muted">${p.seen ? esc(ago(p.seen)) : "–"}</td></tr>`).join("") || none(7, "Nobody has finished a rated match yet.")}</tbody></table>`;
+  $("ckDays").innerHTML = `<table><thead><tr><th>Day</th><th class="n">Players</th><th class="n">Most at once</th><th class="n">Matches</th><th class="n">Rated</th><th class="n">First to 100</th><th class="n">4 rounds</th><th class="n">Time in matches</th><th class="n">Chat lines</th><th class="n">Reactions</th></tr></thead><tbody>${days.slice(-14).reverse().map(x => `<tr><td>${esc(new Date(x.d + "T12:00:00").toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }))}</td><td class="n">${num(x.p || 0)}</td><td class="n">${num(x.peak || 0)}</td><td class="n">${num(x.m || 0)}</td><td class="n">${num(x.rated || 0)}</td><td class="n">${num(x.classic || 0)}</td><td class="n">${num(x.rounds || 0)}</td><td class="n">${esc(hm((x.secs || 0) / 60))}</td><td class="n">${num(x.chat || 0)}</td><td class="n">${num(x.react || 0)}</td></tr>`).join("") || none(10, "No days counted yet.")}</tbody></table>`;
+  const elo = c => c ? `${num(c[0])} → ${num(c[1])} <span class="muted">(${c[1] >= c[0] ? "+" : ""}${c[1] - c[0]})</span>` : '<span class="muted">unrated</span>';
+  $("ckRecent").innerHTML = `<table><thead><tr><th>When</th><th>Red</th><th>Black</th><th>Scoring</th><th class="n">Score</th><th>How it ended</th><th class="n">Red's Elo</th><th class="n">Black's Elo</th><th class="n">Took</th></tr></thead><tbody>${(C.recent || []).map(m => { const w = i => m.winner === i ? "<b>" + esc(m.names[i]) + "</b>" : esc(m.names[i]);
+    return `<tr><td class="muted">${esc(ago(m.at))}</td><td>${w(0)}</td><td>${w(1)}</td><td>${mode(m.mode)}</td><td class="n">${num(m.pts[0])}–${num(m.pts[1])}</td><td>${m.why ? esc(m.why) : m.winner < 0 ? "Drawn" : "Played out, " + nn(m.rounds, "round")}</td><td class="n">${elo(m.change && m.change[0])}</td><td class="n">${elo(m.change && m.change[1])}</td><td class="n">${esc(hm(m.secs / 60))}</td></tr>`; }).join("") || none(9, "No matches yet.")}</tbody></table>`;
+  const tn = $("tn-crokinole"); if (tn) tn.textContent = C.online ? C.online + " online" : today.p ? today.p + " today" : "";
+}
 // 1683: opens and people from the website counts, time played from the play counts, and the apps' downloads
 // (an app says which computer it is on: "/app-mac", "/app-win", "/app-linux"; the first Mac apps said only "/app")
 const T83 = D => {
@@ -709,7 +758,7 @@ function render(D) {
   const mixRow = (o) => Object.entries(o || {}).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${num(v)}</td></tr>`).join("");
   $("mix").innerHTML = P && !P.error ? `<table><tbody><tr><th>Full game / demo</th><th class="n"></th></tr><tr><td>Full game</td><td class="n">${num(P.full)}</td></tr><tr><td>Demo</td><td class="n">${num(P.demo)}</td></tr><tr><th>Platform</th><th></th></tr>${mixRow(P.byPlatform) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}<tr><th>Version</th><th></th></tr>${mixRow(P.byVersion) || '<tr><td class="muted" colspan="2">None yet</td></tr>'}</tbody></table>` : `<div class="muted">${esc((P && P.error) || "")}</div>`;
   // Peacekeeper: its players (above), the war on the game server, its players over the week, and the beta's downloads
-  pkStats(D); try { townStats(D); } catch (e) { console.error(e); } allPlay(D);
+  pkStats(D); try { townStats(D); } catch (e) { console.error(e); } try { crokStats(D); } catch (e) { console.error(e); } allPlay(D);
   { const K = D.peacekeeper, el = $("pkNow");
     if (!K || K.error) el.innerHTML = `<div class="muted">${K ? "Couldn't reach Peacekeeper's server: " + esc(K.error) : "Not from this panel yet: restart the DeadlyDog Admin app."}</div>`;
     else { const F = K.fronts || [], d = t => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -740,8 +789,9 @@ function render(D) {
     ["Standards In Smoke", "Plays in the browser", [web7("smoke"), pl7("smoke"), rv("standards-in-smoke"), tv("Standards-In-Smoke")].filter(Boolean).join(" · ") || "No numbers yet"],
     ["1683", "Plays in the browser, and apps for Mac, Windows and Linux", [web7("1683"), pl7("1683")].filter(Boolean).join(" · ") || "No numbers yet"],
     ["Peacekeeper", "Desktop app (Mac, Windows, Linux) and the browser", (() => { const S = D.peacekeeper && D.peacekeeper.stats; return S && !S.error ? [nn(S.total, "player"), `${num(S.a30)} in the last 30 days`, `${hm(S.secs / 60)} played`, D.peacekeeper.online ? num(D.peacekeeper.online) + " in the war now" : ""].filter(Boolean).join(" · ") : "Play counts not reached yet"; })()],
+    ["Crokinole Online", "Plays in the browser, against the computer or online", (() => { const C = D.crokinole; if (!C || C.error) return "Counts not reached yet"; const t = new Date(C.at).toISOString().slice(0, 10), wk = k => (C.days || []).reduce((n, x) => n + (Date.parse(t) - Date.parse(x.d) < 7 * 864e5 ? x[k] || 0 : 0), 0); return [nn(C.rated, "rated player"), `${nn(wk("m"), "online match", "online matches")} in 7 days`, C.online ? num(C.online) + " online now" : ""].filter(Boolean).join(" · "); })()],
     ["The website", "deadlydog3000.github.io", [web7("site"), tv("deadlydog-productions")].filter(Boolean).join(" · ") || "No numbers yet"],
-  ].map(([n, k, v], i) => `<div class="game"><div class="ico">${["⚔️", "🌲", "🚩", "🪖", "🌐"][i]}</div><div><b>${esc(n)}</b><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div></div>`).join("")
+  ].map(([n, k, v], i) => `<div class="game"><div class="ico">${["⚔️", "🌲", "🚩", "🏘️", "🪖", "🎯", "🌐"][i]}</div><div><b>${esc(n)}</b><div class="k">${esc(k)}</div><div class="v">${esc(v)}</div></div></div>`).join("")
     + (P && !P.error && P.web ? "" : `<p class="note" style="margin:6px 0 0">Plays on the website can't be counted yet. The site is on GitHub Pages, which keeps no visitor numbers, and your game server only speaks plain http, which an https site isn't allowed to call. With https on the game server (a free certificate), every page and both browser games could count their visits here.</p>`);
 
   const W = P && !P.error && P.web;

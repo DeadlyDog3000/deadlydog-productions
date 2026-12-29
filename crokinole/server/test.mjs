@@ -19,6 +19,10 @@ ok(ma.seat===0&&mb.seat===1&&ma.rated===true,'two queued players are paired and 
 const P=[A,B];let st=ma.state,shots=0;
 B.send({t:'shot',place:0,ang:1,v:20});await sleep(150);ok(!B.got.some(m=>m.t==='shot'),'a shot out of turn is ignored');
 A.send({t:'shot',place:'x',ang:null,v:1e9});await sleep(150);ok(!A.got.some(m=>m.t==='shot'),'a malformed shot is ignored');
+A.send({t:'chat',text:'  hello <b>there</b>  you retard '});const ca=await A.wait('chat'),cb=await B.wait('chat');
+ok(ca.seat===0&&cb.text===ca.text&&!/[<>]/.test(cb.text)&&/hello bthere\/b you \*{6}$/.test(cb.text),'a chat line reaches both, cleaned: '+cb.text);
+B.send({t:'react',k:3});const ra=await A.wait('react');await B.wait('react');ok(ra.seat===1&&ra.k===3,'a reaction reaches the other player');
+B.send({t:'react',k:99.5});B.send({t:'chat',text:'   '});await sleep(80);ok(!A.got.some(m=>m.t==='react'||m.t==='chat'),'a bad reaction and an empty line are ignored');
 async function playOut(){
   for(;;){
     if(st.phase==='matchEnd')break;
@@ -58,4 +62,8 @@ const H=mk('<b>Hax</b>"\'','k4'.repeat(15));await H.open;const yh=await H.wait('
 H.send('not json');await sleep(300);ok(H.closed,'garbage closes the line');
 const F=mk('Flood','k5'.repeat(15));await F.open;for(let i=0;i<80;i++)try{F.send({t:'ping'})}catch(e){}await sleep(400);ok(F.closed,'a flood closes the line');
 const bad=new WebSocket(URL_,{headers:{Origin:'https://evil.example'}});await new Promise(r=>{bad.onclose=bad.onerror=r;bad.onopen=()=>{ok(false,'a foreign origin is refused');r()}});ok(true,'a foreign origin is refused');
+{const X=mk('Xan','k8'.repeat(15)),Y=mk('Yul','k9'.repeat(15));await X.open;await Y.open;X.send({t:'find'});Y.send({t:'find'});await X.wait('match');await Y.wait('match');
+ for(let i=0;i<8;i++)X.send({t:'chat',text:'spam '+i});await X.wait('hush');await sleep(100);ok(Y.got.filter(m=>m.t==='chat').length===6,'chat is limited to six in twelve seconds');
+ const no=await fetch(`http://127.0.0.1:${PORT}/crok/stats`),yes=await fetch(`http://127.0.0.1:${PORT}/crok/stats`,{headers:{Authorization:'Bearer '+'t'.repeat(32)}});
+ const j=yes.ok?await yes.json():{},d=j.days?j.days.at(-1):{};ok(no.status===403&&yes.ok&&j.games.length>=1&&d.chat===7&&d.react===1&&d.m>=1&&j.recent.length>=1,'stats open only with the key, and count the day '+JSON.stringify(d));}
 console.log(fails?fails+' FAILED':'ALL PASSED');process.exit(fails?1:0);

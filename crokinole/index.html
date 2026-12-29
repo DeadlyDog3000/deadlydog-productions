@@ -10,6 +10,10 @@
 <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <meta name="theme-color" content="#141211">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Crokinole">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DeadlyDog Productions">
 <meta property="og:title" content="Crokinole Online: play free in your browser">
@@ -71,6 +75,30 @@ nav button{background:none;border:0;border-radius:8px;padding:8px 12px;font-weig
 nav button:hover{color:var(--text);background:var(--panel)}
 .tools{margin-left:auto;display:flex;gap:8px;align-items:center}
 
+/* full screen, for phones and tablets: the board takes everything it can */
+#fsBtn{display:none;padding:6px 8px;line-height:0}
+@media (pointer:coarse){#fsBtn{display:inline-flex}}
+body.full{overflow:hidden}
+body.full .screen{position:fixed;inset:0;height:auto;min-height:0;z-index:20;background:var(--bg)}
+body.full .about,body.full .brand h1,body.full .how,body.full .hist,body.full .round,body.full #chatMute{display:none}
+body.full header{height:46px}
+body.full #fsBtn{color:var(--accent)}
+@media (max-width:900px){
+  body.full main{padding:8px 10px 10px;gap:8px}
+  body.full aside{padding:8px}
+  body.full #chatLog{display:none}
+  body.full #chat{padding:6px 8px}
+  body.full #status{min-height:0;font-size:.9rem;padding:6px 12px}
+}
+@media (orientation:landscape) and (max-height:600px){
+  body.full main{flex-direction:row;padding:8px 10px;gap:10px}
+  body.full aside{width:250px;flex:none;align-self:stretch;max-height:100%;overflow:auto;padding:8px}
+  body.full #scorebox{display:flex;flex-direction:column;gap:8px}
+  body.full #chatLog{display:none}
+  body.full #status{min-height:0;font-size:.88rem;padding:5px 12px}
+  body.full header{height:40px}
+}
+
 /* buttons */
 .btn{
   background:var(--raise);border:0;border-radius:8px;padding:8px 14px;font-weight:600;cursor:pointer;
@@ -122,6 +150,28 @@ aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:1
 .round{font-size:.8rem;font-weight:700;margin:0;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
 .pl{background:var(--raise);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 12px;align-items:center;box-shadow:inset 0 0 0 2px transparent}
 .pl>div{min-width:0}
+.pl{position:relative}
+.pop{position:absolute;right:10px;top:-12px;max-width:80%;background:#fff;color:#1c1a18;font-weight:700;font-size:.95rem;padding:5px 11px;border-radius:14px 14px 14px 3px;box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;pointer-events:none;z-index:3}
+.pop.big{font-size:1.5rem;padding:2px 10px}
+.pop.go{animation:pop 2.6s ease-out}
+@keyframes pop{0%{opacity:0;transform:translateY(8px) scale(.7)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+#chat{display:flex;flex-direction:column;gap:8px;background:var(--raise);border-radius:12px;padding:10px 12px;min-width:0}
+#chat[hidden],#chat [hidden]{display:none}
+#chatLog{max-height:118px;overflow-y:auto;font-size:.9rem;line-height:1.35;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere}
+#chatLog:empty::before{content:"Say hello, or send a reaction.";color:var(--dim)}
+#chatLog b{font-weight:700;margin-right:5px}
+#chatLog b.c0{color:var(--accent)}
+#chatLog b.c1{color:#b9b2ac}
+#chatLog .sys{color:var(--dim);font-style:italic}
+#reacts{display:flex;flex-wrap:wrap;gap:5px}
+#reacts button{background:var(--bg);border:0;border-radius:999px;padding:4px 10px;font-size:.84rem;font-weight:600;cursor:pointer;line-height:1.3}
+#reacts button.em{font-size:1.1rem;padding:2px 8px}
+#reacts button:hover{background:var(--line)}
+#chatForm{display:flex;gap:6px;margin:0}
+#chatIn{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:16px}
+#chatIn:focus{outline:2px solid var(--accent);outline-offset:-1px}
+#chatForm .btn{padding:6px 12px}
+#chatMute{align-self:flex-start;background:none;border:0;padding:0;color:var(--dim);font-size:.8rem;text-decoration:underline;cursor:pointer}
 .who{flex-wrap:wrap;row-gap:1px}
 .who .nm{flex:1;min-width:0}
 .rt{flex-basis:100%;padding-left:26px}
@@ -211,6 +261,10 @@ footer span{margin-right:auto}
   aside{width:auto;align-self:stretch;max-height:none;overflow:visible;padding:12px}
   #scorebox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
   .round,.how,.hist{display:none}
+  #chat{grid-column:1/-1;padding:8px 10px;gap:6px}
+  #chatLog{max-height:58px}
+  #reacts{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #reacts button{flex:none}
   .pl{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px;gap:4px 8px;min-width:0}
   .num.rd{display:none}
   #card{flex-direction:column;align-items:flex-start;gap:10px}
@@ -247,6 +301,7 @@ footer span{margin-right:auto}
     <span id="netChip" hidden><span id="netCode"></span><button class="btn" id="leaveBtn" type="button">Leave</button></span>
     <button class="btn" id="newBtn" type="button" hidden>Menu</button>
     <button class="btn quiet" id="sound" type="button">Sound on</button>
+    <button class="btn quiet" id="fsBtn" type="button" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 8V3h5M12 3h5v5M17 12v5h-5M8 17H3v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
 </header>
 <main>
@@ -290,6 +345,12 @@ footer span{margin-right:auto}
       <div class="num match"><b>0</b><small>match</small></div>
       <div class="clk" hidden><i><b></b></i><span></span></div>
       <div class="hole"></div>
+    </div>
+    <div id="chat" hidden>
+      <div id="chatLog" aria-live="polite" aria-label="Chat"></div>
+      <div id="reacts" aria-label="Reactions"></div>
+      <form id="chatForm"><input id="chatIn" maxlength="120" placeholder="Say something" autocomplete="off" enterkeyhint="send" aria-label="Message to your opponent"><button class="btn" type="submit">Send</button></form>
+      <button id="chatMute" type="button">Turn chat off</button>
     </div>
     <table class="hist" id="hist"></table>
     <p class="how">Drag your disc sideways to move it along the bright arc, or use the arrow keys. Then pull back anywhere on the board and let go: the disc flies opposite to your pull, harder the further you pull.</p>
@@ -335,6 +396,7 @@ footer span{margin-right:auto}
     <p><b>How do I play crokinole against other people online?</b><br>Press Play Online. The game pairs you with a waiting player whose rating is close to yours and the match starts at once.</p>
     <p><b>How do the Elo ratings work?</b><br>Ratings use the Elo system, the same one chess uses. Everyone starts at 100. When an online match ends, the winner takes points from the loser, more if the loser was rated higher. The Leaderboard button shows the top players.</p>
     <p><b>Can I watch other people play?</b><br>Yes. The menu lists the matches being played right now, and Watch opens one live.</p>
+    <p><b>Can I talk to my opponent?</b><br>Yes. An online match has a chat box and quick reactions under the scores. If you would rather play in peace, Turn chat off hides what the other player sends.</p>
     <p><b>Can I play crokinole by myself or with a friend on one screen?</b><br>Yes. You can play the computer at Easy, Medium, Hard or Expert, or pass and play with two people on the same screen. Those matches do not change your rating.</p>
     <p><b>What are the rules of crokinole?</b><br>Players take turns flicking eight discs each from the outer line. On an open board you shoot for the centre. If the other player has a disc in play you must strike it, or your shot is removed. A disc in the centre hole scores 20, and discs left in the rings score 15, 10 or 5 at the end of the round.</p>
     <footer>
@@ -657,6 +719,31 @@ function draw(){
 
 // ---------- page furniture ----------
 const cards=[$('pl0'),$('pl1')];
+// chat and reactions: to the other player online, and seen by anyone watching
+const REACTS=['\u{1F44D}','\u{1F44F}','\u{1F62E}','\u{1F602}','\u{1F62C}','\u{1F525}','Nice shot!','Good game','Good luck','Oops','Thanks','Sorry'];
+for(const el of cards){const p=document.createElement('div');p.className='pop';p.setAttribute('aria-hidden','true');el.appendChild(p)}
+REACTS.forEach((t,k)=>{const b=document.createElement('button');b.type='button';b.textContent=t;if(k<6)b.className='em';b.onclick=()=>{uiClick('press');netSend({t:'react',k})};$('reacts').appendChild(b)});
+function chatLine(seat,text){
+  const log=$('chatLog'),d=document.createElement('div');
+  if(seat<0){d.className='sys';d.textContent=text}
+  else{const b=document.createElement('b');b.className='c'+seat;b.textContent=O&&seat===O.seat?'You':dispName(seat);d.append(b,text)}
+  log.appendChild(d);while(log.children.length>40)log.firstChild.remove();log.scrollTop=log.scrollHeight;
+}
+function pop(seat,text,big){const el=cards[seat].querySelector('.pop');el.textContent=text;el.classList.toggle('big',!!big);el.classList.remove('go');void el.offsetWidth;el.classList.add('go')}
+$('chatForm').onsubmit=e=>{e.preventDefault();const t=$('chatIn').value.replace(/\s+/g,' ').trim().slice(0,120);if(!t||!O)return;uiClick('press');netSend({t:'chat',text:t});$('chatIn').value=''};
+// full screen: the browser's own where it has one (Android, iPad), and the page's own layout everywhere (iPhone)
+{const de=document.documentElement,inFs=()=>document.fullscreenElement||document.webkitFullscreenElement;
+  const set=on=>{document.body.classList.toggle('full',on);$('fsBtn').setAttribute('aria-label',on?'Leave full screen':'Full screen');$('fsBtn').title=on?'Leave full screen':'Full screen';if(on)scrollTo(0,0);resize()};
+  $('fsBtn').onclick=()=>{
+    uiClick('press');const on=!document.body.classList.contains('full');set(on);
+    try{
+      if(on){const rq=de.requestFullscreen||de.webkitRequestFullscreen;if(rq){const p=rq.call(de,{navigationUI:'hide'});if(p&&p.catch)p.catch(()=>{})}}
+      else if(inFs()){const ex=document.exitFullscreen||document.webkitExitFullscreen;if(ex){const p=ex.call(document);if(p&&p.catch)p.catch(()=>{})}}
+    }catch(e){}
+  };
+  for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>{if(!inFs()&&document.body.classList.contains('full'))set(false)});
+}
+$('chatMute').onclick=()=>{S.chat=S.chat===false;saveSettings();uiClick('press');ui()};
 function ui(){
   const nm=names();
   const classic=G.mode==='classic';
@@ -721,6 +808,9 @@ function ui(){
     }
   }
   const on=S.mode==='online';
+  {const ch=on&&!home&&O&&!!O.names[1],off=S.chat===false,seated=O&&O.seat>=0;
+    $('chat').hidden=!ch;$('chatLog').hidden=off;$('reacts').hidden=off||!seated;$('chatForm').hidden=off||!seated;
+    $('chatMute').textContent=off?'Chat is off. Turn it on':'Turn chat off'}
   const begun=G.discs.length>0||G.round>1||G.left[0]<PER||G.left[1]<PER;
   $('menu').hidden=!home;$('scorebox').hidden=home;$('newBtn').hidden=home||on;$('setupClose').hidden=!(home&&begun&&!on);
   if(home)$('status').textContent='Pick a way to play.';
@@ -931,7 +1021,7 @@ function onNet(m){
   if(m.t==='closed'){netLeave(false,String(m.why||''),true);return}
   if(m.t==='match'){
     N.queue=false;
-    const same=O&&O.code===m.code;
+    const same=O&&O.code===m.code;if(!same)$('chatLog').textContent='';
     O={code:String(m.code),seat:m.seat===1?1:m.seat===0?0:-1,names:[String(m.names[0]||''),String(m.names[1]||'')],ratings:[+m.ratings[0]||0,+m.ratings[1]||0],rated:!!m.rated,
       result:m.result||null,oppHere:m.seat<0||m.here[m.seat===1?0:1]!==false,oppGone:false,away:m.seat>=0&&Array.isArray(m.away)&&+m.away[1-m.seat]>0?Date.now()+(+m.away[1-m.seat]):0,due:Date.now()+(+m.left||0),pending:null,remote:false,wait:false,asked:false,oppAsked:false};
     S.mode='online';saveSettings();home=false;
@@ -947,6 +1037,12 @@ function onNet(m){
     }else if(G.phase!=='moving')adopt(m.state);
     return;
   }
+  if(m.t==='chat'||m.t==='react'){
+    const s=m.seat===1?1:0,mine=s===O.seat;if(!mine&&S.chat===false)return;
+    const text=m.t==='chat'?String(m.text||'').slice(0,120):REACTS[m.k|0];if(!text)return;
+    chatLine(s,text);pop(s,text,m.t==='react'&&(m.k|0)<6);if(!mine)uiClick('hover');return;
+  }
+  if(m.t==='hush'){chatLine(-1,'Slow down a moment.');return}
   if(m.t==='state'){take(m.state);return}
   if(m.t==='end'){O.result=m.result;if(Array.isArray(m.ratings))O.ratings=[+m.ratings[0]||0,+m.ratings[1]||0];take(m.state);ui();return}
   if(m.t==='opp'){O.oppHere=!!m.here;O.away=!m.here&&+m.wait>0?Date.now()+(+m.wait):0;if(m.gone)O.oppGone=true;refreshMsg();ui();return}
