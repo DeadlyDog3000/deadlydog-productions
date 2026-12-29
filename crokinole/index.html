@@ -435,7 +435,7 @@ footer span{margin-right:auto}
       <li>There are two boards. On the half board you shoot from anywhere on your half of the outer line. The classic board is the original: you shoot from your quarter only, which is a bit harder. You pick the board for matches against friends, the computer and two players; Play Online always uses the classic board.</li>
       <li>If none of your opponent's discs are on the board, shoot for the centre. Your disc stays wherever it stops.</li>
       <li>If your opponent has a disc on the board, your shot must strike one of their discs, directly or off one of your own. If it does not, your shot is taken off, along with any of your own discs it struck.</li>
-      <li>A disc that drops into the centre hole is a 20 and is set aside for its owner. Only a slow disc drops; a fast one skips across.</li>
+      <li>A disc that drops into the centre hole is a 20 and is set aside for its owner. It has to arrive at just the right speed: slow enough and it drops in, a little too fast and it rattles off the lip in some other direction, and a hard shot glides straight over.</li>
       <li>A disc left touching the outer line goes in the ditch.</li>
     </ul>
     <h3>Scoring</h3>
@@ -473,7 +473,7 @@ footer span{margin-right:auto}
       <li>Players take turns, eight discs each a round.</li>
       <li>Open board, with none of the other player's discs in play: shoot for the centre. Your disc stays wherever it stops.</li>
       <li>Otherwise your shot must strike one of their discs, directly or off one of your own. Miss, and the shot comes off along with any of your own discs it struck.</li>
-      <li>A disc that drops into the centre hole is a 20 and is set aside for its owner. Only a slow disc drops; a fast one skips across.</li>
+      <li>A disc that drops into the centre hole is a 20 and is set aside for its owner. It has to arrive at just the right speed: slow enough and it drops in, a little too fast and it rattles off the lip in some other direction, and a hard shot glides straight over.</li>
       <li>A disc left touching the outer line goes in the ditch.</li>
     </ul>
     <h3>Scoring</h3>
@@ -517,8 +517,9 @@ if(S.board!=='half')S.board='quarter';
 if(S.mode==='puzzle')S.mode='cpu';
 function saveSettings(){try{localStorage.setItem('crokinole.settings',JSON.stringify(S))}catch(e){}}
 let G=null;
+let oppAim=null,oppShow=null,aimKey='',aimAt=0;      // the other player's aim in an online match, as last heard and as drawn
 let slideOff=0,aim=null,sliding=false,cpuAim=null,cpuTimer=0,dirty=true,home=true;
-const fx=[];
+const fx=[];let bolt=0;
 
 function names(){return S.mode==='cpu'?['You','Computer']:S.mode==='puzzle'?['You','Puzzle']:['Red','Black']}
 // online: O is the match this page is in, N is the line to the game server
@@ -554,7 +555,7 @@ function turnLine(){
   return who+' '+(open?'The board is open. Go for the 20; your disc stays wherever it stops.':'Strike a '+them+' disc, or the shot comes off.');
 }
 function newMatch(){
-  clearTimeout(cpuTimer);cpuAim=null;aim=null;
+  clearTimeout(cpuTimer);cpuAim=null;aim=null;oppAim=oppShow=null;
   G=freshMatch(((G&&G.match)||0)+1,0,S.scoring,S.board);G.msg=turnLine();ui();maybeCpu();
 }
 function launch(ang,speed,remote){
@@ -793,6 +794,8 @@ function knock(kind,power){
   else if(kind==='peg'){burst(t,3200,3,.03,.8*vol);tone(t,2700,.09,.35*vol);tone(t,410,.05,.3*vol)}
   else if(kind==='flick'){burst(t,900,1.2,.035,.7*vol);tone(t,260,.06,.5*vol,.6)}
   else if(kind==='hole'){tone(t,190,.16,.9,.55);burst(t,420,1.2,.1,.7);burst(t+.09,700,2,.05,.45);tone(t+.09,330,.08,.4);burst(t+.16,800,2,.04,.25)}
+  // the lip of the 20: the disc chatters on the rim of the hole and is spat out
+  else if(kind==='lip'){for(let i=0;i<5;i++){const dt=i*.034+Math.random()*.008,k=1-i*.14;burst(t+dt,2300+i*260,3.5,.022,.75*k);tone(t+dt,560+i*70,.03,.45*k,.8)}tone(t,150,.2,.5,.6);burst(t+.18,1200,1.5,.06,.3)}
   else if(kind==='ditch'){burst(t,600,1.4,.07,.7*vol);tone(t,240,.1,.5*vol,.7);burst(t+.07,950,2,.04,.35*vol)}
   else if(kind==='off'){burst(t,1100,1.5,.05,.4);tone(t,520,.06,.3)}
   else if(kind==='end'){for(const [dt,f] of [[0,660],[.16,660],[.34,880]]){burst(t+dt,1500,2,.05,.5);tone(t+dt,f,.12,.4)}}
@@ -804,6 +807,7 @@ function setHiss(speed){
 function onEv(kind,v){
   if(kind==='disc'||kind==='peg'){knock(kind,v);return}
   if(kind==='hole'){fx.push({x:v.x,y:v.y,o:v.o,t:performance.now()});knock('hole',40);ui();return}
+  if(kind==='lip'){bolt=performance.now();knock('lip',40);dirty=true;return}
   if(kind==='ditch')knock('ditch',14+Math.hypot(v.vx,v.vy))
 }
 
@@ -905,8 +909,28 @@ function draw(){
     if(u>=1){fx.splice(i,1);continue}
     drawDisc(f.x*(1-u)*(flip()?-1:1),f.y*(1-u)*(flip()?-1:1),f.o,1-.4*u,1-u,true);
   }
+  if(bolt){      // a small lightning bolt over the 20 when a disc is thrown off its lip
+    const u=(now-bolt)/900;
+    if(u>=1)bolt=0;
+    else{
+      dirty=true;
+      const k=u<.12?.6+u/.12*.6:1.2-.2*Math.min(1,(u-.12)/.2),y0=-1.75-u*.5;
+      c.save();c.translate(0,y0);c.scale(k,k);c.globalAlpha=u<.6?1:1-(u-.6)/.4;
+      c.beginPath();c.moveTo(.22,-.95);c.lineTo(-.5,.12);c.lineTo(-.06,.12);c.lineTo(-.24,.95);c.lineTo(.52,-.2);c.lineTo(.06,-.2);c.closePath();
+      c.lineJoin='round';c.lineWidth=.2;c.strokeStyle='#8f1d16';c.stroke();c.fillStyle='#fff3d6';c.fill();
+      c.restore();c.globalAlpha=1;
+    }
+  }
   const nd=home||!canShoot();$('nudgeL').hidden=nd;$('nudgeR').hidden=nd;
   if(aiming){
+    if(oppAim&&O&&G.turn!==O.seat){      // glide towards what the other player last sent, so their aim moves smoothly
+      if(!oppShow)oppShow={ang:oppAim.ang,l:0};
+      let da=oppAim.ang-oppShow.ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
+      const dp=oppAim.place-G.place,dl=oppAim.l-oppShow.l;
+      if(oppShow.l<.35&&oppAim.l>=.35)oppShow.ang=oppAim.ang;else oppShow.ang+=da*.3;
+      G.place=clampPlace(G.place+dp*.3);oppShow.l+=dl*.3;
+      if(Math.abs(dp)>.002||Math.abs(dl)>.02||Math.abs(da)>.004)dirty=true;
+    }
     let [x,y]=shotPos(G.turn,G.place);x*=f;y*=f;
     drawDisc(x,y,G.turn);
     if(canShoot()&&!aim){c.strokeStyle='rgba(240,229,205,.85)';c.lineWidth=.07;circle(c,x,y,R+.18);c.stroke()}
@@ -917,6 +941,8 @@ function draw(){
         c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(p.ang)*p.l,y-Math.sin(p.ang)*p.l);c.stroke();
         arrow(x,y,p.ang,1.6+p.l,'rgba(240,229,205,.95)');
       }
+    }else if(oppShow&&oppShow.l>.35&&O&&G.turn!==O.seat){
+      arrow(x,y,oppShow.ang+turnA,1.6+oppShow.l,'rgba(240,229,205,.8)');
     }else if(cpuAim){
       arrow(x,y,cpuAim.ang+turnA,1.6+pullFor(cpuAim.v),'rgba(240,229,205,.8)');
     }
@@ -1165,6 +1191,12 @@ function netKey(){
   try{let k=localStorage.getItem('crokinole.key');if(!k||k.length<20){k=make();localStorage.setItem('crokinole.key',k)}N.key=k}catch(e){N.key=make()}
   return N.key;
 }
+function aimSync(){      // a few times a second, tell the server where you are aiming
+  if(!O||!N.ok||G.phase!=='aim'||G.turn!==O.seat||home)return;
+  const p=aim?pullOf(aim):{l:0,ang:0},l=p.l>.35?p.l:0,key=G.place.toFixed(3)+'|'+(l?p.ang.toFixed(2)+'|'+l.toFixed(1):''),now=performance.now();
+  if(key===aimKey||now-aimAt<200)return;
+  aimKey=key;aimAt=now;netSend({t:'aim',place:+G.place.toFixed(3),ang:+p.ang.toFixed(3),l:+l.toFixed(2)});
+}
 function netSend(o){if(N.ws&&N.ok){try{N.ws.send(JSON.stringify(o))}catch(e){}}}
 function netConnect(){
   if(N.ws)return;
@@ -1247,8 +1279,9 @@ function onNet(m){
   }
   if(!O)return;
   if(m.left!==undefined)O.due=Date.now()+(+m.left||0);
+  if(m.t==='aim'){if(m.by!==O.seat&&G.phase==='aim'&&G.turn===m.by){oppAim={place:+m.place||0,ang:+m.ang||0,l:Math.max(0,Math.min(MAXPULL,+m.l||0))};dirty=true}return}
   if(m.t==='shot'){
-    O.pending=m.state;
+    oppAim=oppShow=null;O.pending=m.state;
     if(m.by!==O.seat&&G.phase==='aim'&&m.state.n===G.n+1&&G.left[G.turn]>0){
       G.place=clampPlace(+m.place||0);O.remote=true;launch(+m.ang||0,Math.max(0,Math.min(VMAX,+m.v||0)),true);O.pending=m.state;
     }else if(G.phase!=='moving')adopt(m.state);
@@ -1438,6 +1471,7 @@ function frame(t){
     dirty=true;
   }
   if(fx.length)dirty=true;
+  aimSync();
   if(dirty){dirty=false;draw()}
 }
 function start(data){

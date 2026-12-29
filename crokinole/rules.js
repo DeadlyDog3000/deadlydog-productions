@@ -23,6 +23,14 @@ function back(dx,dy,vx,vy,m){      // how long ago two centres dx,dy apart, clos
   const t=(b+Math.sqrt(b*b-a*c))/a;
   return t>0&&t<=DT*1.01?t:0;
 }
+// the lip of the 20: within MOUTH of the centre a disc can drop; one that crosses within LIP of it slower than GLIDE but too fast
+// to drop is thrown off. Where it goes is worked out from the disc itself, so the page and the game server always agree.
+const MOUTH=0.42, LIP=0.3, GLIDE=30;
+function toss(d){
+  let h=Math.imul(Math.round(d.x*1e5)|0,0x9E3779B1)^Math.imul(Math.round(d.y*1e5)|0,0x85EBCA6B)^Math.imul(Math.round(d.vx*1e4)|0,0xC2B2AE35)^Math.imul(Math.round(d.vy*1e4)|0,0x27D4EB2F);
+  h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>12;h=Math.imul(h,0x297A2D39);h^=h>>>15;
+  return [(h>>>16)/65536,(h&65535)/65536];
+}
 function step(w,on){
   const ds=w.discs;let moving=false;
   for(const d of ds){
@@ -86,7 +94,16 @@ function step(w,on){
   let dead=false;
   for(const d of ds){
     const r=Math.hypot(d.x,d.y),sp=Math.hypot(d.vx,d.vy);
-    if(r<0.42-sp/28){d.dead=1;dead=true;w.tw[d.o]++;if(d.id===c.id)c.s20=true;if(on)on('hole',d)}
+    // the 20: a slow disc drops in, a medium one catches the far lip and is thrown off somewhere, a fast one glides straight over
+    if(d.lip){if(r>MOUTH||!sp)d.lip=0}
+    else if(r<MOUTH-sp/28){d.dead=1;dead=true;w.tw[d.o]++;if(d.id===c.id)c.s20=true;if(on)on('hole',d)}
+    else if(r<MOUTH&&d.x*d.vx+d.y*d.vy>=0){      // just past its closest point to the centre, and it did not drop
+      d.lip=1;
+      if(r<LIP&&sp<GLIDE){
+        const u=toss(d),a=u[0]*2*Math.PI,v=4.5+u[1]*5.5;
+        d.vx=Math.cos(a)*v;d.vy=Math.sin(a)*v;moving=true;if(on)on('lip',d);
+      }
+    }
     else if(r>EDGE){d.dead=2;dead=true;if(w.ditch)toDitch(w,d);if(on)on('ditch',d)}
   }
   if(dead)w.discs=ds.filter(d=>!d.dead);

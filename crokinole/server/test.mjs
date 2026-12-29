@@ -78,6 +78,7 @@ const bad=new WebSocket(URL_,{headers:{Origin:'https://evil.example'}});await ne
  R2.send({t:'friend',id:'nope'});await R2.wait('fno');R2.send({t:'friend',id:rid});await R2.wait('fno');ok(true,'bad friend ids are refused');
  R2.send({t:'invite',id:qid,mode:'classic',board:'half'});const iv=await Q.wait('invite');ok(iv.from.id===rid&&iv.mode==='classic'&&iv.board==='half','the invitation arrives, with its board');
  Q.send({t:'accept',id:rid});const mq=await Q.wait('match'),mr=await R2.wait('match');ok(mq.friendly&&!mq.rated&&mq.pal&&mr.seat===0&&mq.seat===1&&mr.state.mode==='classic','accepting starts an unrated match between friends');
+ R2.send({t:'aim',place:1.1,ang:-1.5,l:3});const am=await Q.wait('aim');Q.send({t:'aim',place:0,ang:0,l:1});await sleep(150);ok(am.by===0&&am.place===1.1&&am.l===3&&!R2.got.some(m=>m.t==='aim'),'the shooter\'s aim reaches the other player, and only the shooter can send it');
  R2.send({t:'shot',place:1.2,ang:-Math.PI/2,v:5});const ws=await Q.wait('shot');ok(mr.state.board==='half'&&ws.place===1.2&&ws.state.board==='half','the friends match is on the half board, and a shot from far along the line is taken');
  Z.send({t:'find'});await Z.wait('queue');Q.send({t:'leave'});await R2.wait('end');R2.send({t:'leave'});await sleep(200);
  // asking the player you just met needs their yes

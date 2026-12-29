@@ -311,6 +311,11 @@ function serve(k, ip) {
       if (m.t === "react") { const kk = m.k; if (!Number.isInteger(kk) || kk < 0 || kk >= REACTS) return; if (!skipRoom(r)) bump("react"); return tell(r, { t: "react", seat: i, k: kk }); }
       const text = polite(clean(m.text, 120)); if (!text) return; if (!skipRoom(r)) bump("chat"); return tell(r, { t: "chat", seat: i, text });
     }
+    if (m.t === "aim") {       // where the shooter is aiming, passed on so the other player and anyone watching can see the shot coming
+      if (r.over || !r.p[1] || G.phase !== "aim" || G.turn !== i) return;
+      const sp = RULES.spanOf(G), place = num(m.place, -sp, sp), ang = num(m.ang, -7, 7), l = num(m.l, 0, RULES.MAXPULL); if (place === null || ang === null || l === null) return;
+      const o = { t: "aim", by: i, place, ang, l }; if (r.c[1 - i]) r.c[1 - i].k.say(o); for (const w of r.w) w.k.say(o); return;
+    }
     if (m.t === "shot") {
       if (r.over || !r.p[1] || G.phase !== "aim" || G.turn !== i) return;
       const sp = RULES.spanOf(G), place = num(m.place, -sp, sp), ang = num(m.ang, -7, 7), v = num(m.v, 0, RULES.VMAX); if (place === null || ang === null || v === null) return;
