@@ -23,6 +23,11 @@ function back(dx,dy,vx,vy,m){      // how long ago two centres dx,dy apart, clos
   const t=(b+Math.sqrt(b*b-a*c))/a;
   return t>0&&t<=DT*1.01?t:0;
 }
+// cornstarch: a dusted board (slick 1) is far more slippery, and the dust wears off a little with every shot until the board is
+// back to normal (slick 0). Only games against the computer use it; online boards are never dusted.
+const SLICK=0.45, WEAR=1/14;
+function slideOf(w){return DECEL*(1-SLICK*Math.max(0,Math.min(1,w.slick||0)))}
+function dust(G){G.slick=1}
 // the lip of the 20: within MOUTH of the centre a disc can drop; one that crosses within LIP of it slower than GLIDE but too fast
 // to drop is thrown off. Where it goes is worked out from the disc itself, so the page and the game server always agree.
 const MOUTH=0.42, LIP=0.3, GLIDE=30;
@@ -32,7 +37,7 @@ function toss(d){
   return [(h>>>16)/65536,(h&65535)/65536];
 }
 function step(w,on){
-  const ds=w.discs;let moving=false;
+  const ds=w.discs,DECEL=slideOf(w);let moving=false;
   for(const d of ds){
     if(d.vx||d.vy){
       const sp=Math.hypot(d.vx,d.vy),ns=sp-DECEL*DT;
@@ -137,6 +142,7 @@ function fire(G,place,ang,speed){
   G.ctx={s,id,opp:G.discs.some(d=>d.o!==s),hit:false,struck:[],s20:false,tw0:G.tw.slice()};
   G.discs.push({id,o:s,x:p[0],y:p[1],vx:Math.cos(ang)*speed,vy:Math.sin(ang)*speed});
   G.left[s]--;G.phase='moving';
+  if(G.slick){G.slick-=WEAR;if(G.slick<1e-6)G.slick=0}
 }
 function closeRound(G){
   const a=score(G,0),b=score(G,1);G.hist.push([a,b]);
@@ -163,11 +169,11 @@ function finish(G,nm){
 function nextRoundState(G){G.round++;G.first=1-G.first;return startRound(G)}
 function runOut(G){let n=0;while(step(G)&&n++<8000);}
 function snap(G){
-  return {mode:G.mode==='classic'?'classic':'rounds',board:G.board==='half'?'half':'quarter',round:G.round,pts:G.pts.slice(),hist:G.hist.map(h=>h.slice()),first:G.first,nid:G.nid,n:G.n,match:G.match||1,note:G.note||'',
+  return {mode:G.mode==='classic'?'classic':'rounds',board:G.board==='half'?'half':'quarter',round:G.round,pts:G.pts.slice(),hist:G.hist.map(h=>h.slice()),first:G.first,nid:G.nid,n:G.n,match:G.match||1,note:G.note||'',slick:G.slick||0,
     discs:G.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0})),ditch:G.ditch.map(d=>({x:d.x,y:d.y,o:d.o})),
     tw:G.tw.slice(),left:G.left.slice(),turn:G.turn,place:0,phase:G.phase==='moving'?'aim':G.phase};
 }
 
-const api={R,HOLE,PEG,R15,R10,R5,EDGE,VIEW,DECEL,DT,SPAN,WIDE,spanOf,ROUNDS,TARGET,PER,MAXPULL,VMAX,speedOf,pullFor,PEGS,BASE,step,resolve,ringValue,score,shotPos,toDitch,startRound,freshMatch,fire,closeRound,finish,nextRoundState,runOut,snap};
+const api={R,HOLE,PEG,R15,R10,R5,EDGE,VIEW,DECEL,DT,SPAN,WIDE,spanOf,slideOf,dust,ROUNDS,TARGET,PER,MAXPULL,VMAX,speedOf,pullFor,PEGS,BASE,step,resolve,ringValue,score,shotPos,toDitch,startRound,freshMatch,fire,closeRound,finish,nextRoundState,runOut,snap};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else Object.assign(root,api);
 })(typeof globalThis!=='undefined'?globalThis:this);

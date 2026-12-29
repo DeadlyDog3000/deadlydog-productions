@@ -263,6 +263,8 @@ canvas{display:block;touch-action:none;cursor:crosshair;border-radius:50%}
 .nudge svg{width:26px;height:26px}
 .nudge:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
 #nudgeL{left:2px}#nudgeR{right:2px}
+#cornBtn{position:absolute;top:2px;left:2px;display:flex;align-items:center;gap:6px;padding:7px 12px;font-size:.86rem;z-index:1}
+#cornBtn[hidden]{display:none}
 #touchHow{display:none;margin:0;text-align:center;color:var(--dim);font-size:.88rem}
 @media (pointer:coarse){.nudge:not([hidden]){display:grid}#touchHow{display:block}}
 #card{
@@ -414,6 +416,7 @@ footer span{margin-right:auto}
       <canvas id="cv" aria-label="Crokinole board"></canvas>
       <button class="nudge" id="nudgeL" type="button" aria-label="Move your disc left" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="nudge" id="nudgeR" type="button" aria-label="Move your disc right" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="btn" id="cornBtn" type="button" hidden title="Dust the board with cornstarch: it gets far more slippery, and wears off as you play"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6 8h8l-1 9H7z" fill="currentColor"/><path d="M6.500 6.500a3.500 3.500 0 0 1 7 0z" fill="none" stroke="currentColor" stroke-width="1.600"/><circle cx="8.600" cy="3" r=".7" fill="currentColor"/><circle cx="11.400" cy="2.400" r=".7" fill="currentColor"/></svg>Cornstarch</button>
       <div id="card" hidden></div>
     </div>
     <p id="touchHow">Drag your disc sideways to move it. Pull back anywhere and let go to shoot.</p>
@@ -432,6 +435,7 @@ footer span{margin-right:auto}
     <h3>Crokinole rules</h3>
     <ul>
       <li>Players take turns, eight discs each a round. You pick the scoring in the menu: first to 100, or four rounds.</li>
+      <li>Against the computer you can press Cornstarch to dust the board. It becomes far more slippery and the discs glide almost silently, then the dust wears off shot by shot until the board is back to normal.</li>
       <li>There are two boards. On the half board you shoot from anywhere on your half of the outer line. The classic board is the original: you shoot from your quarter only, which is a bit harder. You pick the board for matches against friends, the computer and two players; Play Online always uses the classic board.</li>
       <li>If none of your opponent's discs are on the board, shoot for the centre. Your disc stays wherever it stops.</li>
       <li>If your opponent has a disc on the board, your shot must strike one of their discs, directly or off one of your own. If it does not, your shot is taken off, along with any of your own discs it struck.</li>
@@ -451,7 +455,7 @@ footer span{margin-right:auto}
     <p><b>How do the Elo ratings work?</b><br>Ratings use the Elo system, the same one chess uses. Everyone starts at 100. When an online match ends, the winner takes points from the loser, more if the loser was rated higher. The Leaderboard button shows the top players.</p>
     <p><b>Can I watch other people play?</b><br>Yes. The menu lists the matches being played right now, and Watch opens one live.</p>
     <p><b>What are the leagues?</b><br>There are seven: Wood, Bronze, Silver, Gold, Platinum, Diamond and Ruby. Everyone starts in Wood. A rated online win earns 10 trophies and a draw 3. Each week ends on Monday at 00:00 UTC, when the top three of every league move up one and anyone above Wood who won no trophies moves down one. Your Elo rating is separate and has its own list.</p>
-    <p><b>What is the daily puzzle?</b><br>Every day the game sets one new position with a goal, such as knocking your disc into the 20 off another disc. Everyone gets the same puzzle, you have three tries, and a new one arrives at midnight. Every puzzle has been checked to have an answer, and you can watch it once you are done.</p>
+    <p><b>What is the daily puzzle?</b><br>Every day the game sets one new position with a goal, such as knocking your disc into the 20 off another disc. Everyone gets the same puzzle, you can try as many times as you like until you solve it, and a new one arrives at midnight. Every puzzle has been checked to have an answer, and you can watch it once you are done.</p>
     <p><b>Can I play against a friend?</b><br>Yes. Press Play a Friend and send your friend link to someone. Once they open it you are on each other's list, and either of you can press Play to invite the other whenever you are both on the page. You can also add an opponent as a friend after an online match. Matches between friends are not rated.</p>
     <p><b>Can I talk to my opponent?</b><br>Yes. An online match has a chat box and quick reactions under the scores. If you would rather play in peace, Turn chat off hides what the other player sends.</p>
     <p><b>Can I play crokinole by myself or with a friend on one screen?</b><br>Yes. You can play the computer at Easy, Medium, Hard or Expert, or pass and play with two people on the same screen. Those matches do not change your rating.</p>
@@ -517,6 +521,7 @@ if(S.board!=='half')S.board='quarter';
 if(S.mode==='puzzle')S.mode='cpu';
 function saveSettings(){try{localStorage.setItem('crokinole.settings',JSON.stringify(S))}catch(e){}}
 let G=null;
+let corn=null;      // the cornstarch shaker's animation, while it plays
 let oppAim=null,oppShow=null,aimKey='',aimAt=0;      // the other player's aim in an online match, as last heard and as drawn
 let slideOff=0,aim=null,sliding=false,cpuAim=null,cpuTimer=0,dirty=true,home=true;
 const fx=[];let bolt=0;
@@ -531,7 +536,7 @@ function mmss(ms){const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)
 function flip(){return !!(O&&O.seat===1)}
 function dispName(o){return (O&&O.names[o])||(o===0?'Red':'Black')}
 function canShoot(){
-  if(home||!G||G.phase!=='aim'||isCpuTurn())return false;
+  if(home||!G||G.phase!=='aim'||isCpuTurn()||corn)return false;
   if(S.mode==='puzzle')return !!P&&!P.done&&!P.demo;
   if(S.mode!=='online')return true;
   return !!O&&N.ok&&!O.result&&O.seat===G.turn&&!O.wait;
@@ -555,7 +560,7 @@ function turnLine(){
   return who+' '+(open?'The board is open. Go for the 20; your disc stays wherever it stops.':'Strike a '+them+' disc, or the shot comes off.');
 }
 function newMatch(){
-  clearTimeout(cpuTimer);cpuAim=null;aim=null;oppAim=oppShow=null;
+  clearTimeout(cpuTimer);cpuAim=null;aim=null;oppAim=oppShow=null;corn=null;
   G=freshMatch(((G&&G.match)||0)+1,0,S.scoring,S.board);G.msg=turnLine();ui();maybeCpu();
 }
 function launch(ang,speed,remote){
@@ -604,7 +609,7 @@ const lgOf=me=>me?Math.max(0,Math.min(LEAGUES.length-1,me.lg|0)):0;
 // ---------- the daily puzzle ----------
 // One puzzle a day, the same for everyone: the date seeds the layout, and a layout is only kept once a search of trial
 // shots finds an answer that still works when nudged a little, so every puzzle can be solved.
-const PZ_TRIES=3,PZ_ME=99;
+const PZ_ME=99;
 function pzRand(seed){let h=2166136261;for(const ch of seed){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}let a=h>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function pzShot(cfg,pl,a,v){      // plays one shot on the puzzle and says whether it meets the goal
   const w={discs:cfg.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0})),tw:[0,0],ditch:[],ctx:{s:0,id:PZ_ME,opp:cfg.discs.some(d=>d.o===1),hit:false,struck:[],s20:false}};
@@ -661,12 +666,12 @@ function pzMake(day){
 
 let P=null;
 function pzDay(off){const d=new Date(Date.now()+(off||0)*864e5);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function pzStore(){let o={};try{o=JSON.parse(localStorage.getItem('crokinole.puzzle')||'{}')||{}}catch(e){}if(o.d!==pzDay()){o={d:pzDay(),tries:0,done:false,won:false,streak:o.lastWin===pzDay(-1)||o.lastWin===pzDay()?o.streak|0:0,lastWin:o.lastWin||''}}return o}
+function pzStore(){let o={};try{o=JSON.parse(localStorage.getItem('crokinole.puzzle')||'{}')||{}}catch(e){}if(o.d!==pzDay()){o={d:pzDay(),tries:0,done:false,won:false,streak:o.lastWin===pzDay(-1)||o.lastWin===pzDay()?o.streak|0:0,lastWin:o.lastWin||''}}if(o.done&&!o.won)o.done=false;return o}
 function pzKeep(){if(!P)return;try{localStorage.setItem('crokinole.puzzle',JSON.stringify({d:P.cfg.day,tries:P.tries,done:P.done,won:P.won,streak:P.streak,lastWin:P.lastWin}))}catch(e){}}
 function pzSub(){
   const o=pzStore(),n=new Date(),next=new Date(n.getFullYear(),n.getMonth(),n.getDate()+1)-n,h=Math.floor(next/36e5),m=Math.floor(next%36e5/6e4);
   const st=o.streak>1?' '+o.streak+' days in a row.':'';
-  $('pzSub').textContent=o.done?(o.won?'Solved today.':'Missed today.')+st+' Next puzzle in '+(h?h+' h ':'')+m+' min':o.tries?(PZ_TRIES-o.tries)+(PZ_TRIES-o.tries===1?' try':' tries')+' left today':'One shot to solve, new every day';
+  $('pzSub').textContent=o.done?(o.won?'Solved today.':'Missed today.')+st+' Next puzzle in '+(h?h+' h ':'')+m+' min':o.tries?'Not solved yet, '+o.tries+(o.tries===1?' try':' tries')+' so far':'One shot to solve, new every day';
 }
 function pzReset(){
   G=freshMatch(1,0,'rounds');G.discs=P.cfg.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0}));G.nid=PZ_ME;G.left=[1,0];G.turn=0;aim=null;sliding=false;
@@ -683,10 +688,9 @@ function pzSettle(){
   if(P.demo){P.demo=false;G.phase='puzzleEnd';G.msg='That is one way to solve it.';ui();return}
   P.tries++;
   if(P.hit){P.done=true;P.won=true;P.streak=(P.lastWin===pzDay(-1)?P.streak:0)+1;P.lastWin=P.cfg.day}
-  else if(P.tries>=PZ_TRIES){P.done=true;P.streak=0}
   pzKeep();pzSub();
-  if(P.done){G.phase='puzzleEnd';G.msg=P.won?'Solved.':'Out of tries.';knock('end',40);ui();return}
-  const left=PZ_TRIES-P.tries;G.phase='wait';G.msg='Not quite. '+left+(left===1?' try':' tries')+' left.';ui();
+  if(P.done){G.phase='puzzleEnd';G.msg='Solved.';knock('end',40);ui();return}
+  G.phase='wait';G.msg='Not quite. Try again.';ui();
   setTimeout(()=>{if(S.mode==='puzzle'&&P&&!P.done&&G.phase==='wait'){pzReset();ui()}},1500);
 }
 function pzDemo(){      // plays the stored answer
@@ -694,14 +698,12 @@ function pzDemo(){      // plays the stored answer
   setTimeout(()=>{if(S.mode!=='puzzle'||!P||!P.demo||home)return;G.phase='aim';launch(P.cfg.answer[1],P.cfg.answer[2])},800);
 }
 function pzUi(){
-  const left=PZ_TRIES-P.tries;
-  $('round').textContent='Daily puzzle, '+(P.done?(P.won?'solved':'missed'):'try '+(P.tries+1)+' of '+PZ_TRIES);
-  let h='';for(let i=0;i<PZ_TRIES;i++)h+='<i'+(i<left?' class="in"':'')+'></i>';
-  const pips=cards[0].querySelector('.pips');pips.innerHTML=h;pips.setAttribute('aria-label',left+' tries left');
+  $('round').textContent='Daily puzzle, '+(P.done?(P.won?'solved':'missed'):'try '+(P.tries+1));
+  const pips=cards[0].querySelector('.pips');pips.innerHTML='';pips.setAttribute('aria-label',P.tries+' tries so far');
   const card=$('card'),end=G.phase==='puzzleEnd'&&!home;card.hidden=!end;if(!end)return;
   card.textContent='';
   const box=document.createElement('div'),h2=document.createElement('h2'),pp=document.createElement('p');
-  h2.textContent=P.won?(P.tries===1?'Solved first try':'Solved in '+P.tries+' tries'):'Out of tries';
+  h2.textContent=P.won?(P.tries===1?'Solved first try':'Solved in '+P.tries+' tries'):'Not solved';
   pp.textContent=(P.won&&P.streak>1?P.streak+' days in a row. ':'')+'A new puzzle is set every day. Come back tomorrow for the next one.';
   box.append(h2,pp);card.append(box);
   const b=document.createElement('button');b.className='btn main';b.type='button';b.textContent='Menu';b.onclick=openSetup;card.append(b);
@@ -711,7 +713,7 @@ function pzUi(){
 // ---------- the computer ----------
 function gauss(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
 function trial(pl,a,v){
-  const w={discs:G.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0})),tw:G.tw.slice(),
+  const w={discs:G.discs.map(d=>({id:d.id,o:d.o,x:d.x,y:d.y,vx:0,vy:0})),tw:G.tw.slice(),slick:G.slick,
     ctx:{s:1,id:-1,opp:G.discs.some(d=>d.o===0),hit:false,struck:[],s20:false}};
   const [x,y]=shotPos(1,pl);
   w.discs.push({id:-1,o:1,x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v});
@@ -720,17 +722,17 @@ function trial(pl,a,v){
   return score(w,1)-score(w,0);
 }
 function cpuThink(){
-  const cands=[],opp=G.discs.filter(d=>d.o===0);
+  const cands=[],opp=G.discs.filter(d=>d.o===0),sk=Math.sqrt(slideOf(G)/DECEL);      // on a dusted board the same shot needs less speed
   for(const pl of G.board==='half'?[-1.44,-1.08,-.72,-.36,0,.36,.72,1.08,1.44]:[-.66,-.44,-.22,0,.22,.44,.66]){
     const [x,y]=shotPos(1,pl);
     if(opp.length){
       for(const t of opp){
         const dx=t.x-x,dy=t.y-y,dist=Math.hypot(dx,dy),a0=Math.atan2(dy,dx),wd=Math.asin(Math.min(1,2*R/dist));
-        for(const f of [0,-.3,.3,-.65,.65])for(const v of [16,26,40,58])cands.push([pl,a0+f*wd,v]);
+        for(const f of [0,-.3,.3,-.65,.65])for(const v of [16,26,40,58])cands.push([pl,a0+f*wd,v*sk]);
       }
     }else{
       const a0=Math.atan2(-y,-x);
-      for(let v=12.55;v<=17;v+=0.45)cands.push([pl,a0,v]);
+      for(let v=12.55;v<=17;v+=0.45)cands.push([pl,a0,v*sk]);
     }
   }
   let best=-1e9,pick=[];
@@ -756,7 +758,7 @@ function maybeCpu(){
 }
 
 // ---------- sound: wood on wood, made from filtered noise and short struck tones ----------
-let ac=null,noise=null,master=null,hiss=null,lastSound=0;
+let ac=null,noise=null,master=null,hiss=null,hissF=null,lastSound=0;
 function wakeAudio(){
   if(!S.sound)return;
   try{
@@ -767,7 +769,7 @@ function wakeAudio(){
       master=ac.createGain();master.gain.value=0.9;master.connect(ac.destination);
       // a disc gliding over waxed wood: a quiet hiss that follows the fastest disc
       const src=ac.createBufferSource();src.buffer=noise;src.loop=true;
-      const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=3400;f.Q.value=0.6;
+      const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=3400;f.Q.value=0.6;hissF=f;
       hiss=ac.createGain();hiss.gain.value=0;src.connect(f);f.connect(hiss);hiss.connect(master);src.start();
     }
     if(ac.state==='suspended')ac.resume().catch(()=>{});
@@ -796,13 +798,17 @@ function knock(kind,power){
   else if(kind==='hole'){tone(t,190,.16,.9,.55);burst(t,420,1.2,.1,.7);burst(t+.09,700,2,.05,.45);tone(t+.09,330,.08,.4);burst(t+.16,800,2,.04,.25)}
   // the lip of the 20: the disc chatters on the rim of the hole and is spat out
   else if(kind==='lip'){for(let i=0;i<5;i++){const dt=i*.034+Math.random()*.008,k=1-i*.14;burst(t+dt,2300+i*260,3.5,.022,.75*k);tone(t+dt,560+i*70,.03,.45*k,.8)}tone(t,150,.2,.5,.6);burst(t+.18,1200,1.5,.06,.3)}
+  else if(kind==='shake'){burst(t,6200,.9,.1,.32);burst(t+.05,4300,1.2,.07,.16)}
   else if(kind==='ditch'){burst(t,600,1.4,.07,.7*vol);tone(t,240,.1,.5*vol,.7);burst(t+.07,950,2,.04,.35*vol)}
   else if(kind==='off'){burst(t,1100,1.5,.05,.4);tone(t,520,.06,.3)}
   else if(kind==='end'){for(const [dt,f] of [[0,660],[.16,660],[.34,880]]){burst(t+dt,1500,2,.05,.5);tone(t+dt,f,.12,.4)}}
 }
 function setHiss(speed){
   if(!hiss||!ac||ac.state!=='running')return;
-  hiss.gain.setTargetAtTime(S.sound?Math.min(.11,speed/40*.11):0,ac.currentTime,.05);
+  // on fresh cornstarch the glide is a faint, airy whisper; as the dust wears off it comes back to the full grainy hiss
+  const sl=G&&G.slick||0;
+  hiss.gain.setTargetAtTime(S.sound?Math.min(.11,speed/40*.11)*(1-.78*sl):0,ac.currentTime,.05);
+  if(hissF){hissF.frequency.setTargetAtTime(3400+3800*sl,ac.currentTime,.05);hissF.Q.setTargetAtTime(.6+1.1*sl,ac.currentTime,.05)}
 }
 function onEv(kind,v){
   if(kind==='disc'||kind==='peg'){knock(kind,v);return}
@@ -891,20 +897,65 @@ function arrow(x,y,ang,len,col){
   c.beginPath();c.moveTo(ex+Math.cos(ang)*.5,ey+Math.sin(ang)*.5);
   c.lineTo(ex+Math.cos(ang+2.5)*.38,ey+Math.sin(ang+2.5)*.38);c.lineTo(ex+Math.cos(ang-2.5)*.38,ey+Math.sin(ang-2.5)*.38);c.closePath();c.fill();
 }
+// ---------- cornstarch: the shaker and the puffs of powder, traced from the concept painting ----------
+const CORN_ART={"tin":[["#a52a22",[0.304,0.08,0.282,0.09,0.197,0.169,0.09,0.308,0.049,0.405,0.052,0.44,0.084,0.465,0.128,0.487,0.169,0.497,0.213,0.497,0.276,0.484,0.339,0.453,0.345,0.424,0.364,0.409,0.39,0.415,0.38,0.393,0.409,0.371,0.412,0.342,0.427,0.336,0.427,0.317,0.437,0.317,0.45,0.333,0.459,0.33,0.475,0.292,0.446,0.295,0.443,0.282,0.456,0.273,0.462,0.248,0.434,0.248,0.418,0.273,0.402,0.267,0.409,0.222,0.399,0.222,0.396,0.21,0.386,0.207,0.38,0.178,0.345,0.115]],["#a52a22",[-0.118,-0.497,-0.15,-0.487,-0.232,-0.44,-0.308,-0.377,-0.377,-0.304,-0.468,-0.175,-0.494,-0.118,-0.5,-0.068,-0.491,-0.049,-0.468,-0.043,-0.014,0.393,-0.005,0.393,0.005,0.418,0.021,0.427,0.027,0.368,0.058,0.298,0.162,0.159,0.304,0.033,0.374,-0.005,0.418,-0.011,0.418,-0.017,0.386,-0.033,-0.068,-0.462,-0.08,-0.487]],["#c8403a",[0.099,-0.109,0.099,-0.099,0.235,0.03,0.263,0.021,0.33,-0.027,0.368,-0.039,0.238,-0.169,0.216,-0.169,0.172,-0.153]],["#c8403a",[-0.213,-0.402,-0.068,-0.257,-0.055,-0.257,0.021,-0.304,0.068,-0.317,0.068,-0.326,-0.074,-0.462,-0.099,-0.465]],["#7a1c14",[-0.058,-0.244,-0.071,-0.244,-0.112,-0.21,-0.216,-0.099,-0.267,-0.027,-0.311,0.08,-0.311,0.103,-0.166,0.241,-0.156,0.241,-0.144,0.178,-0.084,0.074,-0.027,0.005,0.087,-0.099,0.087,-0.109]],["#fbf0d8",[0.304,0.08,0.282,0.09,0.197,0.169,0.137,0.238,0.09,0.308,0.058,0.371,0.049,0.405,0.052,0.44,0.084,0.465,0.128,0.487,0.169,0.497,0.213,0.497,0.276,0.484,0.339,0.453,0.345,0.424,0.364,0.409,0.39,0.415,0.39,0.409,0.38,0.405,0.38,0.39,0.405,0.371,0.412,0.342,0.427,0.336,0.427,0.317,0.437,0.317,0.45,0.333,0.459,0.33,0.475,0.292,0.437,0.292,0.459,0.26,0.459,0.244,0.44,0.248,0.418,0.276,0.402,0.267,0.409,0.222,0.399,0.222,0.396,0.21,0.386,0.207,0.38,0.178,0.345,0.115]],["#fbf0d8",[0.409,-0.027,0.374,-0.033,0.292,0.005,0.21,0.068,0.128,0.15,0.068,0.226,0.014,0.32,-0.002,0.368,-0.002,0.405,0.014,0.427,0.021,0.427,0.03,0.358,0.058,0.298,0.137,0.188,0.267,0.062,0.323,0.021,0.374,-0.005,0.418,-0.011]],["#fbf0d8",[-0.08,-0.487,-0.099,-0.497,-0.118,-0.497,-0.188,-0.468,-0.244,-0.431,-0.333,-0.352,-0.415,-0.257,-0.468,-0.175,-0.5,-0.093,-0.5,-0.068,-0.491,-0.049,-0.472,-0.043,-0.472,-0.084,-0.446,-0.147,-0.405,-0.213,-0.342,-0.292,-0.226,-0.402,-0.128,-0.462,-0.074,-0.472]],["#3b1a10",[0.314,0.405,0.301,0.405,0.289,0.412,0.279,0.421,0.273,0.434,0.273,0.443,0.276,0.446,0.295,0.443,0.311,0.427]],["#3b1a10",[0.409,0.345,0.399,0.345,0.377,0.361,0.371,0.374,0.374,0.39,0.393,0.383,0.405,0.371,0.412,0.358]],["#3b1a10",[0.355,0.301,0.342,0.304,0.326,0.317,0.32,0.326,0.32,0.345,0.339,0.342,0.358,0.32,0.358,0.304]],["#3b1a10",[0.459,0.244,0.44,0.248,0.421,0.27,0.421,0.285,0.424,0.289,0.431,0.289,0.45,0.276,0.459,0.26]]],"p1":[["#d6d0c6",[0.158,-0.438,0.11,-0.447,0.081,-0.447,0.022,-0.433,-0.029,-0.402,-0.069,-0.354,-0.124,-0.38,-0.163,-0.388,-0.208,-0.385,-0.258,-0.366,-0.301,-0.33,-0.328,-0.287,-0.34,-0.244,-0.335,-0.177,-0.371,-0.165,-0.426,-0.132,-0.452,-0.105,-0.474,-0.074,-0.493,-0.029,-0.5,0.007,-0.498,0.079,-0.483,0.124,-0.464,0.158,-0.421,0.206,-0.397,0.222,-0.359,0.242,-0.311,0.251,-0.304,0.258,-0.292,0.316,-0.256,0.373,-0.22,0.407,-0.167,0.435,-0.112,0.447,-0.038,0.44,0.026,0.409,0.074,0.364,0.081,0.364,0.11,0.383,0.153,0.397,0.206,0.397,0.239,0.388,0.278,0.366,0.309,0.335,0.333,0.292,0.342,0.242,0.39,0.23,0.423,0.213,0.459,0.182,0.49,0.132,0.5,0.098,0.5,0.041,0.486,-0.005,0.462,-0.041,0.467,-0.084,0.462,-0.112,0.45,-0.141,0.416,-0.182,0.38,-0.203,0.344,-0.213,0.287,-0.211,0.289,-0.28,0.266,-0.349,0.239,-0.385,0.213,-0.409]],["#ffffff",[0.17,-0.431,0.11,-0.445,0.043,-0.438,-0.019,-0.407,-0.069,-0.352,-0.124,-0.378,-0.158,-0.385,-0.218,-0.38,-0.266,-0.359,-0.297,-0.333,-0.328,-0.28,-0.337,-0.244,-0.333,-0.177,-0.371,-0.163,-0.416,-0.136,-0.447,-0.108,-0.478,-0.06,-0.476,-0.029,-0.467,0.0,-0.443,0.041,-0.416,0.067,-0.388,0.086,-0.352,0.1,-0.273,0.108,-0.278,0.151,-0.266,0.203,-0.244,0.242,-0.213,0.273,-0.187,0.289,-0.127,0.306,-0.074,0.301,-0.022,0.278,0.024,0.23,0.062,0.251,0.103,0.263,0.151,0.263,0.191,0.251,0.227,0.23,0.263,0.189,0.28,0.151,0.285,0.11,0.347,0.081,0.38,0.045,0.395,0.017,0.402,-0.012,0.402,-0.053,0.392,-0.086,0.38,-0.105,0.392,-0.153,0.385,-0.196,0.344,-0.211,0.285,-0.208,0.287,-0.278,0.263,-0.349,0.218,-0.402]]],"p2":[["#d6d0c6",[0.139,-0.42,0.065,-0.423,0.014,-0.409,-0.033,-0.382,-0.084,-0.322,-0.149,-0.349,-0.223,-0.352,-0.255,-0.344,-0.293,-0.325,-0.332,-0.292,-0.351,-0.265,-0.372,-0.211,-0.375,-0.154,-0.367,-0.115,-0.424,-0.077,-0.457,-0.042,-0.484,0.007,-0.497,0.053,-0.5,0.105,-0.486,0.17,-0.459,0.221,-0.416,0.268,-0.359,0.3,-0.323,0.311,-0.253,0.314,-0.201,0.303,-0.179,0.336,-0.117,0.39,-0.06,0.414,-0.008,0.423,0.052,0.417,0.114,0.393,0.147,0.371,0.196,0.317,0.242,0.327,0.28,0.327,0.329,0.311,0.364,0.284,0.386,0.254,0.402,0.211,0.405,0.181,0.397,0.129,0.432,0.107,0.462,0.077,0.489,0.031,0.5,-0.007,0.5,-0.072,0.495,-0.094,0.47,-0.143,0.427,-0.189,0.361,-0.219,0.302,-0.221,0.288,-0.289,0.245,-0.36,0.196,-0.398]],["#ffffff",[0.443,-0.167,0.429,-0.183,0.38,-0.211,0.345,-0.219,0.302,-0.219,0.296,-0.227,0.293,-0.265,0.269,-0.322,0.253,-0.346,0.204,-0.39,0.174,-0.406,0.125,-0.42,0.049,-0.417,0.008,-0.404,-0.024,-0.385,-0.062,-0.349,-0.082,-0.319,-0.149,-0.346,-0.226,-0.349,-0.261,-0.338,-0.318,-0.303,-0.351,-0.26,-0.37,-0.211,-0.372,-0.151,-0.364,-0.113,-0.41,-0.086,-0.457,-0.037,-0.454,0.023,-0.44,0.064,-0.424,0.091,-0.391,0.126,-0.364,0.145,-0.302,0.167,-0.242,0.167,-0.209,0.159,-0.179,0.205,-0.144,0.238,-0.109,0.26,-0.046,0.279,0.033,0.276,0.079,0.26,0.111,0.24,0.152,0.202,0.177,0.164,0.198,0.17,0.242,0.167,0.296,0.135,0.321,0.094,0.326,0.061,0.37,0.034,0.402,0.001,0.427,-0.037,0.446,-0.099]]],"p3":[["#d6d0c6",[0.302,0.127,0.274,0.151,0.271,0.186,0.292,0.214,0.33,0.22,0.361,0.196,0.365,0.158,0.347,0.134]],["#d6d0c6",[0.438,0.089,0.427,0.109,0.434,0.141,0.448,0.151,0.479,0.151,0.49,0.144,0.5,0.123,0.497,0.099,0.476,0.082]],["#d6d0c6",[0.396,-0.158,0.361,-0.144,0.34,-0.123,0.326,-0.092,0.326,-0.061,0.347,-0.019,0.389,0.005,0.431,0.005,0.455,-0.005,0.483,-0.036,0.49,-0.054,0.49,-0.095,0.479,-0.12,0.455,-0.144,0.424,-0.158]],["#d6d0c6",[-0.444,-0.273,-0.476,-0.252,-0.486,-0.214,-0.476,-0.186,-0.462,-0.172,-0.417,-0.161,-0.382,-0.182,-0.372,-0.227,-0.396,-0.266,-0.41,-0.273]],["#d6d0c6",[-0.101,-0.363,-0.167,-0.356,-0.229,-0.325,-0.264,-0.29,-0.288,-0.248,-0.302,-0.193,-0.299,-0.134,-0.372,-0.12,-0.427,-0.089,-0.472,-0.036,-0.5,0.036,-0.5,0.099,-0.486,0.148,-0.438,0.217,-0.378,0.255,-0.323,0.269,-0.288,0.269,-0.25,0.328,-0.212,0.352,-0.163,0.363,-0.128,0.359,-0.09,0.342,-0.052,0.304,0.0,0.318,0.069,0.318,0.094,0.311,0.149,0.28,0.174,0.255,0.205,0.2,0.212,0.172,0.208,0.102,0.181,0.036,0.226,0.005,0.247,-0.019,0.278,-0.095,0.278,-0.151,0.267,-0.189,0.247,-0.224,0.215,-0.255,0.184,-0.276,0.139,-0.29,0.08,-0.29,0.045,-0.28,-0.007,-0.332,-0.049,-0.352]],["#ffffff",[0.448,-0.144,0.424,-0.155,0.396,-0.155,0.354,-0.134,0.333,-0.106,0.333,-0.05,0.354,-0.04,0.389,-0.04,0.42,-0.054,0.451,-0.099]],["#ffffff",[-0.444,-0.269,-0.472,-0.252,-0.483,-0.224,-0.479,-0.2,-0.455,-0.172,-0.417,-0.165,-0.389,-0.179,-0.375,-0.207,-0.375,-0.227,-0.396,-0.262,-0.41,-0.269]],["#ffffff",[0.194,-0.266,0.139,-0.286,0.083,-0.286,0.042,-0.276,-0.003,-0.325,-0.073,-0.356,-0.139,-0.359,-0.201,-0.339,-0.253,-0.297,-0.285,-0.248,-0.299,-0.2,-0.295,-0.134,-0.372,-0.116,-0.417,-0.092,-0.455,-0.057,-0.493,0.019,-0.497,0.089,-0.469,0.113,-0.41,0.137,-0.354,0.141,-0.312,0.134,-0.299,0.168,-0.264,0.207,-0.208,0.227,-0.156,0.22,-0.108,0.186,-0.031,0.21,0.049,0.193,0.097,0.155,0.128,0.099,0.135,0.043,0.128,0.005,0.111,-0.033,0.167,-0.078,0.198,-0.13,0.208,-0.168,0.208,-0.217]]]};
+const CORN_MS=2500,CORN_SHAKES=[450,700,950,1200,1450,1700];
+function cornShape(k,x,y,size,rot,alpha,soft){
+  const c=cx;c.save();c.translate(x,y);c.rotate(rot);c.scale(size,size);c.globalAlpha=alpha;
+  for(const [col,p] of CORN_ART[k]){
+    const n=p.length/2;c.beginPath();
+    if(soft&&n>5){      // the puffs are rounded off through the traced points
+      c.moveTo((p[0]+p[2*n-2])/2,(p[1]+p[2*n-1])/2);
+      for(let i=0;i<n;i++){const j=(i+1)%n;c.quadraticCurveTo(p[2*i],p[2*i+1],(p[2*i]+p[2*j])/2,(p[2*i+1]+p[2*j+1])/2)}
+    }else{c.moveTo(p[0],p[1]);for(let i=1;i<n;i++)c.lineTo(p[2*i],p[2*i+1])}
+    c.closePath();c.fillStyle=col;c.fill();
+  }
+  c.restore();c.globalAlpha=1;
+}
+function cornTin(ms){      // where the shaker is: in from the top left, across the board with a shake each beat, out to the top right
+  const u=ms/CORN_MS,ease=v=>v<0?0:v>1?1:v*v*(3-2*v);
+  const a=ease(ms/420),b=ease((ms-420)/1450),o=ease((ms-1950)/550);
+  let x=-21+15*a+9*b+20*o,y=-19+12*a+2.5*Math.sin(b*Math.PI)-15*o,rot=0;
+  if(ms>380&&ms<1950){const w=Math.sin((ms-450)/250*2*Math.PI);rot=.2*w;y+=.55*w}
+  return [x,y,rot];
+}
+function drawCorn(now){
+  const ms=now-corn.t;
+  if(ms>=CORN_MS){corn=null;dust(G);G.msg='The board is dusted. It is far more slippery now, and wears off as you play.';ui();dirty=true;return}
+  dirty=true;
+  while(corn.n<CORN_SHAKES.length&&ms>=CORN_SHAKES[corn.n]){
+    const [x,y]=cornTin(CORN_SHAKES[corn.n]);
+    corn.puffs.push({t:CORN_SHAKES[corn.n],x:x+2.3,y:y+2.5,k:['p1','p2','p3'][corn.n%3],dx:.6+corn.n%2*1.3,dy:3.2+corn.n%3*.9,r:(corn.n%2?-1:1)*.25});
+    corn.n++;knock('shake',40);
+  }
+  for(const p of corn.puffs){
+    const v=(ms-p.t)/1000;if(v>=1)continue;
+    const e=1-(1-v)*(1-v);
+    cornShape(p.k,p.x+p.dx*e,p.y+p.dy*e,3+6*e,p.r*v,v<.15?v/.15*.95:.95*(1-(v-.15)/.85),true);
+  }
+  const [x,y,rot]=cornTin(ms);
+  cx.fillStyle='rgba(0,0,0,.2)';cx.beginPath();cx.ellipse(x+.6,y+1.2,2.6,1.5,.8,0,Math.PI*2);cx.fill();
+  cornShape('tin',x,y,6.4,rot,1,false);
+}
+function useCorn(){
+  if(S.mode!=='cpu'||corn||!canShoot()||(G.slick||0)>.9)return;
+  aim=null;sliding=false;corn={t:performance.now(),n:0,puffs:[]};G.msg='Dusting the board with cornstarch.';dirty=true;ui();
+}
 function pullOf(a){const dx=a.sx-a.x,dy=a.sy-a.y,l=Math.hypot(dx,dy)*PXIN/Math.max(PXIN,24);return {l:Math.min(l,MAXPULL),ang:Math.atan2(dy,dx)}}
 function draw(){
   const c=cx,W=cv.width;
   if(bgHalf!==wantHalf())paintBoard();
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,W);c.drawImage(bg,0,0);
   c.setTransform(K,0,0,K,W/2,W/2);
-  const aiming=G.phase==='aim',f=flip()?-1:1,turnA=f<0?Math.PI:0;
+  const aiming=G.phase==='aim',f=flip()?-1:1,turnA=f<0?Math.PI:0,now=performance.now();
   if(aiming){
     c.strokeStyle='rgba(214,170,78,.95)';c.lineWidth=.17;c.lineCap='butt';
     c.beginPath();{const hw=G.board==='half'?Math.PI/2-.03:Math.PI/4;c.arc(0,0,R5,BASE[G.turn]+turnA-hw,BASE[G.turn]+turnA+hw)}c.stroke();
   }
+  const cu=corn?Math.min(1,(now-corn.t)/CORN_MS):0,sheen=Math.max(G.slick||0,corn?Math.min(1,cu*1.25):0);
+  if(sheen>0){c.fillStyle='rgba(255,252,244,'+(.17*sheen).toFixed(3)+')';circle(c,0,0,EDGE);c.fill()}
   for(const d of G.ditch)drawDisc(d.x*f,d.y*f,d.o,.96,.8,true);
   for(const d of G.discs)drawDisc(d.x*f,d.y*f,d.o);
-  const now=performance.now();
   for(let i=fx.length-1;i>=0;i--){
     const f=fx[i],u=(now-f.t)/260;
     if(u>=1){fx.splice(i,1);continue}
@@ -922,6 +973,7 @@ function draw(){
       c.restore();c.globalAlpha=1;
     }
   }
+  if(corn)drawCorn(now);
   const nd=home||!canShoot();$('nudgeL').hidden=nd;$('nudgeR').hidden=nd;
   if(aiming){
     if(oppAim&&O&&G.turn!==O.seat){      // glide towards what the other player last sent, so their aim moves smoothly
@@ -982,6 +1034,7 @@ function ui(){
   cards[1].style.display=pzOn?'none':'';$('hist').style.display=pzOn?'none':'';
   const classic=G.mode==='classic';
   $('round').textContent=classic?'Round '+G.round+', first to '+TARGET:'Round '+G.round+' of '+ROUNDS;
+  {const cb=$('cornBtn'),on=S.mode==='cpu'&&!home&&(G.phase==='aim'||G.phase==='moving');cb.hidden=!on;cb.disabled=!on||!!corn||G.phase!=='aim'||isCpuTurn()||(G.slick||0)>.9}
   for(const b of $('scoring').querySelectorAll('button'))b.classList.toggle('cur',b.dataset.sc===S.scoring);
   for(const b of $('boardPick').querySelectorAll('button'))b.classList.toggle('cur',b.dataset.bd===S.board);
   $('boardNote').textContent=(S.board==='half'?'Shoot from anywhere on your half of the line.':'The original: shoot from your quarter of the line. A bit harder.')+' For friends, the computer and two players.';
@@ -1119,10 +1172,11 @@ function openSetup(){
   $('setupTwo').classList.toggle('cur',S.mode==='two');
   $('netErr').textContent='';$('nameIn').value=S.name||'';netNote();pzSub();loadLive();
   $('cpuSub').textContent='Starts on '+['Easy','Medium','Hard','Expert'][S.level]+', or pick a level below';
-  clearTimeout(cpuTimer);cpuAim=null;aim=null;home=true;ui();
+  clearTimeout(cpuTimer);cpuAim=null;aim=null;corn=null;home=true;ui();
 }
 function begin(mode,level){netLeave(true);S.mode=mode;if(level!==undefined)S.level=level;saveSettings();home=false;newMatch()}
 $('newBtn').onclick=openSetup;
+$('cornBtn').onclick=useCorn;
 for(const b of $('setupLevels').children)b.onclick=()=>begin('cpu',+b.dataset.level);
 $('setupTwo').onclick=()=>begin('two');
 $('setupClose').onclick=()=>{home=false;ui();maybeCpu()};
