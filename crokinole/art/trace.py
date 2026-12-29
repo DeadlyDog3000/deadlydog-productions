@@ -16,7 +16,7 @@ def cont(mask,box,minA,eps):
         a=cv2.approxPolyDP(c,eps,True).reshape(-1,2)+[x0,y0]; r.append(a)
     return r
 for k,box in quads.items():
-    if k=='tin': layers=[('#a52a22',m('red','mid','dark','cream','hole'),300,1.6),('#c8403a',m('red'),150,1.6),('#7a1c14',m('dark'),150,1.6),('#fbf0d8',m('cream','hole'),300,1.4),('#3b1a10',m('hole'),8,.8)]
+    if k=='tin': layers=[('#a52a22',m('red','mid','dark','cream','hole','white','grey'),300,1.6),('#c8403a',m('red'),150,1.6),('#7a1c14',m('dark'),150,1.6),('#fbf0d8',m('cream','hole','white','grey'),300,1.4),('#3b1a10',m('hole'),8,.8)]
     else: layers=[('#d6d0c6',m('white','grey','cream'),30,1.4),('#ffffff',m('white','cream'),30,1.4)]
     sil=cont(layers[0][1],box,30,2); allp=np.vstack(sil); cx,cy=(allp.min(0)+allp.max(0))/2; sz=(allp.max(0)-allp.min(0)).max()
     L=[]
