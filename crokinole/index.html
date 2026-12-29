@@ -459,6 +459,7 @@ footer span{margin-right:auto}
       <li>Against the computer you can press Cornstarch to dust the board. It becomes far more slippery and the discs glide almost silently, then the dust wears off shot by shot until the board is back to normal.</li>
       <li>You can play with a controller: the left stick or the d-pad slides your disc, the right stick is the pull, and A or a trigger shoots. Controllers rumble and phones buzz when discs collide; the Haptics button turns that off.</li>
       <li>Changed your mind mid-pull? Right-click, or press Escape, and the shot is called off.</li>
+      <li>No two flicks are quite the same. Like a real finger, every shot leaves a touch harder or softer than you pulled and a hair off line, and the 20 only takes a disc that arrives gently. A pull measured out against the rings will not drop in every time.</li>
       <li>There are two boards. On the half board you shoot from anywhere on your half of the outer line. The classic board is the original: you shoot from your quarter only, which is a bit harder. You pick the board for matches against friends, the computer and two players; Play Online always uses the classic board.</li>
       <li>If none of your opponent's discs are on the board, shoot for the centre. Your disc stays wherever it stops.</li>
       <li>If your opponent has a disc on the board, your shot must strike one of their discs, directly or off one of your own. If it does not, your shot is taken off, along with any of your own discs it struck.</li>
@@ -885,7 +886,7 @@ function padTick(dt){
     if(aim&&aim.pad){aim.x+=(tx-aim.x)*.3;aim.y+=(ty-aim.y)*.3}else aim={sx:0,sy:0,x:tx,y:ty,grab:null,pad:true};
     dirty=true;
   }else if(aim&&aim.pad){aim=null;dirty=true}
-  if(fire&&!padFire&&aim&&aim.pad){const p=pullOf(aim);aim=null;dirty=true;if(p.l>.35){buzz(14,.5);launch(p.ang,speedOf(p.l))}}
+  if(fire&&!padFire&&aim&&aim.pad){const p=pullOf(aim);aim=null;dirty=true;if(p.l>.35){buzz(14,.5);launch(...hand(p.ang,speedOf(p.l)))}}
   padFire=fire;
 }
 function onEv(kind,v){
@@ -1227,11 +1228,19 @@ cv.addEventListener('pointermove',e=>{
   else if(aim){aim.x=x;aim.y=y}
   dirty=true;
 });
+// No flick is exactly the one you meant: like a real finger, each shot leaves a touch harder or softer and a hair off line
+// (about 5% in power and 0.4 of a degree). Without it a pull measured against the rings is a 20 every time. The daily
+// puzzle is exempt: there the point is finding the shot.
+function hand(ang,v){
+  if(S.mode==='puzzle')return [ang,v];
+  const g=()=>Math.max(-2.5,Math.min(2.5,gauss()));
+  return [ang+g()*.007,Math.min(VMAX,v*(1+g()*.05))];
+}
 function release(e,cancel){
   if(sliding){sliding=false;slideOff=0;dirty=true;return}
   if(!aim)return;
   const p=pullOf(aim);aim=null;dirty=true;
-  if(!cancel&&p.l>.35&&canShoot()){buzz(12,.4);launch(p.ang,speedOf(p.l))}
+  if(!cancel&&p.l>.35&&canShoot()){buzz(12,.4);launch(...hand(p.ang,speedOf(p.l)))}
 }
 cv.addEventListener('pointerup',e=>release(e,false));
 cv.addEventListener('pointercancel',e=>release(e,true));

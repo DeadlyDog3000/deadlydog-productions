@@ -30,7 +30,9 @@ function slideOf(w){return DECEL*(1-SLICK*Math.max(0,Math.min(1,w.slick||0)))}
 function dust(G){G.slick=1}
 // the lip of the 20: within MOUTH of the centre a disc can drop; one that crosses within LIP of it slower than GLIDE but too fast
 // to drop is thrown off. Where it goes is worked out from the disc itself, so the page and the game server always agree.
-const MOUTH=0.42, LIP=0.3, GLIDE=30;
+// DROP: how slow a disc must be to fall in (speed/DROP is how far short of the mouth's edge it has to be). It was 28, which
+// let a 20 in across so wide a band of power that a pull measured against the rings scored every time.
+const MOUTH=0.42, LIP=0.3, GLIDE=30, DROP=15;
 function toss(d){
   let h=Math.imul(Math.round(d.x*1e5)|0,0x9E3779B1)^Math.imul(Math.round(d.y*1e5)|0,0x85EBCA6B)^Math.imul(Math.round(d.vx*1e4)|0,0xC2B2AE35)^Math.imul(Math.round(d.vy*1e4)|0,0x27D4EB2F);
   h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>12;h=Math.imul(h,0x297A2D39);h^=h>>>15;
@@ -101,7 +103,7 @@ function step(w,on){
     const r=Math.hypot(d.x,d.y),sp=Math.hypot(d.vx,d.vy);
     // the 20: a slow disc drops in, a medium one catches the far lip and is thrown off somewhere, a fast one glides straight over
     if(d.lip){if(r>MOUTH||!sp)d.lip=0}
-    else if(r<MOUTH-sp/28){d.dead=1;dead=true;w.tw[d.o]++;if(d.id===c.id)c.s20=true;if(on)on('hole',d)}
+    else if(r<MOUTH-sp/DROP){d.dead=1;dead=true;w.tw[d.o]++;if(d.id===c.id)c.s20=true;if(on)on('hole',d)}
     else if(r<MOUTH&&d.x*d.vx+d.y*d.vy>=0){      // just past its closest point to the centre, and it did not drop
       d.lip=1;
       if(r<LIP&&sp<GLIDE){
