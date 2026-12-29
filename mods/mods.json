@@ -299,8 +299,22 @@
    "Each has its own perk, two unique units, two dynasties, four families, twenty cities and its own names, and starts at home on the game's real-world maps."
   ],
   "kind": "packs",
-  "workshop": "",
+  "workshop": "3845961460",
   "kb": 356,
+  "code": false
+ },
+ {
+  "name": "A Massive Old World",
+  "slug": "a-massive-old-world",
+  "no": "",
+  "tag": "The real Old World, three times the size.",
+  "what": [
+   "A new premade map of the lands the game is about, from the Atlantic to the Caspian and from the Rhine and the Danube plain to Axum, with three times the land of the game's own Old World map. Its coasts, mountains, rivers and climate come from real-world survey data, and 364 of its 587 city sites are real ancient cities at their real places.",
+   "Every nation starts at its real home, and a game holds up to 16 players, so every nation you own can play at once: 13 with the base game and Lost Kingdoms, 16 with all the DLC."
+  ],
+  "kind": "packs",
+  "workshop": "3845961381",
+  "kb": 615,
   "code": false
  },
  {
