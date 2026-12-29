@@ -11,7 +11,7 @@ const RULES = require(fs.existsSync(path.join(__dirname, "rules.js")) ? "./rules
 const PORT = +process.env.CROK_PORT || 47840, HOST = process.env.CROK_HOST || "127.0.0.1", DATA = process.env.CROK_DATA || path.join(__dirname, "crok-data");
 const SAMEIP = process.env.CROK_SAMEIP === "1";
 const GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11", ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-const ORIGINS = /^(https:\/\/deadlydog3000\.github\.io|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/;
+const ORIGINS = /^(https:\/\/deadlydog3000\.github\.io|crok:\/\/game|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?)$/;      // the website, the desktop app, and local testing
 const PER_IP = 8, SOCKS = 800, ROOMS = 400, MSG = 2048, SHOT_MS = +process.env.CROK_SHOT || 60e3, GRACE_MS = +process.env.CROK_GRACE || 60e3, ROUND_MS = +process.env.CROK_ROUND || 7e3, MIX_MS = +process.env.CROK_MIX || 20e3, IDLE_ROOM_MS = 15 * 60e3, COLOURS = ["Red", "Black"];
 let socks = 0;
 const byIp = new Map(), rooms = new Map(), live = new Map(), queue = [];      // live: player id -> connection
@@ -56,6 +56,8 @@ setInterval(save, 5000).unref();
 for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { save(); saveStats(); saveFolk(); process.exit(0); });
 const START = 100, FLOOR = 1; // everyone starts at 100 Elo; a rating never drops below 1
 const record = id => players[id] || { name: "", r: START, w: 0, l: 0, d: 0, seen: 0 };
+// the country a player says they are from: two capital letters, shown as a flag beside their name
+const flagOf = v => typeof v === "string" && /^[A-Z]{2}$/.test(v) ? v : "";
 const card = (id, name) => { const p = record(id); return { id, name: name || p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d, lg: p.lg || 0, tp: p.wk === week() ? p.tp || 0 : 0, mv: p.mv || 0 }; };
 // ---------- weekly leagues ----------
 // Seven leagues, Wood up to Ruby. A rated win earns 10 trophies and a draw 3; the week ends on Monday at 00:00 UTC, when the
@@ -77,7 +79,7 @@ function roll() {
 function trophies(p, n) { const wk = week(); if (p.wk !== wk) { p.wk = wk; p.tp = 0; } p.tp += n; if (!p.lg) p.lg = 0; }
 function leagueBody(k) {
   roll(); const wk = week(), rows = Object.values(players).filter(p => (p.lg || 0) === k && p.wk === wk && p.tp > 0).sort((a, b) => b.tp - a.tp || b.r - a.r);
-  return JSON.stringify({ league: k, ends: weekEnd() - Date.now(), up: k < NLEAGUES - 1 ? UP : 0, players: rows.length, rows: rows.slice(0, 50).map(p => ({ name: p.name || "Player", tp: p.tp, r: p.r })) });
+  return JSON.stringify({ league: k, ends: weekEnd() - Date.now(), up: k < NLEAGUES - 1 ? UP : 0, players: rows.length, rows: rows.slice(0, 50).map(p => ({ name: p.name || "Player", cc: p.cc || "", tp: p.tp, r: p.r })) });
 }
 const elo = (mine, theirs, score, games) => Math.round(mine + (games < 10 ? 48 : 32) * (score - 1 / (1 + Math.pow(10, (theirs - mine) / 400))));
 // ---------- counts for the studio's admin page: by UTC day, and the last matches' results ----------
@@ -117,14 +119,14 @@ let top = { at: 0, body: "" };
 function topList() {
   const now = Date.now(); if (now - top.at < 5000) return top.body;
   const all = Object.values(players).filter(p => p.w + p.l + p.d > 0).sort((a, b) => b.r - a.r);
-  top = { at: now, body: JSON.stringify({ players: all.length, online: live.size, top: all.slice(0, 50).map(p => ({ name: p.name || "Player", r: p.r, w: p.w, l: p.l, d: p.d })) }) };
+  top = { at: now, body: JSON.stringify({ players: all.length, online: live.size, top: all.slice(0, 50).map(p => ({ name: p.name || "Player", cc: p.cc || "", r: p.r, w: p.w, l: p.l, d: p.d })) }) };
   return top.body;
 }
 
 // ---------- matches ----------
 const newCode = () => { for (;;) { const c = Array.from(crypto.randomBytes(4), b => ABC[b % ABC.length]).join(""); if (!rooms.has(c)) return c; } };
 const left = r => Math.max(0, r.due - Date.now());
-const view = (r, seat) => ({ t: "match", code: r.code, seat, names: r.names, ratings: r.p.map(id => id ? record(id).r : 0), leagues: r.p.map(id => id ? record(id).lg || 0 : 0), rated: r.rated, friendly: !!r.friendly, pal: seat >= 0 && !!r.p[1] && !!folk[r.p[seat]] && folk[r.p[seat]].f.includes(r.p[1 - seat]), here: r.c.map(c => !!c), left: left(r), away: r.gdue.map((d, i) => r.c[i] ? 0 : Math.max(0, d - Date.now())), state: RULES.snap(r.G), result: r.result || null });
+const view = (r, seat) => ({ t: "match", code: r.code, seat, names: r.names, flags: r.flags, ratings: r.p.map(id => id ? record(id).r : 0), leagues: r.p.map(id => id ? record(id).lg || 0 : 0), rated: r.rated, friendly: !!r.friendly, pal: seat >= 0 && !!r.p[1] && !!folk[r.p[seat]] && folk[r.p[seat]].f.includes(r.p[1 - seat]), here: r.c.map(c => !!c), left: left(r), away: r.gdue.map((d, i) => r.c[i] ? 0 : Math.max(0, d - Date.now())), state: RULES.snap(r.G), result: r.result || null });
 const tell = (r, o) => { for (const c of r.c) if (c) c.k.say(o); for (const c of r.w) c.k.say(o); };
 const tellAll = r => { r.c.forEach((c, i) => { if (c) c.k.say(view(r, i)); }); for (const c of r.w) c.k.say(view(r, -1)); };
 function clock(r) {
@@ -153,7 +155,7 @@ function finishMatch(r, winner, why, msg) {
     const a = record(r.p[0]), b = record(r.p[1]), ra = a.r, rb = b.r, sa = winner === 0 ? 1 : winner === 1 ? 0 : 0.5;
     a.r = Math.max(FLOOR, elo(ra, rb, sa, a.w + a.l + a.d)); b.r = Math.max(FLOOR, elo(rb, ra, 1 - sa, b.w + b.l + b.d));
     if (sa === 1) { a.w++; b.l++; } else if (sa === 0) { a.l++; b.w++; } else { a.d++; b.d++; }
-    a.name = r.names[0]; b.name = r.names[1]; if (r.c[0] && r.c[0].own) a.own = true; if (r.c[1] && r.c[1].own) b.own = true; a.seen = b.seen = Date.now(); players[r.p[0]] = a; players[r.p[1]] = b; dirty = true; top.at = 0;
+    a.name = r.names[0]; b.name = r.names[1]; if (r.flags[0]) a.cc = r.flags[0]; if (r.flags[1]) b.cc = r.flags[1]; if (r.c[0] && r.c[0].own) a.own = true; if (r.c[1] && r.c[1].own) b.own = true; a.seen = b.seen = Date.now(); players[r.p[0]] = a; players[r.p[1]] = b; dirty = true; top.at = 0;
     roll(); if (sa === 1) trophies(a, WIN_TP); else if (sa === 0) trophies(b, WIN_TP); else { trophies(a, DRAW_TP); trophies(b, DRAW_TP); }
     res.change = [[ra, a.r], [rb, b.r]]; res.tp = [sa === 1 ? WIN_TP : sa === 0 ? 0 : DRAW_TP, sa === 0 ? WIN_TP : sa === 1 ? 0 : DRAW_TP];
   }
@@ -174,11 +176,11 @@ function closeRoom(r, why) {
 }
 function makeRoom(c) {
   if (rooms.size >= ROOMS) return c.k.say({ t: "no", why: "The server is full. Try again in a few minutes." });
-  const r = { code: newCode(), p: [c.id, ""], names: [c.name, ""], ips: [c.ip, ""], c: [c, null], G: RULES.freshMatch(1, 0, c.kind, c.board), rated: false, w: new Set(), over: false, slow: [0, 0], again: [false, false], grace: [null, null], gdue: [0, 0], timer: null, due: 0, result: null, made: Date.now() };
+  const r = { code: newCode(), p: [c.id, ""], names: [c.name, ""], flags: [c.cc || "", ""], ips: [c.ip, ""], c: [c, null], G: RULES.freshMatch(1, 0, c.kind, c.board), rated: false, w: new Set(), over: false, slow: [0, 0], again: [false, false], grace: [null, null], gdue: [0, 0], timer: null, due: 0, result: null, made: Date.now() };
   rooms.set(r.code, r); c.room = r; return r;
 }
 function seat(r, c) {
-  r.p[1] = c.id; r.names[1] = c.name; r.ips[1] = c.ip; r.c[1] = c; c.room = r; r.rated = !r.friendly && (SAMEIP || r.ips[0] !== r.ips[1]); r.skip = !!(r.c[0] && r.c[0].own) || !!c.own; r.made = Date.now();
+  r.p[1] = c.id; r.names[1] = c.name; r.flags[1] = c.cc || ""; r.ips[1] = c.ip; r.c[1] = c; c.room = r; r.rated = !r.friendly && (SAMEIP || r.ips[0] !== r.ips[1]); r.skip = !!(r.c[0] && r.c[0].own) || !!c.own; r.made = Date.now();
   clock(r); tellAll(r);
 }
 // Quick play: two waiting players are paired once their ratings are close enough. The longer one of them has waited,
@@ -290,11 +292,13 @@ function serve(k, ip) {
       if (c.id || typeof m.key !== "string" || m.key.length < 20 || m.key.length > 80) return k.end();
       c.id = crypto.createHash("sha256").update("crokinole:" + m.key).digest("hex").slice(0, 24); c.name = clean(m.name, 16) || "Player " + (parseInt(c.id.slice(0, 4), 16) % 9000 + 1000);
       const old = live.get(c.id); if (old && old !== c) { old.id = ""; old.k.say({ t: "closed", why: "You opened the game somewhere else." }); old.k.end(); }
+      c.cc = flagOf(m.cc); if (players[c.id] && c.cc && players[c.id].cc !== c.cc) { players[c.id].cc = c.cc; dirty = true; top.at = 0; }
       c.own = m.own === 1; if (c.own && players[c.id] && !players[c.id].own) { players[c.id].own = true; dirty = true; }
       roll(); live.set(c.id, c); k.say({ t: "you", me: card(c.id, c.name), online: live.size }); if (players[c.id] && players[c.id].mv) { players[c.id].mv = 0; dirty = true; } if (rejoin(c)) met(c); if (folk[c.id]) { folk[c.id].n = c.name; fdirty = true; sayFriends(c); nudge(c.id); } return;
     }
     if (!c.id) return k.end();
     const r = c.room;
+    if (m.t === "flag") { c.cc = flagOf(m.cc); if (players[c.id]) { players[c.id].cc = c.cc; dirty = true; top.at = 0; } if (r && !r.over) { const i = r.p.indexOf(c.id); if (i >= 0) { r.flags[i] = c.cc; tellAll(r); } } return; }
     if (m.t === "name") { const nm = clean(m.name, 16); if (nm) { c.name = nm; if (folk[c.id]) { folk[c.id].n = nm; fdirty = true; } if (players[c.id]) { players[c.id].name = nm; dirty = true; top.at = 0; } } return k.say({ t: "you", me: card(c.id, c.name), online: live.size }); }
     if (m.t === "find") { if (r) return; if (c.watch) { c.watch.w.delete(c); c.watch = null; } c.kind = m.mode === "classic" ? "classic" : "rounds"; c.board = "quarter"; met(c); if (!queue.includes(c)) { c.since = Date.now(); queue.push(c); } k.say({ t: "queue", online: live.size }); return pair(); }
     if (m.t === "watch") {
