@@ -886,7 +886,8 @@ function drawDisc(x,y,o,scale,alpha,sunk){
 function arrow(x,y,ang,len,col){
   const c=cx,ex=x+Math.cos(ang)*len,ey=y+Math.sin(ang)*len;
   c.strokeStyle=col;c.fillStyle=col;c.lineWidth=.11;c.lineCap='round';
-  c.setLineDash([.35,.3]);c.beginPath();c.moveTo(x+Math.cos(ang)*R,y+Math.sin(ang)*R);c.lineTo(ex,ey);c.stroke();c.setLineDash([]);
+  // a plain unbroken line: dashes could be counted to measure out a shot
+  c.beginPath();c.moveTo(x+Math.cos(ang)*R,y+Math.sin(ang)*R);c.lineTo(ex,ey);c.stroke();
   c.beginPath();c.moveTo(ex+Math.cos(ang)*.5,ey+Math.sin(ang)*.5);
   c.lineTo(ex+Math.cos(ang+2.5)*.38,ey+Math.sin(ang+2.5)*.38);c.lineTo(ex+Math.cos(ang-2.5)*.38,ey+Math.sin(ang-2.5)*.38);c.closePath();c.fill();
 }
