@@ -92,7 +92,8 @@ function fire(G,place,ang,speed){
 function closeRound(G){
   const a=score(G,0),b=score(G,1);G.hist.push([a,b]);
   if(G.mode==='classic'){
-    if(a>b)G.pts[0]+=a-b;else if(b>a)G.pts[1]+=b-a;
+    // the round winner's difference comes off the other player's match score first; only what is left over is added
+    if(a!==b){const w=a>b?0:1,d=Math.abs(a-b),cut=Math.min(d,G.pts[1-w]);G.pts[1-w]-=cut;G.pts[w]+=d-cut}
     G.phase=Math.max(G.pts[0],G.pts[1])>=TARGET||G.round>=MAXROUNDS?'matchEnd':'roundEnd';
     return;
   }

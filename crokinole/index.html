@@ -387,7 +387,7 @@ footer span{margin-right:auto}
     <h3>Scoring</h3>
     <ul>
       <li>When all the discs are shot, each disc on the board scores 15, 10 or 5 by ring, and each disc in the hole scores 20. A disc touching a line takes the lower value.</li>
-      <li>First to 100: the higher total scores the difference (95 against 70 scores 25), and the first player to reach 100 wins the match.</li>
+      <li>First to 100: the higher total wins the round by the difference (95 against 70 is 25). That difference comes off the other player's match score first, and whatever is left over is added to the winner's. The first player to reach 100 wins the match.</li>
       <li>4 rounds: the higher total takes 2 points and a tied round gives 1 point each. Most points after four rounds wins.</li>
       <li>Online, you have a minute for each shot, and leaving a match gives it to your opponent.</li>
     </ul>
@@ -422,7 +422,7 @@ footer span{margin-right:auto}
     <h3>Scoring</h3>
     <ul>
       <li>When all discs are shot, each disc scores 15, 10 or 5 by ring. A disc touching a line takes the lower value.</li>
-      <li>First to 100: the higher total scores the difference, and the first to reach 100 wins.</li>
+      <li>First to 100: the higher total wins the difference, which comes off the other player's match score before it adds to the winner's. The first to reach 100 wins.</li>
       <li>4 rounds: the higher total takes 2 points; a tie gives 1 each. The first shot alternates in both.</li>
     </ul>
     <button class="btn main" id="rulesClose" type="button">Back to the board</button>
@@ -781,7 +781,7 @@ function ui(){
     const tally=cap(lab(0))+' '+h[0]+', '+lab(1)+' '+h[1]+'.';
     if(G.phase==='roundEnd'){
       title='Round '+G.round+(h[0]===h[1]?' is tied':' to '+lab(h[0]>h[1]?0:1));
-      line=tally+' '+(classic?(h[0]===h[1]?'Nobody scores.':takes(h[0]>h[1]?0:1)+' the difference, '+Math.abs(h[0]-h[1])+'.'):(h[0]===h[1]?'One point each.':takes(h[0]>h[1]?0:1)+' 2 points.'));
+      line=tally+' '+(classic?(h[0]===h[1]?'Nobody scores.':takes(h[0]>h[1]?0:1)+' the difference, '+Math.abs(h[0]-h[1])+'. Match score '+G.pts[0]+' to '+G.pts[1]+'.'):(h[0]===h[1]?'One point each.':takes(h[0]>h[1]?0:1)+' 2 points.'));
     }else{
       const p=G.pts,w=p[0]>p[1]?0:1;
       title=p[0]===p[1]?'Drawn match, '+p[0]+' all':(w===mine?'You win':cap(lab(w))+' wins')+' the match, '+Math.max(p[0],p[1])+' to '+Math.min(p[0],p[1]);
