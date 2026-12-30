@@ -2150,6 +2150,20 @@ body.sp {
 .hero-news-sale.on { display: inline; }
 @media (max-width: 560px) { .hero-news { font-size: 0.82rem; border-radius: 18px; } .hero-news-dot { display: none; } }
 
+/* a server maintenance notice on the home page: a link in the hero and the notice above Who We Are, both shown only until it's over */
+.hero-news.hero-maintenance { display: none; flex-wrap: nowrap; white-space: nowrap; margin-bottom: 12px; padding: 7px 16px; }
+.hero-news.hero-maintenance.on { display: inline-flex; }
+.maintenance { display: none; max-width: 820px; margin: 0 auto 90px; padding: 24px 28px; scroll-margin-top: 100px; background: linear-gradient(90deg, #2a0a08, #160808 70%, #0a0a0a); border: 1px solid #6a1a14; border-left: 4px solid var(--red-primary); color: var(--text-secondary); line-height: 1.65; }
+.maintenance.on { display: block; }
+.maintenance h2 { margin: 0 0 12px; font-family: var(--font-heading); font-size: 1.5rem; font-weight: 600; letter-spacing: 0.04em; line-height: 1.25; color: var(--text-primary); }
+.maintenance p { margin: 0 0 12px; }
+.maintenance p:last-child { margin-bottom: 0; }
+.maintenance ul { margin: 0 0 12px; padding-left: 20px; }
+.maintenance li { margin: 5px 0; }
+.maintenance b { color: var(--text-primary); font-weight: 600; }
+.maintenance a { color: var(--red-text); }
+@media (max-width: 560px) { .maintenance { margin-bottom: 56px; padding: 18px 16px; font-size: 0.95rem; } .maintenance h2 { font-size: 1.25rem; } }
+
 /* footer: the games and the address, between the logo and the copyright */
 .footer-content { gap: 20px 28px; flex-wrap: wrap; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: center; }

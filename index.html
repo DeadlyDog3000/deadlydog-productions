@@ -64,7 +64,7 @@
   }
   </script>
 
-  <link rel="stylesheet" href="styles.css?v=20261227a">
+  <link rel="stylesheet" href="styles.css?v=20261230a">
   <link rel="preload" href="fonts/Oswald-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
@@ -103,6 +103,8 @@
       <h1 class="hero-title">DEADLYDOG<br><span>PRODUCTIONS</span></h1>
       <div class="hero-divider"></div>
       <p class="hero-tagline">Games set in history, made by one person</p>
+      <!-- Server maintenance: this link and the notice below show only until data-until (the script at the foot of the page) -->
+      <a class="hero-news hero-maintenance" href="#maintenance" data-until="2027-01-06T08:00:00Z">Game server maintenance on January 5 <span aria-hidden="true">&rsaquo;</span></a>
       <a class="hero-news" href="reckoning.html"><span class="hero-news-tag">Out now</span> Forester: Reckoning, in beta <span class="hero-news-sale" data-until="2027-01-01T08:00:00Z"><span class="hero-news-dot">&middot; </span>December sale: <b>50% off</b>, CA$7.49</span> <span aria-hidden="true">&rsaquo;</span></a>
       <div class="hero-buttons">
         <a href="#games" class="btn btn-primary">Our Games</a>
@@ -118,6 +120,20 @@
   <!-- About Section -->
   <section id="about" class="section about reveal">
     <div class="container">
+      <aside id="maintenance" class="maintenance" data-until="2027-01-06T08:00:00Z" aria-labelledby="maintenanceTitle">
+        <h2 id="maintenanceTitle">Game server maintenance on January 5</h2>
+        <p>The company that hosts our game server is upgrading its network on Tuesday, January 5, from 8:00 AM to 12:00 PM UTC. That's 2:00 to 6:00 AM in Alberta and 3:00 to 7:00 AM Eastern.</p>
+        <p>You may not notice anything, but these could drop out or be unavailable for some or all of that time:</p>
+        <ul>
+          <li><b>Forester: Reckoning:</b> online battles, duels, shared worlds, the challenge board, buying the game and unlocking it with a key</li>
+          <li><b>Peacekeeper:</b> co-op, friends, lobby chat and the shared war map</li>
+          <li><b>1683:</b> playing in a town with friends</li>
+          <li><b>Crokinole Online:</b> online matches, friends and the leaderboard</li>
+        </ul>
+        <p>If you're planning to buy Forester: Reckoning or enter a new key, it's best to do it before or after that window.</p>
+        <p>If something still isn't working after 12:00 PM UTC, please send me a message through the <a href="#contact" data-subject="Game Support">contact form</a> on the site.</p>
+        <p>Roan, DeadlyDog Productions</p>
+      </aside>
       <h2 class="section-title">Who We Are</h2>
       <div class="about-content">
         <div class="about-text">
@@ -475,6 +491,7 @@
 
   <script>
     document.querySelectorAll('.hero-news-sale[data-until]').forEach(function (b) { if (Date.now() < Date.parse(b.getAttribute('data-until'))) b.classList.add('on'); });
+    document.querySelectorAll('.maintenance[data-until], .hero-maintenance[data-until]').forEach(function (b) { if (Date.now() < Date.parse(b.getAttribute('data-until'))) b.classList.add('on'); });
     document.querySelectorAll('.sale-badge[data-until]').forEach(function (b) { if (Date.now() < Date.parse(b.getAttribute('data-until'))) b.classList.add('on'); });
   </script>
   <script src="admin-link.js?v=3"></script>
