@@ -92,7 +92,7 @@ setInterval(saveStats, 15000).unref();
 function day() {
   const d = today(); if (!stats.since) stats.since = d;
   if (stats.ids.d !== d) stats.ids = { d, list: [] };
-  if (!stats.days[d]) { stats.days[d] = { p: 0, m: 0, rated: 0, classic: 0, rounds: 0, chat: 0, react: 0, peak: 0, secs: 0 }; const ks = Object.keys(stats.days).sort(); while (ks.length > 400) delete stats.days[ks.shift()]; }
+  if (!stats.days[d]) { stats.days[d] = { p: 0, m: 0, rated: 0, classic: 0, rounds: 0, chat: 0, react: 0, peak: 0, secs: 0, play: 0 }; const ks = Object.keys(stats.days).sort(); while (ks.length > 400) delete stats.days[ks.shift()]; }
   sdirty = true; return stats.days[d];
 }
 const bump = (k, n) => { day()[k] += n === undefined ? 1 : n; };
@@ -334,12 +334,23 @@ function serve(k, ip) {
   k.onend = () => { const id = c.id; if (id && live.get(id) === c) live.delete(id); if (c.inv) { const l = live.get(c.inv.to); if (l) l.k.say({ t: "uninvite", id }); } leave(c, true); if (id) nudge(id); };
 }
 
+const playAt = new Map();
 const server = http.createServer((q, s) => {
   const o = q.headers.origin || "", cors = ORIGINS.test(o) ? { "Access-Control-Allow-Origin": o, Vary: "Origin" } : {};
   if (q.url === "/crok/ok") { s.writeHead(200, { "Content-Type": "text/plain" }); return s.end("ok"); }
   if (q.url === "/crok/games") { s.writeHead(200, Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors)); return s.end(games()); }
   if (/^\/crok\/league\?l=[0-6]$/.test(q.url)) { s.writeHead(200, Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors)); return s.end(leagueBody(+q.url.slice(-1))); }
   if (q.url === "/crok/top") { s.writeHead(200, Object.assign({ "Content-Type": "application/json", "Cache-Control": "no-store" }, cors)); return s.end(topList()); }
+  // time played: the page says "a minute was played here" once a minute while the game is in front and somebody is at it.
+  // Only the day's total is kept. One count a minute from an address at most (the address is held in memory for that only),
+  // and the owner's own play is left out.
+  if (q.method === "POST" && q.url === "/crok/play") {
+    if (!ORIGINS.test(o)) { s.writeHead(403); return s.end(); }
+    const ip = net(String(q.headers["x-forwarded-for"] || "").split(",").pop().trim() || q.socket.remoteAddress || ""), now = Date.now();
+    let body = ""; q.on("data", d => { body += d; if (body.length > 200) q.destroy(); });
+    q.on("end", () => { try { const j = JSON.parse(body || "{}"); if (!j.own && now - (playAt.get(ip) || 0) >= 50000) { if (playAt.size > 20000) playAt.clear(); playAt.set(ip, now); const D = day(); D.play = (D.play || 0) + 60; } } catch {} s.writeHead(204, cors); s.end(); });
+    return;
+  }
   if (q.url === "/crok/stats") {      // the studio's admin panel only: it sends the key kept beside the ratings
     let key = ""; try { key = fs.readFileSync(KEYFILE, "utf8").trim(); } catch {}
     const got = crypto.createHash("sha256").update(String(q.headers.authorization || "")).digest(), want = crypto.createHash("sha256").update("Bearer " + key).digest();

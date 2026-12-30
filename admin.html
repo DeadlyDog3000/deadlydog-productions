@@ -169,7 +169,7 @@ body.locked .lock { display: grid; }
   </section>
   <section class="card" style="margin-bottom:14px">
     <h2>Time played, all your games</h2>
-    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester, Standards In Smoke and 1683 (real play: the game in front, and since 15 Dec the player at it) and Peacekeeper (real play since 15 Dec: in front, the player at it, menu and battles; before then, the game open). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
+    <p class="note">Every game's counted time added up: Forester: Reckoning, Forester, Standards In Smoke and 1683 (real play: the game in front, and since 15 Dec the player at it) and Peacekeeper (real play since 15 Dec: in front, the player at it, menu and battles; before then, the game open) and Crokinole Online (the page in front and the player at it, in every mode, since 30 Dec; before then, only the time in online matches). Each began counting on a different day, shown beside it. Old World mods play inside Old World, so their time isn't counted.</p>
     <div class="split"><div><div id="apTot"></div><div id="apGames" class="fun"></div></div><div class="chart" id="cAll"></div></div>
   </section>
 
@@ -592,6 +592,7 @@ function crokStats(D) {
     tile("🏆", "Rated players", "all time", num(C.rated), `${num(C.seen7)} finished a match this week`, "Players who have finished at least one rated match, and how many of every player on record finished a match in the last 7 days."),
     tile("🎯", "Matches", "today", num(today.m || 0), `<b>${num(sum("m", 6))}</b> this week · ${num(all("m"))} since ${esc(sinceTxt)}`, "Online matches finished today, in the last 7 days, and since the server began counting. Rated matches all time: " + num(C.matches) + "."),
     tile("⏱️", "Time in matches", "7 days", esc(hm(sum("secs", 6) / 60)), `${sum("m", 6) ? esc(hm(sum("secs", 6) / 60 / sum("m", 6))) : "–"} a match`, "From two players being paired to the match ending, added up over the last 7 days."),
+    tile("🕹️", "Time played", "7 days", esc(hm(days.reduce((t, x) => t + (x.d >= dd(6) ? (x.play !== undefined ? x.play : 2 * (x.secs || 0)) : 0), 0) / 60)), `${esc(hm((today.play || 0) / 60))} today · every mode`, "Minutes the game was in front with somebody at it, in any mode (computer, two players, puzzle, online), added up over the last 7 days. Counted since 30 Dec 2026; earlier days show only the time in online matches."),
     tile("💬", "Chat", "7 days", num(sum("chat", 6)), `${num(sum("react", 6))} reactions`, "Chat lines and reactions sent in the last 7 days. Only counted: the words are never kept."),
   ].join("");
   const pts = key => days.slice(-60).map(x => [Date.parse(x.d + "T12:00:00"), key(x), x.d]);
@@ -663,6 +664,9 @@ function allPlay(D) {
   const PL = (D.players && !D.players.error && D.players.play) || {}, K = D.peacekeeper && !D.peacekeeper.error && D.peacekeeper.stats, PK = K && !K.error ? K : null;
   const G = [["Forester: Reckoning", PL.reckoning, "⚔️"], ["Forester", PL.forester, "🌲"], ["Standards In Smoke", PL.smoke, "🚩"], ["1683", PL["1683"], "🏘️"]].map(([n, P, i]) => ({ n, i, ok: !!P, since: P && P.since, total: P ? P.total || 0 : 0, days: P ? (P.days || []).map(x => [x.d, x.minutes || 0]) : [] }));
   G.push({ n: "Peacekeeper", i: "🪖", ok: !!PK, since: PK && PK.since, total: PK ? PK.secs / 60 : 0, days: PK ? (PK.days || []).map(x => [x.d, (x.s || 0) / 60]) : [] });
+  // (crokinole: minutes the page reported, every mode; days from before it reported have only the online matches, two players each)
+  { const C = D.crokinole && !D.crokinole.error ? D.crokinole : null, cm = x => (x.play !== undefined ? x.play : 2 * (x.secs || 0)) / 60, cd = C ? (C.days || []).map(x => [x.d, cm(x)]) : [];
+    G.push({ n: "Crokinole Online", i: "🎯", ok: !!C, since: C && C.since, total: cd.reduce((t, x) => t + x[1], 0), days: cd }); }
   const byDay = {}; for (const g of G) for (const [d, m] of g.days) byDay[d] = (byDay[d] || 0) + m;
   const today = new Date(), dkey = n => { const t = new Date(today - n * 864e5); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
   const sumDays = n => { let t = 0; for (let i = 0; i < n; i++) t += byDay[dkey(i)] || 0; return t; };
