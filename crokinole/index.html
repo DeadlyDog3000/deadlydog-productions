@@ -200,6 +200,8 @@ aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:1
 #toast .btn{padding:6px 12px}
 .btag{flex:none;font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1;padding:3px 6px 2px;border-radius:5px;background:#3d4c5c;color:#e4eef8}
 .btag[hidden]{display:none}
+/* a bot's card: the whole name, and under it the tag and the Elo */
+.pl.bot .nm{white-space:normal;overflow:visible;flex-basis:60%;line-height:1.2}.pl.bot .fl{display:none}.pl.bot .btag{order:1;margin-left:26px}.pl.bot .rt{order:2;flex:1 1 auto;width:auto;margin-left:0;padding-left:0}
 #look{grid-column:1/-1;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0;font-size:.88rem;color:var(--dim)}
 #look[hidden]{display:none}#look span{flex:1 1 170px}#look .btn{padding:6px 11px;font-size:.86rem}
 
@@ -332,6 +334,7 @@ footer span{margin-right:auto}
   #reacts button{flex:none}
   .pl{grid-template-columns:minmax(0,1fr) auto;padding:10px 12px;gap:4px 8px;min-width:0}
   .num.rd{display:none}
+  .pl.bot .who{gap:3px 5px}.pl.bot .btag{margin-left:0}
   #card{flex-direction:column;align-items:flex-start;gap:10px}
   #status{font-size:.95rem;min-height:3.4em;padding:8px 14px}
   #wrap{min-height:260px}
@@ -413,7 +416,7 @@ footer span{margin-right:auto}
       <div class="hole"></div>
     </div>
     <div class="pl" id="pl1">
-      <div><div class="who"><span class="chip c1"></span><span class="face" hidden></span><span class="nm">Computer</span><span class="btag" title="A computer player, not a person" hidden>Bot</span><span class="fl"></span><span class="rt"></span></div><div class="pips"></div></div>
+      <div><div class="who"><span class="chip c1"></span><span class="face" hidden></span><span class="nm">Computer</span><span class="fl"></span><span class="rt"></span><span class="btag" title="A computer player, not a person" hidden>Bot</span></div><div class="pips"></div></div>
       <div class="num rd"><b>0</b><small>this round</small></div>
       <div class="num match"><b>0</b><small>match</small></div>
       <div class="clk" hidden><i><b></b></i><span></span></div>
@@ -1193,7 +1196,7 @@ function ui(){
   for(const o of [0,1]){
     const el=cards[o];
     el.querySelector('.nm').textContent=O?dispName(o)+(o===O.seat?' (you)':''):Q&&o===1?Q.b.name:nm[o];
-    {const bt=el.querySelector('.btag');if(bt)bt.hidden=!(Q&&S.mode==='cpu')}
+    {const bt=el.querySelector('.btag');if(bt){bt.hidden=!(Q&&S.mode==='cpu');el.classList.toggle('bot',!bt.hidden)}}
     const cpuOn=S.mode==='cpu'&&!pzOn;
     el.querySelector('.rt').textContent=O&&O.names[o]&&O.ratings[o]?LEAGUES[Math.max(0,Math.min(6,O.leagues[o]|0))]+', Elo '+Math.round(O.ratings[o]):cpuOn&&o===1?'Elo '+bot().elo:cpuOn&&Q?'Elo '+myElo():'';
     setFlag(el.querySelector('.fl'),O?O.flags[o]:cpuOn?(o===1?bot().cc:S.cc):'');
