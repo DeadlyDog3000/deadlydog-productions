@@ -284,6 +284,17 @@ canvas{display:block;touch-action:none;cursor:crosshair;border-radius:50%}
 #cornBtn[hidden]{display:none}
 #touchHow{display:none;margin:0;text-align:center;color:var(--dim);font-size:.88rem}
 @media (pointer:coarse){.nudge:not([hidden]){display:grid}#touchHow{display:block}}
+/* looking for an opponent: two discs circle a small board over the real one, and the ring fills as the wait runs out */
+#seek{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;text-align:center;background:rgba(28,26,24,.86);border-radius:12px;animation:seekin .25s ease-out}
+#seek[hidden]{display:none}
+#seek svg{width:min(168px,36%,20vh);height:auto;margin-bottom:8px;overflow:visible}
+#seek h2{font-size:1.45rem;font-weight:800;line-height:1.2;margin:0;letter-spacing:-.01em}
+#seek p{margin:0;color:#d5cec3;font-variant-numeric:tabular-nums}
+#seek .btn{margin-top:12px;min-height:44px;padding:8px 22px}
+#seekRing{transition:stroke-dashoffset .3s linear}
+#seekGo{transform-origin:60px 60px;animation:seekgo 2.6s cubic-bezier(.5,.1,.5,.9) infinite}
+@keyframes seekgo{to{transform:rotate(360deg)}}
+@keyframes seekin{from{opacity:0}}
 #card{
   position:absolute;left:50%;bottom:3%;transform:translateX(-50%);background:var(--panel);border-radius:14px;
   padding:16px 18px;display:flex;align-items:center;gap:14px;box-shadow:0 14px 40px rgba(0,0,0,.6), inset 0 0 0 1px var(--line);
@@ -353,7 +364,7 @@ footer span{margin-right:auto}
   .tools{gap:2px}
   header .btn{padding:6px 9px;font-size:.88rem}
 }
-@media (prefers-reduced-motion:reduce){.btn,.big{transition:none}}
+@media (prefers-reduced-motion:reduce){.btn,.big{transition:none}#seek,#seekGo{animation:none}}
 </style>
 </head>
 <body>
@@ -440,6 +451,13 @@ footer span{margin-right:auto}
       <button class="nudge" id="nudgeL" type="button" aria-label="Move your disc left" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="nudge" id="nudgeR" type="button" aria-label="Move your disc right" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="btn" id="cornBtn" type="button" hidden title="Dust the board with cornstarch: it gets far more slippery, and wears off as you play"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M6 8h8l-1 9H7z" fill="currentColor"/><path d="M6.500 6.500a3.500 3.500 0 0 1 7 0z" fill="none" stroke="currentColor" stroke-width="1.600"/><circle cx="8.600" cy="3" r=".7" fill="currentColor"/><circle cx="11.400" cy="2.400" r=".7" fill="currentColor"/></svg>Cornstarch</button>
+      <div id="seek" hidden>
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="none" stroke="#463f37" stroke-width="5"/><circle id="seekRing" cx="60" cy="60" r="56" fill="none" stroke="#ef4a40" stroke-width="5" stroke-linecap="round" stroke-dasharray="351.9" stroke-dashoffset="351.9" transform="rotate(-90 60 60)"/><circle cx="60" cy="60" r="47" fill="#5a3622"/><circle cx="60" cy="60" r="41" fill="#e3bd82"/><circle cx="60" cy="60" r="27" fill="none" stroke="#3b2414" stroke-width="1.6"/><circle cx="60" cy="60" r="13" fill="none" stroke="#3b2414" stroke-width="1.6"/><circle cx="60" cy="60" r="4.600" fill="#1a100a"/><g id="seekGo"><circle cx="60" cy="26" r="7.500" fill="#c53c2e" stroke="#7d1a12" stroke-width="1.400"/><circle cx="60" cy="94" r="7.500" fill="#2a2422" stroke="#0d0a09" stroke-width="1.400"/></g></svg>
+        <h2 id="seekHead">Looking for an opponent</h2>
+        <p id="seekWho"></p>
+        <p id="seekNext"></p>
+        <button class="btn" type="button" id="seekStop">Cancel</button>
+      </div>
       <div id="card" hidden></div>
     </div>
     <p id="touchHow">Drag your disc sideways to move it. Pull back anywhere and let go to shoot.</p>
@@ -615,7 +633,7 @@ function turnLine(){
   const s=G.turn,open=!G.discs.some(d=>d.o!==s),them=colour(1-s);
   if(S.mode==='online'){
     const now=Date.now();
-    if(!O)return N.queue&&N.ok?'Looking for an opponent, '+mmss(now-(N.since||now)-999)+' so far. '+(N.online>1?N.online+' players are online. ':'Nobody else is online yet. ')+'If nobody is free in a few seconds, you play a bot while the search goes on.':'Connecting to the game server.';
+    if(!O)return N.queue&&N.ok?'The match starts by itself as soon as someone is found.':'Connecting to the game server.';
     if(O.seat<0)return dispName(s)+' to shoot. You are watching.';
     if(!N.ok)return 'You lost your connection. Reconnecting'+(N.lost?', '+mmss(N.lost+60000-now)+' left to get back.':'.');
     if(!O.oppHere)return dispName(1-O.seat)+' lost their connection'+(O.away>now?' and has '+mmss(O.away-now)+' to come back, or you win the match.':'.');
@@ -1507,7 +1525,18 @@ function qTick(){
   else{N.want=null;N.keep=!!S.fr;netSend({t:'leave'})}
   lookNote();
 }
+// the loading screen over the board while Play Online looks for somebody
+function seekNote(){
+  const on=S.mode==='online'&&!home&&!O&&N.queue;$('seek').hidden=!on;if(!on)return;
+  const put=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t},gone=Date.now()-(N.since||Date.now()),s=Math.max(1,Math.ceil((BOT_WAIT-gone)/1000)),others=N.online-1;
+  put('seekHead',N.ok?'Looking for an opponent':'Connecting');
+  put('seekWho',!N.ok?'Reaching the game server.':others>0?others+(others===1?' other player is online.':' other players are online.'):'Nobody else is online yet.');
+  put('seekNext','If nobody is free, a bot joins in '+s+(s===1?' second.':' seconds.'));
+  $('seekRing').setAttribute('stroke-dashoffset',(351.9*(1-Math.min(1,gone/BOT_WAIT))).toFixed(1));
+}
+$('seekStop').onclick=()=>{netLeave(false);openSetup()};
 function lookNote(){
+  seekNote();
   const el=$('look');el.hidden=!Q||S.mode!=='cpu'||home;if(el.hidden)return;
   el.firstChild.textContent=Q.off?'The game server cannot be reached, so this game is just you and the bot.':Q.look?'Still looking for a real player. When one arrives, you switch to them.':'You are finishing this game. No real player will interrupt it.';
   $('lookBtn').hidden=Q.off;$('lookBtn').textContent=Q.look?'Finish this game first':'Look for a player';
@@ -1515,7 +1544,7 @@ function lookNote(){
 $('lookBtn').onclick=()=>{if(!Q)return;Q.look=!Q.look;qTick();lookNote()};
 // the clocks: whoever is to shoot has a bar that runs down on their card
 function tick(){
-  qTick();
+  qTick();seekNote();
   const on=S.mode==='online'&&!home;
   cards.forEach((el,o)=>{
     const k=el.querySelector('.clk'),show=on&&O&&!O.result&&G.phase==='aim'&&G.turn===o&&O.due>0;
