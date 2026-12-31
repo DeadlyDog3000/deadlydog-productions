@@ -198,6 +198,10 @@ aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:1
 #lgView[hidden],#eloView[hidden]{display:none}
 @media (max-width:480px){#lgStrip svg{width:26px;height:26px}#lgStrip button.cur svg{width:36px;height:36px}#lgStrip button{font-size:.58rem}#lgHead svg{width:48px;height:48px}}
 #toast .btn{padding:6px 12px}
+.btag{flex:none;font-size:.7rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;line-height:1;padding:3px 6px 2px;border-radius:5px;background:#3d4c5c;color:#e4eef8}
+.btag[hidden]{display:none}
+#look{grid-column:1/-1;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0;font-size:.88rem;color:var(--dim)}
+#look[hidden]{display:none}#look span{flex:1 1 170px}#look .btn{padding:6px 11px;font-size:.86rem}
 
 /* scoreboard */
 .round{font-size:.8rem;font-weight:700;margin:0;color:var(--dim);text-transform:uppercase;letter-spacing:.08em}
@@ -409,12 +413,13 @@ footer span{margin-right:auto}
       <div class="hole"></div>
     </div>
     <div class="pl" id="pl1">
-      <div><div class="who"><span class="chip c1"></span><span class="face" hidden></span><span class="nm">Computer</span><span class="fl"></span><span class="rt"></span></div><div class="pips"></div></div>
+      <div><div class="who"><span class="chip c1"></span><span class="face" hidden></span><span class="nm">Computer</span><span class="btag" title="A computer player, not a person" hidden>Bot</span><span class="fl"></span><span class="rt"></span></div><div class="pips"></div></div>
       <div class="num rd"><b>0</b><small>this round</small></div>
       <div class="num match"><b>0</b><small>match</small></div>
       <div class="clk" hidden><i><b></b></i><span></span></div>
       <div class="hole"></div>
     </div>
+    <p id="look" hidden><span></span><button class="btn" type="button" id="lookBtn"></button></p>
     <div id="chat" hidden>
       <div id="chatLog" aria-live="polite" aria-label="Chat"></div>
       <div id="reacts" aria-label="Reactions"></div>
@@ -450,7 +455,7 @@ footer span{margin-right:auto}
     <p class="quiet">The app is not signed with a paid certificate, so the first time you open it Windows asks you to choose More info, then Run anyway, and on a Mac you right-click the app and choose Open.</p>
     </div>
     <h3>Quick play against other people</h3>
-    <p>Press Play Online. You are paired with a waiting player whose rating is close to yours, and the match starts at once. Ratings use the Elo system, the same one chess uses. Everyone starts at 100, winning takes points from your opponent, more if they were rated above you, and the Leaderboard button shows the top players. You can also watch any match that is being played right now.</p>
+    <p>Press Play Online. You are paired with a waiting player whose rating is close to yours, and the match starts at once. If nobody is free, after a few seconds you play a bot near your rating instead. Bots are always marked Bot, their games do not change your rating, and you switch to a real player as soon as one arrives. Ratings use the Elo system, the same one chess uses. Everyone starts at 100, winning takes points from your opponent, more if they were rated above you, and the Leaderboard button shows the top players. You can also watch any match that is being played right now.</p>
     <h3>How to shoot</h3>
     <p>Drag your disc sideways to slide it along your part of the outer line; on a phone the two arrow buttons do the same. Then press anywhere on the board, pull back like a slingshot and let go. The further you pull, the harder the shot. It works with a mouse or a finger.</p>
     <h3>Crokinole rules</h3>
@@ -476,6 +481,7 @@ footer span{margin-right:auto}
     <h3>Questions</h3>
     <p><b>Is it free to play crokinole online here?</b><br>Yes. The game is free, runs in your browser on a computer, tablet or phone, and needs no download and no account.</p>
     <p><b>How do I play crokinole against other people online?</b><br>Press Play Online. The game pairs you with a waiting player whose rating is close to yours and the match starts at once.</p>
+    <p><b>What if nobody else is online?</b><br>You play a bot near your rating while the game goes on looking. A bot always has a Bot tag beside its name. When a real player arrives you switch to them, unless you choose to finish the game you are in. Games against bots are not rated and bots are not in the leagues or on the Elo list.</p>
     <p><b>How do the Elo ratings work?</b><br>Ratings use the Elo system, the same one chess uses. Everyone starts at 100. When an online match ends, the winner takes points from the loser, more if the loser was rated higher. The Leaderboard button shows the top players.</p>
     <p><b>Can I watch other people play?</b><br>Yes. The menu lists the matches being played right now, and Watch opens one live.</p>
     <p><b>What are the leagues?</b><br>There are seven: Wood, Bronze, Silver, Gold, Platinum, Diamond and Ruby. Everyone starts in Wood. A rated online win earns 10 trophies and a draw 3. Each week ends on Monday at 00:00 UTC, when the top three of every league move up one and anyone above Wood who won no trophies moves down one. Your Elo rating is separate and has its own list.</p>
@@ -525,7 +531,7 @@ footer span{margin-right:auto}
       <p class="quiet">Win a rated online match for 10 trophies; a draw gives 3. Each week ends on Monday at 00:00 UTC: the top three of every league move up one, and anyone above Wood who won no trophies moves down one.</p>
     </div>
     <div id="eloView" hidden>
-      <p class="quiet">Ratings use the Elo system, the same one chess uses. Everyone starts at 100. Winning an online match takes points from your opponent, more if they were rated above you. Matches against the computer, on one screen or between friends do not count, and neither does a match between two players on the same network.</p>
+      <p class="quiet">Ratings use the Elo system, the same one chess uses. Everyone starts at 100. Winning an online match takes points from your opponent, more if they were rated above you. Matches against bots or the computer, on one screen or between friends do not count, and neither does a match between two players on the same network.</p>
       <table id="board"></table>
     </div>
     <p class="quiet" id="ladderNote"></p>
@@ -561,7 +567,15 @@ const BOTS=[['Kenji Mori','JP',40,'Still learning where the 20 is.'],['Lucía Fe
 function myElo(){const me=N.me||S.me;return me&&+me.r?Math.round(+me.r):100}
 function botNear(){let best=0;for(const b of BOTS)if(Math.abs(b.elo-myElo())<Math.abs(BOTS[best].elo-myElo()))best=b.i;return best}
 function botAt(){return S.bot>=0&&S.bot<BOTS.length?S.bot:botNear()}
-function bot(){return BOTS[botAt()]}
+function bot(){return Q?Q.b:BOTS[botAt()]}
+// Quick play's bots: who you play when nobody is waiting. They are always marked as bots, their games never reach the server, so
+// they have no part in ratings, leagues, live matches or the number of players online. Name and Elo, weakest to strongest.
+const QBOTS=[['Cold Hands',40],['Loose Change',52],['Wobbly Peg',64],['Ditch Digger',75],['Soft Landing',86],['Lucky Bounce',95],['Slow Roll',104],['Corn Dust',114],['Button Hook',125],['Maple Flick',137],['Rim Rattle',150],['Pine Knot',165],
+  ['Wax On',180],['Double Bump',198],['Birch Bender',216],['Chip Shot',236],['Side Spin',258],['Barn Burner',282],['Old Varnish',308],['Quiet Thunder',336],['Lamplight',366],['Red Eight',398],['Takeout',432],['Peg Dancer',468],
+  ['Smooth Grain',506],['Hickory',546],['Long Winter',588],['Bank Shot',632],['Iron Thumb',678],['Clean Sweep',726],['Twenty Twenty',776],['Dead Centre',828],['Glass Table',882],['Last Disc',938]].map(b=>({name:b[0],cc:'',elo:b[1]}));
+const BOT_WAIT=10e3;      // how long Play Online looks for a real player before a bot sits down
+let Q=null;      // the quick play match against a bot: {b: the bot, n: matches played, look: still wants a real player, off: the server cannot be reached}
+const botTag=b=>b.name+' (bot)';
 function faceOf(el,i){el.style.backgroundPosition=(i%4)/3*100+'% '+Math.floor(i/4)/2*100+'%'}
 // ---------- flags: shown beside a name, and they say which country they are when you point at them ----------
 const CCS='AD AE AF AG AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BI BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FR GA GB GD GE GH GM GN GQ GR GT GW GY HK HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KM KR KW KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MG MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NZ OM PA PE PG PH PK PL PR PT PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SV SY SZ TD TG TH TJ TM TN TO TR TT TW TZ UA UG US UY UZ VE VN YE ZA ZM ZW'.split(' ');
@@ -576,7 +590,7 @@ function setFlag(el,cc){      // an emoji flag where the computer can draw one, 
 }
 function flagEl(cc){const sp=document.createElement('span');sp.className='fl';setFlag(sp,cc);return sp}
 if(!/^[A-Z]{2}$/.test(S.cc||'')){S.cc='';try{for(const l of navigator.languages||[navigator.language]){const m=/[-_]([A-Z]{2})\b/.exec(l||'');if(m&&CCS.includes(m[1])){S.cc=m[1];break}}}catch(e){}}
-function names(){return S.mode==='cpu'?['You',bot().name]:S.mode==='puzzle'?['You','Puzzle']:['Red','Black']}
+function names(){return S.mode==='cpu'?['You',Q?botTag(Q.b):bot().name]:S.mode==='puzzle'?['You','Puzzle']:['Red','Black']}
 // online: O is the match this page is in, N is the line to the game server
 let O=null;
 const N={ws:null,ok:false,keep:false,queue:false,want:null,tries:0,online:0,me:null,key:'',since:0,lost:0,add:''};
@@ -598,20 +612,20 @@ function turnLine(){
   const s=G.turn,open=!G.discs.some(d=>d.o!==s),them=colour(1-s);
   if(S.mode==='online'){
     const now=Date.now();
-    if(!O)return N.queue&&N.ok?'Looking for an opponent, '+mmss(now-(N.since||now)-999)+' so far. '+(N.online>1?N.online+' players are online. ':'Nobody else is online yet. ')+'Leave this open and the match starts when someone arrives.':'Connecting to the game server.';
+    if(!O)return N.queue&&N.ok?'Looking for an opponent, '+mmss(now-(N.since||now)-999)+' so far. '+(N.online>1?N.online+' players are online. ':'Nobody else is online yet. ')+'If nobody is free in a few seconds, you play a bot while the search goes on.':'Connecting to the game server.';
     if(O.seat<0)return dispName(s)+' to shoot. You are watching.';
     if(!N.ok)return 'You lost your connection. Reconnecting'+(N.lost?', '+mmss(N.lost+60000-now)+' left to get back.':'.');
     if(!O.oppHere)return dispName(1-O.seat)+' lost their connection'+(O.away>now?' and has '+mmss(O.away-now)+' to come back, or you win the match.':'.');
     if(s!==O.seat)return 'Waiting for '+dispName(s)+' to shoot.';
     return 'Your shot. '+openHint(s);
   }
-  const who=S.mode==='cpu'?(s===0?'Your shot.':'The computer is shooting.'):names()[s]+' to shoot.';
+  const who=S.mode==='cpu'?(s===0?'Your shot.':Q?names()[1]+' is lining up a shot.':'The computer is shooting.'):names()[s]+' to shoot.';
   if(isCpuTurn())return who;
   return who+' '+(open?'The board is open. Go for the 20; your disc stays wherever it stops.':'Strike a '+them+' disc, or the shot comes off.');
 }
 function newMatch(){
   clearTimeout(cpuTimer);cpuAim=null;aim=null;oppAim=oppShow=null;corn=null;
-  G=freshMatch(((G&&G.match)||0)+1,0,S.scoring,S.board);G.msg=turnLine();ui();maybeCpu();
+  G=Q?freshMatch(((G&&G.match)||0)+1,Q.n++%2,S.scoring):freshMatch(((G&&G.match)||0)+1,0,S.scoring,S.board);G.msg=turnLine();ui();maybeCpu();
 }
 function launch(ang,speed,remote){
   const place=G.place;
@@ -622,8 +636,9 @@ function launch(ang,speed,remote){
 }
 function settle(){
   if(S.mode==='puzzle'&&P)return pzSettle();
-  const res=finish(G,names());
+  const by=G.ctx.s,res=finish(G,names()),had=Q&&by===0&&/A 20 for You/.test(G.note);
   if(res.off.length)knock('off',40);
+  if(Q&&S.chat!==false){if(G.phase==='matchEnd')pop(1,'Good game');else if(had&&Math.random()<.5)pop(1,'\u{1F44F}',true)}
   if(G.phase==='aim'){G.msg=(G.note?G.note+' ':'')+turnLine();ui();maybeCpu()}
   else{G.msg=G.note;knock('end',40);ui()}
 }
@@ -794,9 +809,56 @@ function cpuThink(){
   const k=botAt()/(BOTS.length-1),na=.12*Math.pow(.008/.12,k),nv=.22*Math.pow(.016/.22,k);      // steadier hands the higher the Elo
   return {place:c[0],ang:c[1]+gauss()*na,v:c[2]*(1+gauss()*nv)};
 }
+// how steady a hand goes with an Elo: the scale the twelve computer players use, read between them. A quick play bot plans better
+// than they do, so above 100 its hand is a little less steady; in trial matches it then breaks even with the one of its own Elo.
+function steady(elo){let i=0;while(i<BOTS.length-2&&BOTS[i+1].elo<elo)i++;const k=Math.max(0,Math.min(1.03,(i+(elo-BOTS[i].elo)/(BOTS[i+1].elo-BOTS[i].elo))/(BOTS.length-1)));return k>.18?.18+(k-.18)*.68:k}
+// A quick play bot looks the board over the way a person does. It weighs up the shots it can see, misjudges them a little (more
+// at a low Elo), and a good one also asks what happens if the shot comes out slightly wrong. The work is done in short pieces
+// so the page stays smooth on a phone, and then its hand is as steady as its Elo.
+function* qThink(k){
+  const cands=[],opp=G.discs.filter(d=>d.o===0),na=.12*Math.pow(.008/.12,k),nv=.22*Math.pow(.016/.22,k),blur=9*Math.pow(.12,k);
+  for(const p0 of [-.66,-.44,-.22,0,.22,.44,.66]){
+    const pl=Math.max(-SPAN,Math.min(SPAN,p0+(Math.random()-.5)*.12)),[x,y]=shotPos(1,pl);
+    if(opp.length)for(const t of opp){
+      const dx=t.x-x,dy=t.y-y,a0=Math.atan2(dy,dx),wd=Math.asin(Math.min(1,2*R/Math.hypot(dx,dy)));
+      for(const f of [0,-.3,.3,-.65,.65])for(const v of [16,26,40,58])cands.push([pl,a0+f*wd,v]);
+    }else for(let v=12.55;v<=17;v+=.45)cands.push([pl,Math.atan2(-y,-x),v]);
+  }
+  for(const c of cands){c.val=trial(c[0],c[1],c[2])+gauss()*blur;yield}
+  cands.sort((a,b)=>b.val-a.val);
+  const top=cands.slice(0,1+Math.round(7*k));
+  if(top.length>1)for(const c of top){let sum=0;for(let i=0;i<5;i++){sum+=trial(c[0],c[1]+gauss()*na,c[2]*(1+gauss()*nv));yield}c.val=sum/5}
+  const c=top.reduce((a,b)=>b.val>a.val?b:a);
+  return {place:c[0],aim:c[1],l:pullFor(c[2]),ang:c[1]+gauss()*na,v:Math.min(VMAX,c[2]*(1+gauss()*nv))};
+}
+let qRun=0;
+function qTurn(){
+  const run=++qRun,on=()=>run===qRun&&Q&&!home&&G.phase==='aim'&&isCpuTurn(),began=performance.now(),think=qThink(steady(Q.b.elo));
+  const rnd=(a,b)=>a+Math.random()*(b-a),show=(place,ang,l)=>{oppAim={place,ang,l};dirty=true};
+  const work=()=>{
+    if(!on())return;
+    const t=performance.now();let r;do r=think.next();while(!r.done&&performance.now()-t<7);
+    if(!r.done){cpuTimer=setTimeout(work,8);return}
+    const sh=r.value,moves=[],from=G.place,add=(ms,fn)=>moves.push([ms,fn]);
+    // a look at the board, the disc slid into place, a pull, a correction or two, and the flick
+    add(Math.max(0,rnd(500,1500)+(Math.random()<.18?rnd(700,2200):0)-(performance.now()-began)),()=>show(from+(sh.place-from)*rnd(.4,.8),sh.aim,0));
+    if(Math.random()<.6)add(rnd(220,480),()=>show(clampPlace(sh.place+rnd(-.09,.09)),sh.aim,0));
+    add(rnd(220,480),()=>show(sh.place,sh.aim,0));
+    if(Math.random()<.12){add(rnd(300,600),()=>show(sh.place,sh.aim+rnd(-.2,.2),sh.l*rnd(.4,.8)));add(rnd(450,900),()=>show(sh.place,sh.aim,0))}      // thinks better of it
+    add(rnd(280,700),()=>show(sh.place,sh.aim+rnd(-.12,.12),Math.max(.5,sh.l*rnd(.5,.8))));
+    add(rnd(250,550),()=>show(sh.place,sh.aim+rnd(-.04,.04),Math.min(MAXPULL,sh.l*rnd(.9,1.12))));
+    add(rnd(250,600),()=>show(sh.place,sh.aim,sh.l));
+    add(rnd(300,900),()=>{oppAim=oppShow=null;G.place=sh.place;launch(sh.ang,sh.v)});
+    const next=()=>{const m=moves.shift();if(m)cpuTimer=setTimeout(()=>{if(!on())return;m[1]();next()},m[0])};
+    next();
+  };
+  cpuTimer=setTimeout(work,60);
+}
 function maybeCpu(){
   clearTimeout(cpuTimer);cpuAim=null;
+  if(Q)oppAim=oppShow=null;
   if(home||G.phase!=='aim'||!isCpuTurn())return;
+  if(Q){qTurn();return}
   cpuTimer=setTimeout(()=>{
     if(home||G.phase!=='aim'||!isCpuTurn())return;
     const sh=cpuThink();G.place=sh.place;cpuAim=sh;dirty=true;
@@ -1065,7 +1127,8 @@ function draw(){
   if(corn)drawCorn(now);
   const nd=home||!canShoot();$('nudgeL').hidden=nd;$('nudgeR').hidden=nd;
   if(aiming){
-    if(oppAim&&O&&G.turn!==O.seat){      // glide towards what the other player last sent, so their aim moves smoothly
+    const theirs=O?G.turn!==O.seat:!!Q&&isCpuTurn();
+    if(oppAim&&theirs){      // glide towards what the other player last sent, so their aim moves smoothly
       if(!oppShow)oppShow={ang:oppAim.ang,l:0};
       let da=oppAim.ang-oppShow.ang;while(da>Math.PI)da-=2*Math.PI;while(da<-Math.PI)da+=2*Math.PI;
       const dp=oppAim.place-G.place,dl=oppAim.l-oppShow.l;
@@ -1083,7 +1146,7 @@ function draw(){
         c.beginPath();c.moveTo(x,y);c.lineTo(x-Math.cos(p.ang)*p.l,y-Math.sin(p.ang)*p.l);c.stroke();
         arrow(x,y,p.ang,1.6+p.l,'rgba(240,229,205,.95)');
       }
-    }else if(oppShow&&oppShow.l>.35&&O&&G.turn!==O.seat){
+    }else if(oppShow&&oppShow.l>.35&&theirs){
       arrow(x,y,oppShow.ang+turnA,1.6+oppShow.l,'rgba(240,229,205,.8)');
     }else if(cpuAim){
       arrow(x,y,cpuAim.ang+turnA,1.6+pullFor(cpuAim.v),'rgba(240,229,205,.8)');
@@ -1123,17 +1186,18 @@ function ui(){
   cards[1].style.display=pzOn?'none':'';$('hist').style.display=pzOn?'none':'';
   const classic=G.mode==='classic';
   $('round').textContent=classic?'Round '+G.round+', first to '+TARGET:'Round '+G.round+' of '+ROUNDS;
-  {const cb=$('cornBtn'),on=S.mode==='cpu'&&!home&&(G.phase==='aim'||G.phase==='moving');cb.hidden=!on;cb.disabled=!on||!!corn||G.phase!=='aim'||isCpuTurn()||(G.slick||0)>.9}
+  {const cb=$('cornBtn'),on=S.mode==='cpu'&&!Q&&!home&&(G.phase==='aim'||G.phase==='moving');cb.hidden=!on;cb.disabled=!on||!!corn||G.phase!=='aim'||isCpuTurn()||(G.slick||0)>.9}
   for(const b of $('scoring').querySelectorAll('button'))b.classList.toggle('cur',b.dataset.sc===S.scoring);
   for(const b of $('boardPick').querySelectorAll('button'))b.classList.toggle('cur',b.dataset.bd===S.board);
   $('boardNote').textContent=(S.board==='half'?'Shoot from anywhere on your half of the line.':'The original: shoot from your quarter of the line. A bit harder.')+' For friends, the computer and two players.';
   for(const o of [0,1]){
     const el=cards[o];
-    el.querySelector('.nm').textContent=O?dispName(o)+(o===O.seat?' (you)':''):nm[o];
+    el.querySelector('.nm').textContent=O?dispName(o)+(o===O.seat?' (you)':''):Q&&o===1?Q.b.name:nm[o];
+    {const bt=el.querySelector('.btag');if(bt)bt.hidden=!(Q&&S.mode==='cpu')}
     const cpuOn=S.mode==='cpu'&&!pzOn;
-    el.querySelector('.rt').textContent=O&&O.names[o]&&O.ratings[o]?LEAGUES[Math.max(0,Math.min(6,O.leagues[o]|0))]+', Elo '+Math.round(O.ratings[o]):cpuOn&&o===1?'Elo '+bot().elo:'';
+    el.querySelector('.rt').textContent=O&&O.names[o]&&O.ratings[o]?LEAGUES[Math.max(0,Math.min(6,O.leagues[o]|0))]+', Elo '+Math.round(O.ratings[o]):cpuOn&&o===1?'Elo '+bot().elo:cpuOn&&Q?'Elo '+myElo():'';
     setFlag(el.querySelector('.fl'),O?O.flags[o]:cpuOn?(o===1?bot().cc:S.cc):'');
-    {const fc=el.querySelector('.face');fc.hidden=!(cpuOn&&o===1);if(!fc.hidden)faceOf(fc,botAt())}
+    {const fc=el.querySelector('.face');fc.hidden=!(cpuOn&&o===1&&!Q);if(!fc.hidden)faceOf(fc,botAt())}
     el.querySelector('.rd b').textContent=score(G,o);
     el.querySelector('.match b').textContent=G.pts[o];
     el.querySelector('.hole').textContent=G.tw[o]?(G.tw[o]===1?'One disc in the hole':G.tw[o]+' discs in the hole'):'';
@@ -1155,7 +1219,7 @@ function ui(){
   card.hidden=!over;
   if(over){
     const h=G.hist[G.hist.length-1],mine=S.mode==='cpu'?0:O?O.seat:-1;
-    const lab=o=>o===mine?'you':S.mode==='cpu'?'the computer':O?dispName(o):nm[o];
+    const lab=o=>o===mine?'you':Q?nm[1]:S.mode==='cpu'?'the computer':O?dispName(o):nm[o];
     const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
     const takes=o=>o===mine?'You take':cap(lab(o))+' takes';
     let title,line;
@@ -1166,7 +1230,7 @@ function ui(){
     }else{
       const p=G.pts,w=p[0]>p[1]?0:1;
       title=p[0]===p[1]?'Drawn match, '+p[0]+' all':(w===mine?'You win':cap(lab(w))+' wins')+' the match, '+Math.max(p[0],p[1])+' to '+Math.min(p[0],p[1]);
-      line='Last round: '+tally;
+      line='Last round: '+tally+(Q?' Games against bots are not rated.':'');
       if(O&&O.result){
         const r=O.result,ch=r.change&&r.change[O.seat];
         if(r.why){title=r.winner===mine?'You win the match':cap(lab(r.winner))+' wins the match';line=r.why.replace(/^Red/,cap(lab(0))).replace(/^Black/,cap(lab(1))).replace(/^You (left|ran)/,'You $1').replace('You forfeits','You forfeit').replace('You loses','You lose')}
@@ -1186,6 +1250,7 @@ function ui(){
     }else{
       b.textContent=G.phase==='roundEnd'?'Next round':'Play again';b.onclick=nextRound;
       card.append(box,b);
+      if(Q&&G.phase==='matchEnd'){b.textContent='Rematch';const nw=document.createElement('button');nw.className='btn';nw.type='button';nw.textContent='New opponent';nw.onclick=()=>goOnline({t:'find',mode:S.scoring});card.append(nw)}
       if(G.phase==='matchEnd'){const m=document.createElement('button');m.className='btn';m.type='button';m.textContent='Menu';m.onclick=openSetup;card.append(m)}
     }
   }
@@ -1195,6 +1260,7 @@ function ui(){
     $('chatMute').textContent=off?'Chat is off. Turn it on':'Turn chat off'}
   const begun=G.discs.length>0||G.round>1||G.left[0]<PER||G.left[1]<PER;
   $('menu').hidden=!home;$('scorebox').hidden=home;$('newBtn').hidden=home||on;$('setupClose').hidden=!(home&&begun&&!on);
+  lookNote();
   if(home)$('status').textContent='Pick a way to play.';
   $('netChip').hidden=!on;$('netCode').textContent=O?(O.seat<0?'Watching':'Online'):N.queue?'Searching':'Online';
   $('leaveBtn').textContent=O&&O.seat<0?'Stop watching':O&&!O.result?(Date.now()-resignArmed<4000?'Press again to resign':'Resign'):'Leave';
@@ -1402,7 +1468,8 @@ function netConnect(){
     if(N.ws!==ws)return;
     N.ws=null;N.ok=false;if(O&&!O.result&&!N.lost)N.lost=Date.now();
     if(!N.keep)return;
-    if(++N.tries>8){netLeave(false,'The game server could not be reached. Check your connection and try again.');return}
+    if(++N.tries>8&&Q){Q.off=true;N.queue=N.keep=false;N.want=null;ui();return}
+    if(N.tries>8){netLeave(false,'The game server could not be reached. Check your connection and try again.');return}
     refreshMsg();ui();setTimeout(()=>{if(N.keep)netConnect()},Math.min(8000,800*N.tries));
   };
 }
@@ -1410,14 +1477,42 @@ function goOnline(want){
   const nm=$('nameIn').value.replace(/\s+/g,' ').trim().slice(0,16);
   if(nm!==(S.name||'')){S.name=nm;if(N.ok)netSend({t:'name',name:nm})}
   if(O)netLeave(true);
+  Q=null;oppAim=oppShow=null;
   clearTimeout(cpuTimer);cpuAim=null;
   S.mode='online';S.code=want.t==='find'?'on':'';saveSettings();N.keep=true;N.queue=want.t==='find';N.since=Date.now();
   if(N.ok)netSend(want);else{N.want=want;N.tries=0;netConnect()}
   home=false;newMatch();
 }
 function nextIn(){const t=O?Math.ceil((O.due-Date.now())/1000):0;return t>0?' The next round starts in '+t+'.':' The next round is starting.'}
+// ---------- quick play against a bot ----------
+// Play Online looks for a real player first. If none has come after BOT_WAIT a bot near your Elo sits down, and the page stays in
+// the server's line meanwhile, so the next person to press Play Online still finds you. It leaves the line while you are away
+// (another tab, the menu, or a minute without touching anything), so nobody is paired with an empty chair.
+function qStart(){
+  const e=myElo(),was=Array.isArray(S.qLast)?S.qLast:[],near=QBOTS.slice().sort((a,b)=>Math.abs(a.elo-e)-Math.abs(b.elo-e)).slice(0,5).filter(b=>!was.includes(b.name)),b=near[Math.floor(Math.random()*near.length)];
+  S.qLast=[b.name].concat(was).slice(0,2);S.mode='cpu';S.code='';saveSettings();
+  Q={b,n:0,look:true,off:false};home=false;newMatch();knock('end',40);
+  toast((N.ok?'Nobody is free right now':'The game server is not answering')+', so you are playing '+b.name+', a bot with an Elo of '+b.elo+'.',null,7000);
+}
+function qTick(){
+  if(S.mode==='online'&&!O&&N.queue&&!home&&!document.hidden&&N.since&&Date.now()-N.since>=BOT_WAIT){qStart();return}
+  if(!Q||Q.off)return;
+  const want=Q.look&&!home&&!document.hidden&&(Date.now()-actAt<60000||!!padNow);
+  if(want===N.queue)return;
+  N.queue=want;
+  if(want){N.keep=true;if(N.ok)netSend({t:'find',mode:S.scoring});else if(!N.ws){N.tries=0;netConnect()}}
+  else{N.want=null;N.keep=!!S.fr;netSend({t:'leave'})}
+  lookNote();
+}
+function lookNote(){
+  const el=$('look');el.hidden=!Q||S.mode!=='cpu'||home;if(el.hidden)return;
+  el.firstChild.textContent=Q.off?'The game server cannot be reached, so this game is just you and the bot.':Q.look?'Still looking for a real player. When one arrives, you switch to them.':'You are finishing this game. No real player will interrupt it.';
+  $('lookBtn').hidden=Q.off;$('lookBtn').textContent=Q.look?'Finish this game first':'Look for a player';
+}
+$('lookBtn').onclick=()=>{if(!Q)return;Q.look=!Q.look;qTick();lookNote()};
 // the clocks: whoever is to shoot has a bar that runs down on their card
 function tick(){
+  qTick();
   const on=S.mode==='online'&&!home;
   cards.forEach((el,o)=>{
     const k=el.querySelector('.clk'),show=on&&O&&!O.result&&G.phase==='aim'&&G.turn===o&&O.due>0;
@@ -1446,16 +1541,18 @@ function netAfterSettle(){
 }
 function onNet(m){
   if(m.t==='you'){N.me=m.me;N.online=m.online||0;S.me=m.me;saveSettings();netNote();refreshMsg();ui();return}
-  if(m.t==='queue'){N.queue=true;N.online=m.online||0;refreshMsg();ui();return}
+  if(m.t==='queue'){if(!Q)N.queue=true;N.online=m.online||0;refreshMsg();ui();return}
   if(m.t==='no'){
     N.queue=false;const why=String(m.why||'That did not work.');
+    if(Q){Q.off=true;ui();return}
     if(!O){S.mode='cpu';S.code='';N.keep=!!S.fr;saveSettings();newMatch();openSetup();$('netErr').textContent=why}
     return;
   }
   if(m.t==='closed'){netLeave(false,String(m.why||''),true);return}
   if(friendNet(m))return;
   if(m.t==='match'){
-    N.queue=false;N.keep=true;if(!O){clearTimeout(cpuTimer);cpuAim=null}F.inv=F.from=null;toast();
+    const left=Q;Q=null;N.queue=false;N.keep=true;if(!O){clearTimeout(cpuTimer);cpuAim=null}F.inv=F.from=null;toast();
+    if(left){setHiss(0);oppAim=oppShow=null;corn=null;knock('end',40);toast(String(m.names[m.seat===1?0:1]||'A player')+' is here, a real player. Your game with '+botTag(left.b)+' has ended.',null,7000)}
     const same=O&&O.code===m.code;if(!same)$('chatLog').textContent='';
     O={code:String(m.code),seat:m.seat===1?1:m.seat===0?0:-1,names:[String(m.names[0]||''),String(m.names[1]||'')],ratings:[+m.ratings[0]||0,+m.ratings[1]||0],leagues:Array.isArray(m.leagues)?m.leagues:[0,0],flags:Array.isArray(m.flags)?[String(m.flags[0]||''),String(m.flags[1]||'')]:['',''],rated:!!m.rated,friendly:!!m.friendly,pal:!!m.pal,palAsked:!!(O&&O.code===m.code&&O.palAsked),
       result:m.result||null,oppHere:m.seat<0||m.here[m.seat===1?0:1]!==false,oppGone:false,away:m.seat>=0&&Array.isArray(m.away)&&+m.away[1-m.seat]>0?Date.now()+(+m.away[1-m.seat]):0,due:Date.now()+(+m.left||0),pending:null,remote:false,wait:false,asked:false,oppAsked:false};
@@ -1485,8 +1582,8 @@ function onNet(m){
   if(m.t==='again'){if(m.seat!==O.seat)O.oppAsked=true;ui();return}
 }
 function netLeave(quiet,why,fromServer){
-  const was=S.mode==='online';
-  if(was&&!fromServer)netSend({t:'leave'});
+  const was=S.mode==='online',q=!!Q;Q=null;if(q)oppAim=oppShow=null;
+  if((was||q)&&!fromServer)netSend({t:'leave'});
   const stay=!!S.fr&&!fromServer&&!!N.ws&&N.ok;      // with friends, the line stays up so invitations can arrive
   N.keep=stay;N.queue=false;N.want=null;O=null;
   if(N.ws&&!stay){const ws=N.ws;N.ws=null;N.ok=false;setTimeout(()=>{try{ws.close()}catch(e){}},200)}
