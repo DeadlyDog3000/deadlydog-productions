@@ -21,6 +21,7 @@ body.phone .about,body.phone #getApp{display:none}
 body.phone .screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 body.phone.full .brand h1{display:block}
 body.phone #touchHow{font-size:.82rem}
+@media (max-width:359px){body.phone header h1 span{display:none}}
 @media (max-width:900px),(max-height:600px){
   /* at the menu the board steps aside and the menu is the whole screen */
   body.phone:has(#menu:not([hidden])) .table{display:none}
