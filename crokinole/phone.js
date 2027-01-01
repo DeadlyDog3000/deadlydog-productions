@@ -16,19 +16,39 @@ const css=document.createElement('style');css.textContent=`
 #phoneSheet .top{display:flex;align-items:center;gap:14px}#phoneSheet .top img{width:60px;height:60px;border-radius:14px;flex:none}#phoneSheet .top h2{margin:0}
 #phoneSheet .ends{display:flex;flex-wrap:wrap;gap:8px}
 #phoneSheet svg{width:20px;height:20px;vertical-align:-4px}
+/* any phone: room for the names, and nothing pushed off the edge */
+@media (max-width:560px){
+  body.touch:has(#menu[hidden]) .brand h1{display:none}
+  body.touch .pl{padding:8px 11px;gap:2px 8px}
+  body.touch .who{gap:3px 7px;font-size:.96rem}
+  body.touch .who .face,body.touch .num.match small{display:none}
+  body.touch .who .chip{width:15px;height:15px}
+  body.touch .who .nm{flex:1 1 calc(100% - 30px)}
+  body.touch .pl:not(.bot) .fl{order:2}body.touch .pl:not(.bot) .rt{order:3;flex:1 1 auto;padding-left:0}
+  body.touch .pips{margin-top:5px}
+}
+@media (max-width:359px){body.touch .brand h1 span{display:none}body.touch header .btn{padding:6px 7px;font-size:.84rem}}
+@media (max-height:640px) and (orientation:portrait){body.touch #touchHow{display:none}}
+@media (orientation:landscape) and (max-height:600px){
+  /* sideways: the scores and the message on the left, the board gets the whole height */
+  body.touch.full:has(#menu[hidden]) main{display:grid;grid-template:"side board" minmax(0,1fr) "msg board" auto / minmax(200px,32%) minmax(0,1fr);gap:8px 10px;padding:8px 10px}
+  body.touch.full:has(#menu[hidden]) .table{display:contents}
+  body.touch.full:has(#menu[hidden]) aside{grid-area:side;width:auto;align-self:start;max-height:100%}
+  body.touch.full:has(#menu[hidden]) #status{grid-area:msg;font-size:.84rem;line-height:1.35;padding:7px 12px}
+  body.touch.full:has(#menu[hidden]) #wrap{grid-area:board;min-height:0;margin:0}
+  body.touch.full #touchHow{display:none}
+}
 /* the installed app */
 body.phone .about,body.phone #getApp{display:none}
 body.phone .screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-body.phone.full .brand h1{display:block}
-body.phone #touchHow{font-size:.82rem}
-@media (max-width:359px){body.phone header h1 span{display:none}}
+body.phone.full:has(#menu:not([hidden])) .brand h1{display:block}
 @media (max-width:900px),(max-height:600px){
   /* at the menu the board steps aside and the menu is the whole screen */
   body.phone:has(#menu:not([hidden])) .table{display:none}
   body.phone:has(#menu:not([hidden])) main{flex-direction:column;overflow:auto;overscroll-behavior:contain;padding:10px 14px 18px}
   body.phone:has(#menu:not([hidden])) aside{width:100%;max-width:560px;margin:0 auto;max-height:none;overflow:visible;background:none;padding:0;align-self:center;flex:none}
 }`;
-document.head.append(css);
+document.head.append(css);if(phone)document.body.classList.add('touch');
 
 // ---------- putting it on the phone ----------
 const share='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 6.500L12 2.500l4 4M7 10H5v11h14V10h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
