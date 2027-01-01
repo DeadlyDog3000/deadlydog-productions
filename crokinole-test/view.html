@@ -1,0 +1,17 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>phone frames</title>
+<style>body{margin:8px;background:#888;display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}iframe{border:0;background:#000;flex:none}</style>
+<script>
+// ?f=360x640,390x844&app=1&do=cpu  : the real page in frames of phone size, told that it is on a touch screen
+const q=new URLSearchParams(location.search),app=q.has('app'),act=q.get('do')||'',safe=q.get('safe')||'',ios=q.has('ios');
+window.frames_=[];
+(async()=>{const base=new URL('../crokinole/',location.href).href,src=await (await fetch(base+'index.html',{cache:'no-store'})).text();
+for(const f of (q.get('f')||'390x844').split(',')){const [w,h]=f.split('x').map(Number),i=document.createElement('iframe');i.width=w;i.height=h;i.style.width=w+'px';i.style.height=h+'px';document.body.append(i);
+ let t=src.replace(/\(pointer:coarse\)/g,(m,at)=>at<src.indexOf('<body>')?'(min-width:0)':m);
+ if(safe)t=t.replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g,(m,k)=>({top:'47px',bottom:'34px',left:'0px',right:'0px'})[k]);
+ const pre=`<base href="${base}"><script>{const mm=window.matchMedia.bind(window);window.matchMedia=m=>m==='(pointer:coarse)'?{matches:true,addEventListener(){}}:m==='(pointer:fine)'?{matches:false,addEventListener(){}}:/display-mode: standalone/.test(m)?{matches:${app},addEventListener(){}}:mm(m);${ios?"Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1'});":"Object.defineProperty(navigator,'userAgent',{get:()=>'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'});"}}<\/script>`;
+ t=t.replace('<head>','<head>'+pre);
+ const d=i.contentDocument;d.open();d.write(t);d.close();frames_.push(i.contentWindow);
+ if(safe)setTimeout(()=>{for(const e of d.querySelectorAll('style'))e.textContent=e.textContent.replace(/env\(safe-area-inset-(top|right|bottom|left)\)/g,(m,k)=>({top:'47px',bottom:'34px',left:'0px',right:'0px'})[k])},900);
+ if(act)setTimeout(()=>{const x=d.createElement('script');x.textContent=act==='cpu'?"begin('cpu',3)":act==='two'?"begin('two')":act==='rules'?"$('rules').hidden=false":act==='lg'?"$('ladderBtn').click()":act==='pz'?"$('pzBtn').click()":act==='sheet'?"$('phoneGet').click()":act==='end'?"begin('cpu',3);G.hist.push([45,30]);G.pts=[15,0];G.phase='roundEnd';ui()":act;d.body.append(x)},1500)}
+})()
+</script>
