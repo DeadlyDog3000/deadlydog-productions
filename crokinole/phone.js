@@ -26,7 +26,9 @@ const css=document.createElement('style');css.textContent=`
   body.touch .who .nm{flex:1 1 calc(100% - 30px)}
   body.touch .pl:not(.bot) .fl{order:2}body.touch .pl:not(.bot) .rt{order:3;flex:1 1 auto;padding-left:0}
   body.touch .pips{margin-top:5px}
+  body.touch #netChip{gap:6px;font-size:.84rem;white-space:nowrap}
 }
+@media (max-width:400px){body.touch:not(.phone) .brand h1 span{display:none}body.touch header .btn{padding:6px 8px}}
 @media (max-width:359px){body.touch .brand h1 span{display:none}body.touch header .btn{padding:6px 7px;font-size:.84rem}}
 @media (max-height:640px) and (orientation:portrait){body.touch #touchHow{display:none}}
 @media (orientation:landscape) and (max-height:600px){
@@ -77,7 +79,7 @@ async function get(){
 addEventListener('appinstalled',()=>{window.__install=null;closeSheet();$('getApp').hidden=true;toast('Crokinole is on your phone. Look for its icon with your other apps.',null,8000)});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('phoneGet').onclick=get;
-if(phone&&!inApp){const a=$('getApp');a.hidden=false;a.textContent='Get the app on your phone';a.href='#phone';a.onclick=e=>{e.preventDefault();get()}}
+if(phone&&!inApp){const a=$('getApp');a.hidden=false;a.textContent='Get the app on your phone';a.href='#phone';a.onclick=e=>{e.preventDefault();get()};$('findBtn').after(a)}
 
 if(!phone&&!inApp)return;      // a computer's browser needs none of the rest
 
