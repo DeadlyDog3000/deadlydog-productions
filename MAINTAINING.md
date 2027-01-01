@@ -31,6 +31,22 @@ GitHub Pages tells browsers to keep files for 10 minutes. After changing `styles
 bump its `?v=` in every page that loads it (the same value everywhere), e.g.
 `sed -i '' 's/styles.css?v=OLD/styles.css?v=NEW/g' *.html`.
 
+## Crokinole Online on phones
+
+The phone app is the web page, installed from the browser (Android: the browser's own Install; iPhone: Share, Add to Home
+Screen). There is no app store, no build and no key.
+
+- `crokinole/app.webmanifest` and `crokinole/icons/`: the name, icon and how it opens.
+- `crokinole/phone.js`: the Get the app button and its steps, the layout on phones, the Back button, and picking up new versions.
+- `crokinole/sw.js`: keeps one whole copy of the game on the phone for when there is no connection. With a connection the
+  newest game always comes from the site, so **publishing is the same as before: push, and phones have it the next time
+  they open the app** (or the next time they are at the menu). A new file the game can't run without must be added to
+  `SHELL` in `sw.js`.
+- To take the offline copy away for good, don't delete `sw.js`: replace it with one that only calls
+  `self.registration.unregister()`, or phones keep the last one.
+- Changing `crokinole/index.html`, `rules.js` or `bots.jpg` still needs the desktop app's update to be signed again.
+  Changing `phone.js`, `sw.js`, the manifest or the icons does not.
+
 ## Counting visits
 
 `visit.js` (on every page, and loaded by the two browser games) tells the game server about a page view and about

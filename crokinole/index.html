@@ -2,13 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Crokinole Online: play free in your browser</title>
 <meta name="description" content="Play crokinole online for free in your browser. Play Online finds you an opponent near your rating, with a leaderboard, live matches to watch, twelve computer players with their own Elo ratings and two player games on one screen. No download and no account.">
 <link rel="canonical" href="https://deadlydog3000.github.io/deadlydog-productions/crokinole/">
 <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
 <link rel="icon" type="image/png" sizes="48x48" href="../favicon-48.png">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <meta name="theme-color" content="#141211">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -83,6 +84,7 @@ body.full .screen{position:fixed;inset:0;height:auto;min-height:0;z-index:20;bac
 body.full .about,body.full .brand h1,body.full .how,body.full .hist,body.full .round,body.full #chatMute{display:none}
 body.full header{height:46px}
 body.full #fsBtn{color:var(--accent)}
+body.full #rules,body.full #ladder{z-index:25}      /* over the full screen game, not behind it */
 @media (max-width:900px){
   body.full main{padding:8px 10px 10px;gap:8px}
   body.full aside{padding:8px}
@@ -168,7 +170,7 @@ aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:1
 #friends .x:hover{color:var(--text)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,460px);background:#26221f;color:var(--text);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:.95rem}
 #toast[hidden]{display:none}
-#getApp[hidden],#haptic[hidden]{display:none}
+#getApp[hidden],#haptic[hidden]{display:none}#getApp{color:var(--text)}
 #lgTabs{display:flex;gap:6px;margin:4px 0 14px}
 #lgTabs .btn{margin:0;flex:1;padding:8px 6px}
 #lgTabs .btn.cur{box-shadow:0 2px 0 rgba(0,0,0,.4), inset 0 0 0 2px var(--accent)}
@@ -323,7 +325,7 @@ canvas{display:block;touch-action:none;cursor:crosshair;border-radius:50%}
 .about ul{padding-left:20px;margin:0}
 .about a{color:var(--accent)}
 .about .dl{display:flex;flex-wrap:wrap;gap:8px}.about .dl a{text-decoration:none;color:var(--text)}.about .dl a.main{color:#fff}
-body.app #download,body.app #getApp,body.app #fsBtn{display:none}
+body.app #download,body.app #getApp,body.app #fsBtn,body.phone #fsBtn{display:none}
 .about b{color:var(--text)}
 footer{margin-top:44px;border-top:1px solid var(--line);padding:20px 0 28px;display:flex;flex-wrap:wrap;gap:8px 22px;color:var(--dim);font-size:.9rem}
 footer a{color:var(--dim)}
@@ -364,6 +366,8 @@ footer span{margin-right:auto}
   .tools{gap:2px}
   header .btn{padding:6px 9px;font-size:.88rem}
 }
+/* clear of a phone's notch and rounded corners */
+.screen,.about>div{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 @media (prefers-reduced-motion:reduce){.btn,.big{transition:none}#seek,#seekGo{animation:none}}
 </style>
 </head>
@@ -470,10 +474,17 @@ footer span{margin-right:auto}
     <h2>Play crokinole online</h2>
     <p>Crokinole is a flicking game played on a round wooden board. You and your opponent take turns sliding discs toward the centre, knocking each other's discs into the ditch and trying to drop your own into the centre hole. This is a free version you can play in your browser against other people, against the computer, or with a friend on one screen.</p>
     <div id="download">
-    <h3>Download the app</h3>
+    <h3 id="phone">On your phone</h3>
+    <p>Crokinole Online is also an app for iPhone, iPad and Android. It is the same game with its own icon and the whole screen to itself. It keeps itself up to date, and with no connection you can still play the computer, a friend beside you or the daily puzzle. It is free, and you don't need an app store.</p>
+    <p class="dl"><button class="btn main" type="button" id="phoneGet">Get the app on your phone</button></p>
+    <ul>
+      <li><b>Android:</b> open this page in Chrome, press Get the app, then Install.</li>
+      <li><b>iPhone or iPad:</b> open this page in Safari, press Share, choose Add to Home Screen, then Add.</li>
+    </ul>
+    <h3>On your computer</h3>
     <p>Crokinole Online is also an app for your computer. It is the same game with the same players, ratings, friends and leagues, in a window of its own, and it keeps itself up to date. It is free.</p>
     <p class="dl"><a class="btn main" data-os="win" href="https://github.com/DeadlyDog3000/deadlydog-productions/releases/download/crokinole-app/crokinole-windows-setup.exe" rel="nofollow">Download for Windows</a> <a class="btn main" data-os="mac" href="https://github.com/DeadlyDog3000/deadlydog-productions/releases/download/crokinole-app/crokinole-mac.zip" rel="nofollow">Download for Mac</a> <a class="btn" data-os="mac" href="https://github.com/DeadlyDog3000/deadlydog-productions/releases/download/crokinole-app/crokinole-mac-intel.zip" rel="nofollow">Mac with an Intel chip</a> <a class="btn main" data-os="linux" href="https://github.com/DeadlyDog3000/deadlydog-productions/releases/download/crokinole-app/crokinole-linux.tar.gz" rel="nofollow">Download for Linux</a></p>
-    <p class="quiet">The app is not signed with a paid certificate, so the first time you open it Windows asks you to choose More info, then Run anyway, and on a Mac you right-click the app and choose Open.</p>
+    <p class="quiet">The computer app is not signed with a paid certificate, so the first time you open it Windows asks you to choose More info, then Run anyway, and on a Mac you right-click the app and choose Open.</p>
     </div>
     <h3>Quick play against other people</h3>
     <p>Press Play Online. You are paired with a waiting player whose rating is close to yours, and the match starts at once. If nobody is free, after a few seconds you play a bot near your rating instead. Bots are always marked Bot, their games do not change your rating, and you switch to a real player as soon as one arrives. Ratings use the Elo system, the same one chess uses. Everyone starts at 100, winning takes points from your opponent, more if they were rated above you, and the Leaderboard button shows the top players. You can also watch any match that is being played right now.</p>
@@ -501,6 +512,7 @@ footer span{margin-right:auto}
     </ul>
     <h3>Questions</h3>
     <p><b>Is it free to play crokinole online here?</b><br>Yes. The game is free, runs in your browser on a computer, tablet or phone, and needs no download and no account.</p>
+    <p><b>Can I get crokinole on my phone?</b><br>Yes. Press Get the app on your phone in the menu. On Android it installs straight from this page, and on an iPhone you add it to your home screen from Safari's Share button.</p>
     <p><b>How do I play crokinole against other people online?</b><br>Press Play Online. The game pairs you with a waiting player whose rating is close to yours and the match starts at once.</p>
     <p><b>What if nobody else is online?</b><br>You play a bot near your rating while the game goes on looking. A bot always has a Bot tag beside its name. When a real player arrives you switch to them, unless you choose to finish the game you are in. Games against bots are not rated and bots are not in the leagues or on the Elo list.</p>
     <p><b>How do the Elo ratings work?</b><br>Ratings use the Elo system, the same one chess uses. Everyone starts at 100. When an online match ends, the winner takes points from the loser, more if the loser was rated higher. The Leaderboard button shows the top players.</p>
@@ -1802,6 +1814,8 @@ function start(data){
   if(document.fonts&&document.fonts.load)document.fonts.load('700 20px Figtree').then(()=>{paintBoard();dirty=true}).catch(()=>{});
   requestAnimationFrame(frame);
 }
+// the phone app (install, offline copy, layout) is a file of its own, for the website only
+if(!APP){addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__install=e});const s=document.createElement('script');s.src='phone.js';document.body.append(s)}
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({G,S}));
 if(hot&&hot.ready)hot.ready(start);else start(hot&&hot.data||{});
