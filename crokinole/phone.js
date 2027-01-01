@@ -17,7 +17,7 @@ const css=document.createElement('style');css.textContent=`
 #phoneSheet .ends{display:flex;flex-wrap:wrap;gap:8px}
 #phoneSheet svg{width:20px;height:20px;vertical-align:-4px}
 /* any phone: room for the names, and nothing pushed off the edge */
-@media (max-width:560px){
+@media (max-width:560px),(orientation:landscape) and (max-height:600px){
   body.touch:has(#menu[hidden]) .brand h1{display:none}
   body.touch .pl{padding:8px 11px;gap:2px 8px}
   body.touch .who{gap:3px 7px;font-size:.96rem}
