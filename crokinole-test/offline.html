@@ -1,0 +1,21 @@
+<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>offline test</title><pre id=out style="white-space:pre-wrap">running</pre><div id=box></div>
+<script>
+const log=[],say=t=>{log.push(t);out.textContent=log.join('\n')},Z=ms=>new Promise(r=>setTimeout(r,ms));
+const frame=async u=>{box.textContent='';const i=document.createElement('iframe');i.width=390;i.height=700;const t=Date.now();i.src=u;box.append(i);await new Promise(r=>i.onload=r);await Z(1500);return [i.contentWindow,Date.now()-t-1500]};
+(async()=>{try{
+ const base=new URL('../crokinole/',location.href).href;
+ const reg=await navigator.serviceWorker.register(base+'sw-test.js',{scope:base});
+ const sw=reg.installing||reg.waiting||reg.active;await new Promise(r=>{if(sw.state==='activated')r();else sw.onstatechange=()=>sw.state==='activated'&&r()});say('worker on');
+ const tell=m=>new Promise(r=>{const c=new MessageChannel();c.port1.onmessage=e=>r(e.data);reg.active.postMessage(m,[c.port2])});
+ await Z(2500);say('kept: '+(await caches.keys()).join(', '));for(const k of await caches.keys())say('  '+k+': '+(await (await caches.open(k)).keys()).length);
+ let [w,ms]=await frame(base+'?app');say('with a connection: '+w.document.title+', '+ms+' ms, controlled '+!!w.navigator.serviceWorker.controller);
+ say('check: '+JSON.stringify(await tell({t:'check'})));
+ await tell({cut:true});
+ [w,ms]=await frame(base+'?app');say('with the connection cut: '+w.document.title+', '+ms+' ms');
+ w.eval("begin('cpu',3)");await Z(300);say('a game starts: '+w.eval("G.phase+' '+$('status').textContent"));
+ w.eval("launch(...hand(-Math.PI/2,16))");await Z(9000);say('discs left after a shot each: '+w.eval("G.left.join()"));
+ say('lettering: '+w.document.fonts.check('700 20px Figtree')+', faces loaded '+[...w.document.fonts].filter(f=>f.status==='loaded').length);
+ w.eval("netLeave(true);openSetup();$('findBtn').click()");await Z(12500);say('Play Online with no connection: '+w.eval("$('toast').textContent+' | bot '+!!Q+' | '+$('status').textContent"));
+ await tell({cut:false});say('check: '+JSON.stringify(await tell({t:'check'})));say('DONE');
+}catch(e){say('ERR '+(e&&e.stack||e))}})();
+</script>

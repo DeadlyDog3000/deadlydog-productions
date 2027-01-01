@@ -84,6 +84,7 @@ body.full .screen{position:fixed;inset:0;height:auto;min-height:0;z-index:20;bac
 body.full .about,body.full .brand h1,body.full .how,body.full .hist,body.full .round,body.full #chatMute{display:none}
 body.full header{height:46px}
 body.full #fsBtn{color:var(--accent)}
+body.full #rules,body.full #ladder{z-index:25}      /* over the full screen game, not behind it */
 @media (max-width:900px){
   body.full main{padding:8px 10px 10px;gap:8px}
   body.full aside{padding:8px}
@@ -169,7 +170,7 @@ aside{width:344px;flex:none;background:var(--panel);border-radius:14px;padding:1
 #friends .x:hover{color:var(--text)}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;max-width:min(94vw,460px);background:#26221f;color:var(--text);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:10px;padding:10px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:.95rem}
 #toast[hidden]{display:none}
-#getApp[hidden],#haptic[hidden]{display:none}
+#getApp[hidden],#haptic[hidden]{display:none}#getApp{color:var(--text)}
 #lgTabs{display:flex;gap:6px;margin:4px 0 14px}
 #lgTabs .btn{margin:0;flex:1;padding:8px 6px}
 #lgTabs .btn.cur{box-shadow:0 2px 0 rgba(0,0,0,.4), inset 0 0 0 2px var(--accent)}
