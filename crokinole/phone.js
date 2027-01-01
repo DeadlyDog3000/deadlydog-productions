@@ -34,6 +34,7 @@ const css=document.createElement('style');css.textContent=`
   body.touch.full:has(#menu[hidden]) main{display:grid;grid-template:"side board" minmax(0,1fr) "msg board" auto / minmax(200px,32%) minmax(0,1fr);gap:8px 10px;padding:8px 10px}
   body.touch.full:has(#menu[hidden]) .table{display:contents}
   body.touch.full:has(#menu[hidden]) aside{grid-area:side;width:auto;align-self:start;max-height:100%}
+  body.touch.full:has(#menu[hidden]) #scorebox{gap:6px}body.touch.full:has(#menu[hidden]) aside{padding:6px}body.touch.full .pl{padding:5px 10px}
   body.touch.full:has(#menu[hidden]) #status{grid-area:msg;font-size:.84rem;line-height:1.35;padding:7px 12px}
   body.touch.full:has(#menu[hidden]) #wrap{grid-area:board;min-height:0;margin:0}
   body.touch.full #touchHow{display:none}
