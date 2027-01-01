@@ -41,6 +41,13 @@ const css=document.createElement('style');css.textContent=`
   body.touch.full:has(#menu[hidden]) #wrap{grid-area:board;min-height:0;margin:0}
   body.touch.full #touchHow{display:none}
 }
+/* the board gives way to what is above it, and a message never sits on the disc you are about to shoot */
+body.touch .table{min-height:0}
+body.touch #toast{top:calc(env(safe-area-inset-top) + 54px);bottom:auto;width:max-content}
+@media (max-width:560px),(max-height:600px){
+  body.touch #look{gap:8px;flex-wrap:nowrap;font-size:.78rem;line-height:1.3}body.touch #look span{flex:1 1 0}body.touch #look .btn{min-height:38px;padding:5px 10px;font-size:.8rem;flex:none}
+  body.touch.full #scorebox{gap:6px}body.touch.full:has(#menu[hidden]) aside{padding:6px}
+}
 /* the installed app */
 body.phone .about,body.phone #getApp{display:none}
 body.phone .screen{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
